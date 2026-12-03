@@ -1,0 +1,130 @@
+import { gatewayProfile } from './profile.mjs';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { mkdtemp, readFile, rm, mkdir, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { fileURLToPath } from 'node:url';
+
+const start = fileURLToPath(new URL('./start.mjs', import.meta.url));
+const cli = process.env.AGENTOS_HARNESS_CLI;
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+test('gateway catalog rejection stops before a runtime can become ready', async () => {
+  const server = http.createServer((req, res) => res.writeHead(401).end());
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const child = spawn(process.execPath, [start], {
+      env: { ...process.env, OPENAI_API_KEY: 'smoke-key', OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1` },
+    });
+    let output = '';
+    child.stderr.on('data', data => { output += data; });
+    const [code] = await once(child, 'exit');
+    assert.notEqual(code, 0);
+    assert.match(output, /model discovery failed \(401\)/);
+    assert.doesNotMatch(output, /smoke-key/);
+  } finally { server.close(); }
+});
+
+test('production CLI serves authenticated Web, WebSocket and a writable private workspace', { skip: !cli, timeout: 60000 }, async () => {
+  const home = await mkdtemp(path.join(tmpdir(), 'agentos-harness-smoke-'));
+  let discoveries = 0;
+  const gateway = http.createServer((req, res) => {
+    assert.ok(['/v1/models', '/model/info'].includes(req.url));
+    assert.equal(req.headers.authorization, 'Bearer smoke-key');
+    discoveries++;
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ data: req.url === '/v1/models' ? [{ id: 'agentos-smoke-model', max_output_tokens: 32768 }] : [] }));
+  });
+  gateway.listen(0, '127.0.0.1');
+  await once(gateway, 'listening');
+  const child = spawn(process.execPath, [start], { env: {
+    ...process.env, AGENTOS_HARNESS_CLI: cli, DSH_HOME: home,
+    OPENAI_API_KEY: 'smoke-key', OPENAI_BASE_URL: `http://127.0.0.1:${gateway.address().port}/v1`,
+  } });
+  let output = '';
+  child.stdout.on('data', data => { output += data; });
+  child.stderr.on('data', data => { output += data; });
+  try {
+    let ready = false;
+    for (let attempt = 0; attempt < 200; attempt++) {
+      if (child.exitCode !== null) throw new Error(`Runtime exited: ${output}`);
+      try {
+        const response = await fetch('http://127.0.0.1:8642/health');
+        if (response.ok && (await response.json()).runtime === 'harness') { ready = true; break; }
+      } catch (error) { if (error.name !== 'TypeError') throw error; }
+      await delay(100);
+    }
+    assert.ok(ready, `Runtime did not become ready: ${output}`);
+    const page = await fetch('http://127.0.0.1:9119/');
+    assert.equal(page.status, 200);
+    assert.equal(page.headers.get('set-cookie'), null);
+    const html = await page.text();
+    assert.match(html, /Huaqing Harness/);
+    assert.doesNotMatch(html, /smoke-key|[?&]token=/);
+    const socket = new WebSocket('ws://127.0.0.1:9119/api/remote.mux');
+    try {
+      await Promise.race([once(socket, 'open'), delay(5000).then(() => { throw new Error('WebSocket did not open'); })]);
+    } finally { socket.close(); }
+    const profile = await readFile(path.join(home, 'profiles/web/package.json'), 'utf8');
+    assert.match(profile, /web/);
+    assert.equal(discoveries, 2);
+    assert.doesNotMatch(output, /[?&]token=|smoke-key/);
+    const direct = await fetch('http://127.0.0.1:3080/');
+    assert.equal(direct.status, 401);
+  } finally {
+    child.kill('SIGTERM');
+    await Promise.race([once(child, 'exit'), delay(5000).then(() => child.kill('SIGKILL'))]);
+    gateway.close();
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+test('production profile sends inference to the scoped AgentOS gateway', { skip: !cli, timeout: 60000 }, async () => {
+  const home = await mkdtemp(path.join(tmpdir(), 'agentos-harness-inference-'));
+  const workspace = path.join(home, 'workspace');
+  await mkdir(workspace);
+  let requests = 0;
+  const gateway = http.createServer(async (req, res) => {
+    const parts = [];
+    for await (const part of req) parts.push(part);
+    const body = JSON.parse(Buffer.concat(parts).toString());
+    assert.equal(req.url, '/v1/chat/completions');
+    assert.equal(req.headers.authorization, 'Bearer smoke-key');
+    assert.equal(body.model, 'agentos-smoke-model');
+    assert.ok(body.max_tokens > 0 && body.max_tokens <= 32768, `Output budget exceeded: ${body.max_tokens}`);
+    requests++;
+    res.writeHead(200, { 'content-type': 'text/event-stream' });
+    for (const chunk of [
+      { choices: [{ index: 0, delta: { role: 'assistant', content: 'HARNESS_OK' }, finish_reason: null }] },
+      { choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 2, total_tokens: 12 } },
+    ]) res.write(`data: ${JSON.stringify({ id: 'chatcmpl-smoke', object: 'chat.completion.chunk', created: 1, model: body.model, ...chunk })}\n\n`);
+    res.end('data: [DONE]\n\n');
+  });
+  gateway.listen(0, '127.0.0.1');
+  await once(gateway, 'listening');
+  const base = `http://127.0.0.1:${gateway.address().port}/v1`;
+  const patch = path.join(home, 'profile.json');
+  await writeFile(patch, JSON.stringify(gatewayProfile([{ id: 'agentos-smoke-model', name: 'agentos-smoke-model', maxTokens: 32768 }], base).filter(row => row.id !== 'ui-settings-models')));
+  const child = spawn(process.execPath, [cli, '--profile', 'headless', '--patch', patch, '--approval-policy', 'never', 'Reply HARNESS_OK. Do not call tools.'], {
+    cwd: workspace, env: { ...process.env, DSH_HOME: home, HOME: workspace, OPENAI_API_KEY: 'smoke-key' },
+  });
+  let output = '';
+  child.stdout.on('data', data => { output += data; });
+  child.stderr.on('data', data => { output += data; });
+  try {
+    const [code] = await once(child, 'exit');
+    assert.equal(code, 0, output);
+    assert.ok(requests >= 1, output);
+    assert.match(output, /HARNESS_OK/);
+    assert.doesNotMatch(output, /smoke-key/);
+  } finally {
+    child.kill('SIGTERM');
+    gateway.close();
+    await rm(home, { recursive: true, force: true });
+  }
+});

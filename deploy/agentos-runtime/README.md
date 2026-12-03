@@ -1,0 +1,94 @@
+# AgentOS Harness runtime (source build)
+
+Build this image from the `agentos-runtime-dev` checkout, not the old Worker image.
+The Web frontend, plugins and CLI are compiled from the same source tree; the
+final image receives the deployed production dependencies and their required workspace peers.
+`package.mjs` assembles those peer providers during deployment and restores the source manifest;
+it does not require permanent edits to upstream CLI/package dependency lists.
+Node must satisfy the repository's engines; the default is pinned in Dockerfile.
+Linux/amd64 is the initial test target. Do not reuse a Hermes or older Harness volume.
+
+## Build and transfer
+
+Run at the Harness repository root. Uncommitted source changes are included in the
+build; SOURCE_COMMIT identifies the base revision, not proof of a clean checkout.
+
+```sh
+docker build --platform linux/amd64 \
+  --build-arg SOURCE_COMMIT="$(git rev-parse HEAD)" \
+  -f deploy/agentos-runtime/Dockerfile \
+  -t hqzyai/agentos-runtime-harness:20261202-143719 .
+docker save hqzyai/agentos-runtime-harness:20261202-143719 | gzip > /tmp/agentos-runtime-harness-20261202-143719.tar.gz
+```
+
+Import the archive into the **Docker daemon used by OpenSandbox**, not just a
+separate control-plane daemon. If OpenSandbox uses multiple nodes, make the image
+available on every eligible node or publish it to their configured registry.
+
+```sh
+gunzip -c /tmp/agentos-runtime-harness-20261202-143719.tar.gz | docker load
+```
+
+## AgentOS configuration
+
+AgentOS BFF must contain the Harness runtime integration. Set its existing
+AI_AGENT_HARNESS_RUNTIME_IMAGE to `hqzyai/agentos-runtime-harness:20261202-143719` and
+AI_AGENT_HARNESS_PUBLIC_BASE_URL to the actual browser-facing BFF base URL,
+including `/api` when present. Restart only the affected BFF service using the
+local server's actual Compose files. No new gateway service is needed.
+
+Create a new agent and select this runtime. The BFF supplies OPENAI_BASE_URL,
+OPENAI_API_KEY and AGENTOS_HARNESS_PUBLIC_URL per instance. Do not put a shared
+master key into the image or publish its internal listeners directly.
+
+## Runtime behavior
+
+- Harness Web on loopback 3080; internal authenticated proxy on loopback 9119;
+  readiness on loopback 8642. AgentOS checks authorization on every outer request.
+- Each agent persists its own `/opt/data`; HOME and the directory picker start at
+  `/opt/data/harness/workspace`, owned by UID/GID 1000 in the container.
+- Scoped gateway model discovery configures the AgentOS provider. The default is
+  AGENTOS_HARNESS_MODEL when present in the catalog, otherwise the first model.
+- The native launch token and signed session cookie stay inside the runtime.
+- pnpm is installed for Harness plugin management. Plugins must satisfy this
+  Harness version's engine requirements; no compatibility bypass is applied.
+- Hermes API/ACP integration and automatic AgentSpec Skill installation are not
+  implemented by this experimental runtime.
+
+AGENTOS_HARNESS_CLI overrides the packaged CLI path for host-side smoke tests;
+container deployments use `/opt/dsh/lib/bin.js`.
+
+## Acceptance and rollback
+
+Use a new disposable agent. Verify page/WS access, workspace/session creation,
+model call attribution, plugin metadata/install, anonymous access denial and
+persistence after restarting the agent. Then verify two agents have independent
+data and permissions. Record image digest and build output before deployment.
+Rollback switches the test profile back to its prior image only if its data format
+is compatible; otherwise retain the old volume and create a fresh test profile.
+No cloud environment is changed by these build files.
+
+## Smoke tests
+
+`package.mjs` runs in the disposable image builder. It temporarily adjusts deployment
+manifests and removes workspace-only links from the exported directory. Do not run
+packaging concurrently with editing the same manifests in a development checkout.
+
+After building the image, test its actual CLI in an isolated, offline container:
+
+```sh
+docker run --rm --network none --cpus 2 --memory 3g \
+  --mount type=bind,src="$PWD/deploy/agentos-runtime",dst=/tests,readonly \
+  -e AGENTOS_HARNESS_CLI=/opt/dsh/lib/bin.js --entrypoint node \
+  hqzyai/agentos-runtime-harness:20261202-143719 --test /tests/smoke.test.mjs
+```
+
+The tests cover failed catalog authentication, Web/WS startup, internal session
+exchange and a model completion through the AgentOS provider. They use temporary
+homes, a fake key and a mock loopback gateway. No production gateway is contacted.
+
+## Model limits
+
+The runtime combines scoped `/v1/models` visibility with `/model/info` capacity metadata. A logical group uses the smallest known deployment output cap. Unknown output limits use 4096 tokens, configurable in the runtime via `AGENTOS_HARNESS_MAX_OUTPUT_TOKENS`. Internal model TLS trust is a gateway deployment responsibility; add the model CA through Ansible rather than disabling certificate verification.
+
+The AgentOS overlay disables DeepSeek account UI and Session-log upload and keeps the default plugin catalog available.
