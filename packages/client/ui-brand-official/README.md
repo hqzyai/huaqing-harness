@@ -5,6 +5,8 @@ kind: "package-reference"
 
 # @deepseek-ai/dsh-client-ui-brand-official
 
+> AgentOS branch: this package now supplies Huaqing Harness marks in the sidebar and conversation hero for both build profiles. The upstream whale frame is not registered. The artwork notes below describe the retained upstream implementation. See [branch maintenance](../../../AGENTOS-RUNTIME.md).
+
 English | [中文](README.zh.md)
 
 ## Summary

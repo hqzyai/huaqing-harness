@@ -12,7 +12,7 @@ const src = (rel: string): string => fileURLToPath(new URL(rel, import.meta.url)
 const STANDALONE_ERROR = 'apps/web is not a standalone application: bare Vite cannot inject window.__DSH_BOOT__. '
   + 'From a repository checkout, run `pnpm dsh web`; an installed package uses `dsh web`. '
   + 'For client-plugin HMR, run `pnpm run dev:web`, which starts `dsh web` and the rebuild watchers together.'
-const DEFAULT_CLIENT_TITLE = 'DSH Local Build'
+const DEFAULT_CLIENT_TITLE = '华清智言 · Huaqing Harness'
 
 /** Escape build-time text before placing it in the HTML title element. */
 function escapeHtmlText(value: string): string {
@@ -25,7 +25,7 @@ function clientDocumentTitle(): Plugin {
   return {
     name: 'dsh-client-document-title',
     transformIndexHtml(html) {
-      return html.replace('<title>DSH Local Build</title>', `<title>${title}</title>`)
+      return html.replace('<title>华清智言 · Huaqing Harness</title>', `<title>${title}</title>`)
     },
   }
 }
@@ -40,6 +40,13 @@ function brandFontLicense(): Plugin {
         fileName: 'assets/fonts/Montserrat-OFL.txt',
         source: await readFile(src('../../packages/client/ui-theme/src/styles/Montserrat-OFL.txt')),
       })
+      for (const license of ['geist-OFL.txt', 'geist-mono-OFL.txt', 'noto-sans-sc-OFL.txt']) {
+        this.emitFile({
+          type: 'asset',
+          fileName: `assets/fonts/${license}`,
+          source: await readFile(src(`../../packages/client/ui-theme/src/client/assets/fonts/${license}`)),
+        })
+      }
     },
   }
 }

@@ -6,8 +6,11 @@ export default clientBundle(
   {
     lib: {
       copy: [{
-        from: 'src/styles/{brand-font.css,montserrat-*.woff2,Montserrat-OFL.txt}',
+        from: 'src/styles/{brand-font.css,montserrat-*.woff2,Montserrat-OFL.txt,huaqing-font.css,huaqing-brand.css}',
         to: 'lib/styles',
+      }, {
+        from: 'src/client/assets/fonts/*OFL.txt',
+        to: 'lib/assets/fonts',
       }],
     },
   },

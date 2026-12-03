@@ -5,6 +5,8 @@ kind: "package-reference"
 
 # @deepseek-ai/dsh-client-ui-brand-official
 
+> AgentOS 分支：本包在两种构建 profile 中均为侧栏和会话首页提供 Huaqing Harness 品牌标识，不再注册上游鲸鱼背景。下方图形说明描述的是保留的上游实现。参见[分支维护说明](../../../AGENTOS-RUNTIME.md)。
+
 [English](README.md) | 中文
 
 ## 概述
