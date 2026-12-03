@@ -19,6 +19,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 RUN npm install --global pnpm@11.28.5
 COPY --from=build /out /opt/dsh
+# Reject a stale client build or a different bundle copied by production packaging.
+RUN --mount=type=bind,from=build,source=/src/packages/client/ui-conversation/lib,target=/tmp/conversation-build \
+    set -eu; \
+    module=$(find /opt/dsh -path '*/dsh-client-ui-conversation/lib/client.js'); \
+    test -f "$module"; \
+    cmp /tmp/conversation-build/client.js "$module"; \
+    if grep -Eq 'hero\.preview|previewBadge' "$module"; then \
+      echo 'Packaged Harness conversation client still contains the preview badge' >&2; \
+      exit 1; \
+    fi
 COPY deploy/agentos-runtime/start.mjs deploy/agentos-runtime/profile.mjs deploy/agentos-runtime/catalog.mjs /opt/agentos-harness/
 ENV DSH_HOME=/opt/data/harness
 WORKDIR /opt/data
