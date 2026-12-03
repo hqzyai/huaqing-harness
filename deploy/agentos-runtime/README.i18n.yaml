@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write deploy/agentos-runtime/README.md
+/agentos-harness-runtime-source-build:
+  en: 80bad3353329b2a0
+  zh: de917b80254b4dd8
+/agentos-harness-runtime-source-build/build-and-transfer:
+  en: d1df605eff3f65eb
+  zh: 5d1aa585b686591a
+/agentos-harness-runtime-source-build/agentos-configuration:
+  en: 2578a50ed7a4f579
+  zh: f10ce5719c3ffc32
+/agentos-harness-runtime-source-build/runtime-behavior:
+  en: 8fafbbfe4ad1412f
+  zh: 621266a7eea04fbb
+/agentos-harness-runtime-source-build/acceptance-and-rollback:
+  en: 20081ae900e01f82
+  zh: a907aa5066deb410
+/agentos-harness-runtime-source-build/smoke-tests:
+  en: 5682fa31400449f1
+  zh: 88313d6e22bf254f
+/agentos-harness-runtime-source-build/model-limits:
+  en: 281f2032bfb71fbd
+  zh: 30f1a7ac5429f94b

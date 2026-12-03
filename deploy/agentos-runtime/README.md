@@ -1,5 +1,7 @@
 # AgentOS Harness runtime (source build)
 
+English | [中文](README.zh.md)
+
 Build this image from the `agentos-runtime-dev` checkout, not the old Worker image.
 The Web frontend, plugins and CLI are compiled from the same source tree; the
 final image receives the deployed production dependencies and their required workspace peers.
@@ -43,16 +45,21 @@ master key into the image or publish its internal listeners directly.
 
 ## Runtime behavior
 
-- Harness Web on loopback 3080; internal authenticated proxy on loopback 9119;
+Harness Web on loopback 3080; internal authenticated proxy on loopback 9119;
   readiness on loopback 8642. AgentOS checks authorization on every outer request.
-- Each agent persists its own `/opt/data`; HOME and the directory picker start at
+
+Each agent persists its own `/opt/data`; HOME and the directory picker start at
   `/opt/data/harness/workspace`, owned by UID/GID 1000 in the container.
-- Scoped gateway model discovery configures the AgentOS provider. The default is
+
+Scoped gateway model discovery configures the AgentOS provider. The default is
   AGENTOS_HARNESS_MODEL when present in the catalog, otherwise the first model.
-- The native launch token and signed session cookie stay inside the runtime.
-- pnpm is installed for Harness plugin management. Plugins must satisfy this
+
+The native launch token and signed session cookie stay inside the runtime.
+
+pnpm is installed for Harness plugin management. Plugins must satisfy this
   Harness version's engine requirements; no compatibility bypass is applied.
-- Hermes API/ACP integration and automatic AgentSpec Skill installation are not
+
+Hermes API/ACP integration and automatic AgentSpec Skill installation are not
   implemented by this experimental runtime.
 
 AGENTOS_HARNESS_CLI overrides the packaged CLI path for host-side smoke tests;

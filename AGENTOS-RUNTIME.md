@@ -1,7 +1,7 @@
 # AgentOS Harness runtime branch
 
-`agentos-runtime-dev` starts at master `841f76d3c51966375ebed9b25512ebce4ac02079`
-(DSH 0.2.3-alpha.3). Branding is extracted from dev `070601f0a0c3230958b0399a3616d21a17a65766`.
+`agentos-runtime-dev` starts at master
+(DSH 0.2.3-alpha.3). Branding is extracted from dev.
 
 ## Scope
 
