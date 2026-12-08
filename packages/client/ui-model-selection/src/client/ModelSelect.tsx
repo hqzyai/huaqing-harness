@@ -178,9 +178,9 @@ export function ModelSelect(
   const { pending } = state
   const busy = pending !== null
 
-  const reload = (): void => {
+  const reload = (force = false): void => {
     lastActionRef.current = 'load'
-    load()
+    load(force)
   }
 
   useEffect(() => {
@@ -618,13 +618,13 @@ export function ModelSelect(
               {state.error !== null && lastActionRef.current === 'load' && (
                 <div className={css.error}>
                   <span>{t('error.action', { message: state.error })}</span>
-                  <button type="button" className={css.retry} onClick={reload}>{t('retry')}</button>
+                  <button type="button" className={css.retry} onClick={() => { reload(true) }}>{t('retry')}</button>
                 </div>
               )}
               {state.failures.map(failure => (
                 <div className={css.warning} key={failure.id}>
                   <span>{t('warning.groupLoad', { name: failure.id === 'deepseek-account' ? t('provider.account') : failure.name, message: failure.message })}</span>
-                  <button type="button" className={css.retry} onClick={reload}>{t('retry')}</button>
+                  <button type="button" className={css.retry} onClick={() => { reload(true) }}>{t('retry')}</button>
                 </div>
               ))}
               <div
@@ -689,7 +689,7 @@ export function ModelSelect(
               {state.error !== null && lastActionRef.current === 'load' && (
                 <div className={css.error}>
                   <span>{t('error.action', { message: state.error })}</span>
-                  <button type="button" className={css.retry} onClick={reload}>{t('action.reload')}</button>
+                  <button type="button" className={css.retry} onClick={() => { reload(true) }}>{t('action.reload')}</button>
                 </div>
               )}
               <div className={clsx(css.groups, 'scrollable')}>

@@ -54,6 +54,8 @@ Each agent persists its own `/opt/data`; HOME and the directory picker start at
 Scoped gateway model discovery configures the AgentOS provider. The default is
   AGENTOS_HARNESS_MODEL when present in the catalog, otherwise the first model.
 
+Opening a model selector rechecks the instance-scoped catalog. The runtime shares concurrent requests and reuses a successful result for 10 seconds by default (`AGENTOS_HARNESS_MODEL_CACHE_MS`). A retry after a catalog error or an API request with `force: true` skips the freshness cache. A successful empty listing withdraws the AgentOS provider until models become available again. A failed listing preserves the current provider and reports the query error. The conversation selector lists only models identified as chat by the gateway metadata.
+
 The native launch token and signed session cookie stay inside the runtime.
 
 pnpm is installed for Harness plugin management. Plugins must satisfy this
@@ -93,6 +95,10 @@ docker run --rm --network none --cpus 2 --memory 3g \
 The tests cover failed catalog authentication, Web/WS startup, internal session
 exchange and a model completion through the AgentOS provider. They use temporary
 homes, a fake key and a mock loopback gateway. No production gateway is contacted.
+
+A scoped chat model accepts picture attachments when its gateway metadata declares image support. In AgentOS, enable Supports image input for the chat model group, then reopen the Harness picker. When the gateway omits the capability for a verified image-input model, list its exact ID in the runtime’s comma-separated `AGENTOS_HARNESS_VISION_MODELS` setting.
+
+Call the AgentOS AI Gateway with a virtual key that grants the model group. Chat models that accept images use `POST /v1/chat/completions` with an `image_url` content part. Dedicated OCR models use `POST /v1/ocr`. ASR uses `POST /v1/audio/transcriptions` with multipart `model` and `file`. Image and video generation use `POST /v1/images/generations` and `POST /v1/videos`.
 
 ## Model limits
 

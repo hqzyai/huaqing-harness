@@ -396,8 +396,30 @@ export function apply(ctx: Context, config: Config): void {
   }
   ensureRegistrationFacts()
 
+  const advertisedModels = () => new Map([...profiles()].map(([provider, profile]) => [
+    provider,
+    (profile.piProvider?.getModels() ?? []).map(model => ({
+      id: model.id,
+      name: model.name,
+      input: model.input,
+      reasoning: model.reasoning,
+      contextWindow: model.contextWindow,
+      maxTokens: model.maxTokens,
+    })),
+  ]))
+  let advertised = advertisedModels()
+  const notifyCatalogChanges = (): void => {
+    const previous = advertised
+    advertised = advertisedModels()
+    for (const [provider, models] of advertised) {
+      if (previous.has(provider) && !deepEqualJson(previous.get(provider), models)) {
+        ctx.emit('llm/models-updated', provider)
+      }
+    }
+  }
+
   ctx.on('loader/volatile-update', () => {
-    try { ensureRegistrationFacts(); ensureDirectory() }
+    try { ensureRegistrationFacts(); ensureDirectory(); notifyCatalogChanges() }
     catch (error) {
       ctx.logger.error('llm-pi-ai: configuration conflicts with an existing provider route')
       ctx.logger.error(error)
@@ -411,6 +433,7 @@ export function apply(ctx: Context, config: Config): void {
     try {
       ensureRegistrationFacts()
       ensureDirectory()
+      notifyCatalogChanges()
     } catch (error) {
       // The row whose change conflicts with another adapter's route fails alone; every other route keeps serving.
       rows = previous

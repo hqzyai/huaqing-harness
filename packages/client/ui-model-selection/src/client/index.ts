@@ -185,8 +185,8 @@ export function apply(ctx: ClientContext): void {
         return {
           available,
           directory: directory.store,
-          load: () => {
-            if (available) directory.load().catch(() => { /* surfaced on the store */ })
+          load: (force) => {
+            if (available) directory.load(force).catch(() => { /* surfaced on the store */ })
           },
           resolveText: text => ctx.locale.resolveText(text),
           select: (selection: ModelSelection) => available

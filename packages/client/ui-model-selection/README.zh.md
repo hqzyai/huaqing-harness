@@ -22,6 +22,8 @@ Web GUI 允许用户通过 `/model` 弹窗或 composer 模型控件切换既有�
 - [已知限制与延期工作](#known-limitations-and-deferred-work)
 - [开发备注](#dev-note)
 
+打开 composer 的模型选择器时会请求刷新目录。加载失败后重试可跳过 Runtime 缓存。
+
 -----
 
 <a id="use-this-package"></a>

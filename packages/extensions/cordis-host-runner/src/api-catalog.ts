@@ -3292,9 +3292,9 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'after saving the first available model or retaining the existing default.',
       },
       {
-        signature: '@Remote catalog(): Promise<ModelCatalog>',
+        signature: '@Remote async catalog(force?: boolean): Promise<ModelCatalog>',
         description: 'Describe every currently routable model for Host-generation selectors.',
-        parameters: [],
+        parameters: [{ name: 'force', description: 'bypass the freshness cache of live model catalogs.' }],
         returns: 'provider-grouped models, the deployment default, and isolated provider failures.',
       },
     ],
@@ -6792,6 +6792,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
     summary: 'The provider topology changed: an adapter registered or unregistered routes, or the configurable-provider directory gained or lost entries.',
     description: 'The provider topology changed: an adapter registered or unregistered routes, or the configurable-provider directory gained or lost entries. This payload-free registry notification fires at each commit point (including registration disposal); consumers re-read `listProviders()`, `listModels()`, or `listConfigurableProviders()` for the new state. Observer failures are contained and cannot veto the registry mutation.',
     parameters: [],
+  },
+  {
+    name: 'llm/catalog-refresh',
+    mode: 'parallel',
+    signature: '\'llm/catalog-refresh\'(force: boolean): Promise<void> | void',
+    summary: 'Refresh live provider catalogs before a selector reads the registry.',
+    description: 'Refresh live provider catalogs before a selector reads the registry.',
+    parameters: [{ name: 'force', description: 'skip the provider\'s freshness cache.' }],
   },
   {
     name: 'llm/models-updated',

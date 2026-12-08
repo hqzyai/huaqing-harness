@@ -384,11 +384,12 @@ describe('ui-model-selection dual entry', () => {
     expect(faceA.directory).not.toBe(faceB.directory)
     // The service face resolves the same instance the seat inject handed out.
     expect(b.ctx.modelDirectories.directoryFor(sid('a')).store).toBe(faceA.directory)
+    const initialRequests = b.calls.models
     await Promise.all([
       b.popup().options(projection('a'), new AbortController().signal),
       b.popup().options(projection('b'), new AbortController().signal),
     ])
-    expect(b.calls.models).toBe(1)
+    expect(b.calls.models).toBe(initialRequests + 1)
   })
 
   it('drops a pending selection on connection reset and ignores its late settlement', async () => {
@@ -538,14 +539,14 @@ describe('ui-model-selection dual entry', () => {
     await Promise.resolve()
     await Promise.resolve()
     expect(b.blockOf('s1')).toBeUndefined()
-    expect(b.calls.models).toBe(1)
+    expect(b.calls.models).toBe(2)
 
     b.setRoutable(false)
     b.remote.emit('settings/document-updated', ['llm-deepseek', 1])
     await Promise.resolve()
     await Promise.resolve()
     expect(b.blockOf('s1')).toBeUndefined()
-    expect(b.calls.models).toBe(2)
+    expect(b.calls.models).toBe(3)
 
     // Recovering clears it without a reload of the surface.
     b.setRoutable(true)
@@ -553,7 +554,7 @@ describe('ui-model-selection dual entry', () => {
     await Promise.resolve()
     await Promise.resolve()
     expect(b.blockOf('s1')).toBeUndefined()
-    expect(b.calls.models).toBe(3)
+    expect(b.calls.models).toBe(4)
   })
 
   it('retains an unavailable durable selection without replacing or rewriting it', async () => {
@@ -656,7 +657,7 @@ describe('ui-model-selection dual entry', () => {
       })
       const rows = await b.popup().options(projection('child'), new AbortController().signal)
       expect(rows.find(row => row.active)?.id).toBe('deepseek-official/deepseek-v4-flash')
-      expect(b.calls).toEqual({ models: 1, select: 0, childSelect: 2 })
+      expect(b.calls).toEqual({ models: 2, select: 0, childSelect: 2 })
     } finally { await scope.fiber.dispose(); await b.ctx.fiber.dispose() }
   })
 

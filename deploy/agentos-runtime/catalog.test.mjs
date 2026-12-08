@@ -5,20 +5,20 @@ import { gatewayProfile } from './profile.mjs';
 
 test('logical models use the smallest known deployment limit and exclude unscoped models', () => {
   const models = modelCatalog({ data: [{ id: 'dashscope', max_input_tokens: 128000 }] }, { data: [
-    { model_name: 'dashscope', model_info: { max_output_tokens: 32768, max_input_tokens: 128000 } },
-    { model_name: 'dashscope', model_info: { max_output_tokens: 16384, max_input_tokens: 64000 } },
-    { model_name: 'private', model_info: { max_output_tokens: 100 } },
+    { model_name: 'dashscope', model_info: { mode: 'chat', max_output_tokens: 32768, max_input_tokens: 128000 } },
+    { model_name: 'dashscope', model_info: { mode: 'chat', max_output_tokens: 16384, max_input_tokens: 64000 } },
+    { model_name: 'private', model_info: { mode: 'chat', max_output_tokens: 100 } },
   ] });
   assert.deepEqual(models, [{ id: 'dashscope', name: 'dashscope', maxTokens: 16384, contextWindow: 64000 }]);
 });
 
 test('listing limits are honored and unknown outputs use a bounded fallback', () => {
-  assert.deepEqual(modelCatalog({ data: [null, { id: 'known', max_output_tokens: 32768 },
-    { id: 'unknown' }, { id: 'unknown' }] }, undefined), [
+  assert.deepEqual(modelCatalog({ data: [null, { id: 'known', mode: 'chat', max_output_tokens: 32768 },
+    { id: 'unknown', mode: 'chat' }, { id: 'unknown', mode: 'chat' }] }, undefined), [
     { id: 'known', name: 'known', maxTokens: 32768 },
     { id: 'unknown', name: 'unknown', maxTokens: 4096 },
   ]);
-  assert.equal(modelCatalog({ data: [{ id: 'x' }] }, undefined, 2048)[0].maxTokens, 2048);
+  assert.equal(modelCatalog({ data: [{ id: 'x', mode: 'chat' }] }, undefined, 2048)[0].maxTokens, 2048);
   assert.throws(() => modelCatalog({ data: [] }, undefined, 0), /positive integer/);
 });
 
@@ -30,21 +30,59 @@ test('metadata access denial preserves scoped models and never includes a key in
     const models = await discoverModels('http://gateway/v1', 'fixture-key', 4096, async (url, options) => {
       calls.push(url);
       assert.equal(options.headers.Authorization, 'Bearer fixture-key');
-      return url.endsWith('/models') ? { ok: true, json: async () => ({ data: [{ id: 'scoped' }] }) }
+      return url.endsWith('/models') ? { ok: true, json: async () => ({ data: [{ id: 'scoped', mode: 'chat' }] }) }
         : { ok: false, status: 403 };
     });
     assert.deepEqual(calls, ['http://gateway/v1/models', 'http://gateway/model/info']);
     const profile = gatewayProfile(models, 'http://gateway/v1');
     assert.doesNotMatch(JSON.stringify(profile), /fixture-key/);
     assert.deepEqual(profile.find(row => row.id === 'ui-settings-models').config, { credentialOnboarding: false });
-    assert.equal(profile.find(row => row.id === 'llm-pi-ai').config.providers.agentos.models[0].maxTokens, 4096);
+    assert.deepEqual(models, [{ id: 'scoped', name: 'scoped', maxTokens: 4096 }]);
   } finally { console.warn = original; }
 });
 
- test('AgentOS hides DeepSeek account and upload settings while keeping default plugin offers', () => {
+ test('denied model metadata fails discovery when the listing cannot classify models', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  await assert.rejects(discoverModels('http://gateway/v1', 'fixture-key', 4096, async url =>
+    url.endsWith('/models') ? { ok: true, json: async () => ({ data: [{ id: 'unclassified' }] }) }
+      : { ok: false, status: 403 }), /model modes unavailable/);
+});
+
+test('AgentOS hides DeepSeek account and upload settings while keeping default plugin offers', () => {
   const profile = gatewayProfile([{ id: 'model', maxTokens: 4096 }], 'http://gateway/v1');
   for (const id of ['ui-settings-account', 'ui-account-notifications', 'ui-settings-session-log', 'session-log-deepseek']) {
     assert.equal(profile.find(row => row.id === id).disabled, true);
   }
   assert.equal(profile.some(row => row.id === 'plugin-manager'), false);
  });
+
+test('chat catalog excludes explicitly non-chat deployments and accepts an empty scoped list', async () => {
+  const models = await discoverModels('http://gateway/v1', 'fixture-key', 4096, async url => ({
+    ok: true,
+    json: async () => url.endsWith('/models') ? { data: [{ id: 'ocr' }, { id: 'asr' }, { id: 'unclassified' }, { id: 'mixed' }] } : { data: [
+      { model_name: 'ocr', model_info: { mode: 'chat' } },
+      { model_name: 'asr', model_info: { mode: 'audio_transcription' } },
+      { model_name: 'mixed', model_info: { mode: 'chat' } },
+      { model_name: 'mixed', model_info: { mode: 'embedding' } },
+    ] },
+  }));
+  assert.deepEqual(models.map(model => model.id), ['ocr']);
+  const profile = gatewayProfile(models, 'http://gateway/v1', undefined, { cacheMs: 10000, fallbackMaxTokens: 4096 });
+  assert.deepEqual(profile.find(row => row.id === 'llm-pi-ai').config.providers, {});
+  assert.equal(profile.find(row => row.insert).insert[0].id, 'agentos-live-catalog');
+});
+
+test('retains explicit image input support for scoped chat models', () => {
+  const listing = { data: [{ id: 'vision' }, { id: 'mixed' }, { id: 'ocr', mode: 'chat' }] };
+  const details = { data: [
+    { model_name: 'vision', model_info: { mode: 'chat', supports_vision: true } },
+    { model_name: 'mixed', model_info: { mode: 'chat', supports_vision: true } },
+    { model_name: 'mixed', model_info: { mode: 'chat', supports_vision: false } },
+  ] };
+  const models = modelCatalog(listing, details, 4096, ['ocr', 'unscoped']);
+  assert.deepEqual(models.map(({ id, input }) => [id, input]), [
+    ['vision', ['text', 'image']],
+    ['mixed', undefined],
+    ['ocr', ['text', 'image']],
+  ]);
+});

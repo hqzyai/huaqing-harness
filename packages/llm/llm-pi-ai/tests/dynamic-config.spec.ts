@@ -77,6 +77,21 @@ describe('login flows in a real composition', () => {
 })
 
 describe('request-level dynamic profiles', () => {
+  it('announces changes to the advertised models of an existing route', async () => {
+    const route = { baseURL: 'https://gateway.example/v1', api: 'openai-completions' }
+    const ctx = await boot(await home(), {
+      providers: { agentos: { ...route, models: [{ id: 'chat' }] } },
+    })
+    const updated = vi.fn()
+    ctx.on('llm/models-updated', updated)
+
+    await configurations.get(ctx)!.replace({
+      providers: { agentos: { ...route, models: [{ id: 'chat' }, { id: 'ocr' }] } },
+    })
+    expect(updated).toHaveBeenCalledExactlyOnceWith('agentos')
+    expect((await ctx.llm.listModels('agentos')).map(model => model.id)).toEqual(['chat', 'ocr'])
+  })
+
   it('keeps stored catalog failures editable while isolating requests and validating changed providers', async () => {
     vi.stubEnv('PI_DYNAMIC_KEY', '')
     const dir = await home()
