@@ -29,7 +29,7 @@ RUN --mount=type=bind,from=build,source=/src/packages/client/ui-conversation/lib
       echo 'Packaged Harness conversation client still contains the preview badge' >&2; \
       exit 1; \
     fi
-COPY deploy/agentos-runtime/start.mjs deploy/agentos-runtime/profile.mjs deploy/agentos-runtime/catalog.mjs /opt/agentos-harness/
+COPY deploy/agentos-runtime/start.mjs deploy/agentos-runtime/profile.mjs deploy/agentos-runtime/catalog.mjs deploy/agentos-runtime/live-catalog.mjs /opt/agentos-harness/
 ENV DSH_HOME=/opt/data/harness
 WORKDIR /opt/data
 ENTRYPOINT ["/usr/bin/tini", "--", "node", "/opt/agentos-harness/start.mjs"]

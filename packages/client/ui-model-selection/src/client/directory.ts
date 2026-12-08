@@ -86,11 +86,12 @@ export class ModelDirectory {
 
   /**
    * Ensure the Host generation's shared available catalog is loaded.
+   * @param force - bypass the Host freshness cache.
    * @returns the fresh directory value.
    */
-  async load(): Promise<ModelDirectoryState> {
+  async load(force = false): Promise<ModelDirectoryState> {
     this.assertAvailable()
-    await this.catalog.load()
+    await this.catalog.load(true, force)
     this.syncInputs()
     return this.store.getSnapshot()
   }

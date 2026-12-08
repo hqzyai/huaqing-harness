@@ -12,7 +12,15 @@ const home = process.env.DSH_HOME || '/opt/data/harness';
 const key = process.env.OPENAI_API_KEY;
 const base = process.env.OPENAI_BASE_URL?.replace(/\/+$/, '');
 if (!key || !base) throw new Error('Harness requires its AgentOS gateway URL and virtual key');
-const models = await discoverModels(base, key, Number(process.env.AGENTOS_HARNESS_MAX_OUTPUT_TOKENS || 4096));
+const fallbackMaxTokens = Number(process.env.AGENTOS_HARNESS_MAX_OUTPUT_TOKENS || 4096);
+const cacheMs = Number(process.env.AGENTOS_HARNESS_MODEL_CACHE_MS || 10000);
+if (!Number.isSafeInteger(cacheMs) || cacheMs < 0) {
+  throw new Error('AGENTOS_HARNESS_MODEL_CACHE_MS must be a non-negative integer');
+}
+const visionModels = (process.env.AGENTOS_HARNESS_VISION_MODELS ?? '').split(',')
+  .map(model => model.trim()).filter(Boolean);
+const models = await discoverModels(base, key, fallbackMaxTokens, fetch, undefined, visionModels);
+if (models.length === 0) throw new Error('No conversation models available to this AgentOS virtual key');
 await mkdir(path.join(home, 'workspace'), { recursive: true });
 const uid = process.getuid() === 0 ? 1000 : process.getuid();
 const gid = process.getgid() === 0 ? 1000 : process.getgid();
@@ -21,7 +29,8 @@ await chown(path.join(home, 'workspace'), uid, gid);
 const temporary = await mkdtemp(path.join(tmpdir(), 'agentos-harness-'));
 await chown(temporary, uid, gid);
 const patch = path.join(temporary, 'profile.json');
-await writeFile(patch, JSON.stringify(gatewayProfile(models, base, process.env.AGENTOS_HARNESS_MODEL), null, 2), { mode: 0o600 });
+const profile = gatewayProfile(models, base, process.env.AGENTOS_HARNESS_MODEL, { cacheMs, fallbackMaxTokens, visionModels });
+await writeFile(patch, JSON.stringify(profile, null, 2), { mode: 0o600 });
 await chown(patch, uid, gid);
 const args = [process.env.AGENTOS_HARNESS_CLI || '/opt/dsh/lib/bin.js', '--profile', 'web', '--patch', patch,
   '--no-open', '--host', '127.0.0.1', '--port', '3080'];

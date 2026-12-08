@@ -22,6 +22,8 @@ The Web GUI lets users switch the model and reasoning effort for an existing ses
 - [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
 - [Dev Note](#dev-note)
 
+Opening the composer’s model selector requests a catalog refresh. Retrying a failed catalog load bypasses the runtime cache.
+
 -----
 
 <a id="use-this-package"></a>

@@ -32,18 +32,31 @@ test('gateway catalog rejection stops before a runtime can become ready', async 
 
 test('production CLI serves authenticated Web, WebSocket and a writable private workspace', { skip: !cli, timeout: 60000 }, async () => {
   const home = await mkdtemp(path.join(tmpdir(), 'agentos-harness-smoke-'));
-  let discoveries = 0;
-  const gateway = http.createServer((req, res) => {
+  let offered = ['agentos-smoke-model'];
+  let unavailable = false;
+  let listingQueries = 0;
+  const gateway = http.createServer(async (req, res) => {
     assert.ok(['/v1/models', '/model/info'].includes(req.url));
     assert.equal(req.headers.authorization, 'Bearer smoke-key');
-    discoveries++;
+    if (req.url === '/v1/models') listingQueries++;
+    if (req.url === '/v1/models' && unavailable) {
+      res.writeHead(503).end();
+      return;
+    }
     res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ data: req.url === '/v1/models' ? [{ id: 'agentos-smoke-model', max_output_tokens: 32768 }] : [] }));
+    res.end(JSON.stringify({ data: req.url === '/v1/models' ? offered.map(id => ({ id, max_output_tokens: 32768 }))
+      : [
+        { model_name: 'agentos-smoke-model', model_info: { mode: 'chat' } },
+        { model_name: 'draw', model_info: { mode: 'image_generation' } },
+        { model_name: 'clip', model_info: { mode: 'video_generation' } },
+        { model_name: 'listen', model_info: { mode: 'audio_transcription' } },
+        { model_name: 'ocr', model_info: { mode: 'chat', supports_vision: true } },
+      ] }));
   });
   gateway.listen(0, '127.0.0.1');
   await once(gateway, 'listening');
   const child = spawn(process.execPath, [start], { env: {
-    ...process.env, AGENTOS_HARNESS_CLI: cli, DSH_HOME: home,
+    ...process.env, AGENTOS_HARNESS_CLI: cli, DSH_HOME: home, AGENTOS_HARNESS_MODEL_CACHE_MS: '60000',
     OPENAI_API_KEY: 'smoke-key', OPENAI_BASE_URL: `http://127.0.0.1:${gateway.address().port}/v1`,
   } });
   let output = '';
@@ -72,7 +85,35 @@ test('production CLI serves authenticated Web, WebSocket and a writable private 
     } finally { socket.close(); }
     const profile = await readFile(path.join(home, 'profiles/web/package.json'), 'utf8');
     assert.match(profile, /web/);
-    assert.equal(discoveries, 2);
+    async function rpc(method, args) {
+      const result = await fetch('http://127.0.0.1:9119/api/' + method, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ type: 'client-request', rpcId: method, method, payload: { args } }),
+      });
+      assert.equal(result.status, 200);
+      const envelope = await result.json();
+      if (!envelope.result.ok) throw new Error(JSON.stringify(envelope.result));
+      return envelope.result.value;
+    }
+    async function listedModels(force = false) {
+      const value = await rpc('models/catalog', force ? { force } : {});
+      return value.groups.find(group => group.id === 'agentos')?.models.map(model => model.id) ?? [];
+    }
+    assert.deepEqual(await listedModels(), ['agentos-smoke-model']);
+    offered = ['agentos-smoke-model', 'ocr'];
+    assert.deepEqual(await listedModels(), ['agentos-smoke-model']);
+    assert.equal(listingQueries, 1);
+    assert.deepEqual(await listedModels(true), ['agentos-smoke-model', 'ocr']);
+    assert.equal(listingQueries, 2);
+    unavailable = true;
+    await assert.rejects(listedModels(true), /catalog-refresh/);
+    assert.deepEqual(await listedModels(), ['agentos-smoke-model', 'ocr']);
+    unavailable = false;
+    offered = [];
+    assert.deepEqual(await listedModels(true), []);
+    offered = ['ocr', 'draw', 'clip', 'listen', 'unclassified'];
+    assert.deepEqual(await listedModels(true), ['ocr']);
     assert.doesNotMatch(output, /[?&]token=|smoke-key/);
     const direct = await fetch('http://127.0.0.1:3080/');
     assert.equal(direct.status, 401);

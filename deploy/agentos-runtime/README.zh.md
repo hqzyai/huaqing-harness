@@ -36,6 +36,8 @@ BFF 必须包含 Harness 接入代码。设置 `AI_AGENT_HARNESS_RUNTIME_IMAGE=h
 
 BFF 为每个实例传入 `OPENAI_API_KEY`、`OPENAI_BASE_URL` 和 `AGENTOS_HARNESS_PUBLIC_URL`，不在镜像中保存密钥。模型列表按该虚拟密钥从网关发现；默认选择列表首项，也可通过 `AGENTOS_HARNESS_MODEL` 指定列表内模型。
 
+打开模型选择器时，Runtime 会查询实例可见的模型目录，合并并发请求，默认复用 10 秒内的成功结果，可用 `AGENTOS_HARNESS_MODEL_CACHE_MS` 调整。目录加载失败后重试，或在 API 请求中传入 `force: true`，可跳过缓存。查询成功但目录为空时，AgentOS 提供方暂停展示，直到有模型可用。查询失败时保留当前提供方并报告错误。对话选择器只列出网关元数据确认属于 chat 的模型。
+
 Harness 监听回环地址 3080，内部认证代理为 9119，健康检查为 8642。入口授权由 AgentOS BFF 执行，Harness 启动令牌与内部 Cookie 不交给浏览器，不直接对外发布这些端口。
 
 镜像包含 pnpm，插件仍须满足当前 Harness 的版本约束。该实验 runtime 不实现 Hermes API/ACP，也不自动安装 AgentSpec Skill。
@@ -60,6 +62,10 @@ docker run --rm --network none --cpus 2 --memory 3g \
 ```
 
 测试使用临时目录、测试密钥和回环网关，覆盖模型目录鉴权失败、Web 和 WebSocket 启动、内部会话交换及模型调用。
+
+网关声明支持图片输入的对话模型可以接收图片附件。在 AgentOS 中为对话模型组勾选「支持图片输入」，再重新打开 Harness 的模型选择器。对于已验证支持图片输入但网关缺少能力元数据的模型，可在 runtime 的 `AGENTOS_HARNESS_VISION_MODELS` 中填写模型 ID，多个 ID 用逗号分隔。
+
+使用已授权对应模型组的 AgentOS 虚拟密钥调用 AI Gateway。支持图片输入的对话模型使用 `POST /v1/chat/completions`，消息中带 `image_url` 内容块。专用 OCR 模型使用 `POST /v1/ocr`。ASR 使用 `POST /v1/audio/transcriptions`，以 multipart 表单传递 `model` 与 `file`。图片和视频生成分别使用 `POST /v1/images/generations` 与 `POST /v1/videos`。
 
 ## 模型限制
 

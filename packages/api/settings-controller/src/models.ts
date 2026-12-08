@@ -98,6 +98,15 @@ async function hasProviderApiKey(ctx: Context): Promise<boolean> {
 }
 
 declare module '@deepseek-ai/cordis' {
+  interface Events {
+    /**
+     * Refresh live provider catalogs before a selector reads the registry.
+     * @mode parallel
+     * @param force - skip the provider's freshness cache.
+     */
+    'models/catalog-refresh'(force: boolean): Promise<void> | void
+  }
+
   interface Context {
     /** Host model catalog and default-selection commands. */
     modelController: ModelController
@@ -138,10 +147,12 @@ export class ModelController extends TypertRemoteService {
 
   /**
    * Describe every currently routable model for Host-generation selectors.
+   * @param force - bypass the freshness cache of live model catalogs.
    * @returns provider-grouped models, the deployment default, and isolated provider failures.
    */
   @Remote
-  catalog(): Promise<ModelCatalog> {
+  async catalog(force?: boolean): Promise<ModelCatalog> {
+    await this.ctx.parallel('models/catalog-refresh', force === true)
     return buildModelCatalog(this.ctx)
   }
 }

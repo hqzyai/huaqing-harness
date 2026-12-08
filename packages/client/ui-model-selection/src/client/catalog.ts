@@ -43,18 +43,20 @@ export class ModelCatalogDirectory {
 
   /**
    * Return the current generation's catalog, sharing its one in-flight load.
+   * @param refresh - fetch for a selector opening even when this Client has a snapshot.
+   * @param force - bypass the Host freshness cache.
    * @returns the loaded global catalog.
    */
-  load(): Promise<ModelCatalog> {
+  load(refresh = false, force = false): Promise<ModelCatalog> {
     const state = this.store.getSnapshot()
-    if (state.status === 'ready' && state.value !== null) return Promise.resolve(state.value)
+    if (!refresh && !force && state.status === 'ready' && state.value !== null) return Promise.resolve(state.value)
     if (this.inflight !== undefined) return this.inflight
     const generation = this.generation
     this.store.update((draft) => {
       draft.status = 'loading'
       draft.error = null
     })
-    const operation = this.ctx.remote.models.catalog().then((response) => {
+    const operation = this.ctx.remote.models.catalog(force || undefined).then((response) => {
       if (!response.ok) {
         throw new Error(`${response.error.code}: ${response.error.message}`)
       }
