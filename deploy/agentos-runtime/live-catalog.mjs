@@ -28,7 +28,7 @@ export function apply(ctx, { models, base, fallbackMaxTokens, cacheMs, visionMod
   }
 
   publish(models);
-  ctx.on('models/catalog-refresh', (force) => {
+  ctx.on('llm/catalog-refresh', (force) => {
     if (pending !== undefined) return pending;
     if (!force && performance.now() - loadedAt < cacheMs) return;
     pending = discoverModels(base, key, fallbackMaxTokens, fetch, lifetime.signal, visionModels)

@@ -42,9 +42,10 @@ Global model selection API over the LLM registry and the configured Agent defaul
 
 /**
  * Describe every currently routable model for Host-generation selectors.
+ * @param force - bypass the freshness cache of live model catalogs.
  * @returns provider-grouped models, the deployment default, and isolated provider failures.
  */
-@Remote catalog(): Promise<ModelCatalog>
+@Remote async catalog(force?: boolean): Promise<ModelCatalog>
 ```
 
 Source: [`packages/api/settings-controller/src/models.ts`](../../packages/api/settings-controller/src/models.ts)

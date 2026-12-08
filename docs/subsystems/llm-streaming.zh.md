@@ -1278,6 +1278,23 @@ The provider topology changed: an adapter registered or unregistered routes, or 
 
 Source: [`packages/llm/llm/src/types.ts`](../../packages/llm/llm/src/types.ts)
 
+<a id="llmcatalog-refresh--parallel"></a>
+
+#### `llm/catalog-refresh` — parallel
+
+Refresh live provider catalogs before a selector reads the registry.
+
+```ts cordis-catalog
+/**
+ * Refresh live provider catalogs before a selector reads the registry.
+ * @mode parallel
+ * @param force - skip the provider's freshness cache.
+ */
+'llm/catalog-refresh'(force: boolean): Promise<void> | void
+```
+
+Source: [`packages/api/settings-controller/src/models.ts`](../../packages/api/settings-controller/src/models.ts)
+
 <a id="llmmodels-updated--emit"></a>
 
 #### `llm/models-updated` — emit

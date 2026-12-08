@@ -13,7 +13,7 @@ test('catalog opens share discovery, reuse recent results, and can force a refre
   let visible;
   const ctx = {
     on: (event, listener) => {
-      if (event === 'models/catalog-refresh') refresh = listener;
+      if (event === 'llm/catalog-refresh') refresh = listener;
     },
     effect: () => {},
     piAiProviders: {

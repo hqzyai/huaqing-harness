@@ -104,7 +104,7 @@ declare module '@deepseek-ai/cordis' {
      * @mode parallel
      * @param force - skip the provider's freshness cache.
      */
-    'models/catalog-refresh'(force: boolean): Promise<void> | void
+    'llm/catalog-refresh'(force: boolean): Promise<void> | void
   }
 
   interface Context {
@@ -152,7 +152,7 @@ export class ModelController extends TypertRemoteService {
    */
   @Remote
   async catalog(force?: boolean): Promise<ModelCatalog> {
-    await this.ctx.parallel('models/catalog-refresh', force === true)
+    await this.ctx.parallel('llm/catalog-refresh', force === true)
     return buildModelCatalog(this.ctx)
   }
 }

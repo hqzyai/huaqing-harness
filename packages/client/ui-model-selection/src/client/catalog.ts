@@ -47,7 +47,7 @@ export class ModelCatalogDirectory {
    * @param force - bypass the Host freshness cache.
    * @returns the loaded global catalog.
    */
-  load(refresh = false, force = false): Promise<ModelCatalog> {
+  load(refresh: boolean = false, force: boolean = false): Promise<ModelCatalog> {
     const state = this.store.getSnapshot()
     if (!refresh && !force && state.status === 'ready' && state.value !== null) return Promise.resolve(state.value)
     if (this.inflight !== undefined) return this.inflight

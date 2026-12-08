@@ -89,7 +89,7 @@ export class ModelDirectory {
    * @param force - bypass the Host freshness cache.
    * @returns the fresh directory value.
    */
-  async load(force = false): Promise<ModelDirectoryState> {
+  async load(force: boolean = false): Promise<ModelDirectoryState> {
     this.assertAvailable()
     await this.catalog.load(true, force)
     this.syncInputs()
