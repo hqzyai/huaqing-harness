@@ -1161,6 +1161,10 @@ describe('mapStopReason / mapUsage', () => {
       cacheWriteTokens: 2,
     })
     expect(mapUsage(usage(10, 5))).toEqual({ inputTokens: 10, outputTokens: 5, totalTokens: 15 })
+    expect(mapUsage({ ...usage(10, 5), reasoning: 3 })).toEqual({
+      inputTokens: 10, outputTokens: 5, totalTokens: 15, reasoningTokens: 3,
+    })
+    expect(mapUsage({ ...usage(10, 5), reasoning: 0 }).reasoningTokens).toBe(0)
   })
 })
 

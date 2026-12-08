@@ -274,7 +274,7 @@ pi-ai events become harness reasoning, text, tool-call, usage, and finish chunks
 
 #### Token effect
 
-Generated content affects later inputs only after the loop records it. pi-ai folds reasoning tokens into output usage when the provider does not report them separately, and preserves its exact `totalTokens` value unchanged.
+Generated content affects later inputs only after the loop records it. Output usage includes reasoning tokens. When pi-ai reports a separate reasoning count, the adapter preserves it as a subset of output, alongside the reported total.
 
 #### KV Cache effect
 
