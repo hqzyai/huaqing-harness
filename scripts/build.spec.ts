@@ -37,6 +37,16 @@ function graph(gates: ReturnType<typeof buildGates>): Record<string, string[] | 
 }
 
 describe('repository build CLI', () => {
+  it('builds Runtime browser artifacts without Desktop projects or bundles', () => {
+    expect(parseBuildArguments(['--scope', 'artifacts', '--web-runtime']).webRuntime).toBe(true)
+    const gates = buildGates(root, 'artifacts', compiler, {}, false, true)
+    const { 'desktop-bundle': _desktop, ...runtimeGraph } = artifactGraph
+    expect(graph(gates)).toEqual({ ...runtimeGraph, 'client-src': ['host-bundle'] })
+    for (const gate of gates.filter(gate => gate.id.endsWith('-src'))) {
+      expect(gate.args?.some(arg => /^apps[/\\]desktop(?:[-/\\]|$)/u.test(arg))).toBe(false)
+    }
+  })
+
   // The sentinel makes parseArgs fail fast if the check ever stops running first.
   it('rejects a Node process without TypeScript type stripping before any build step', () => {
     const result = spawnSync(
@@ -59,7 +69,7 @@ describe('repository build CLI', () => {
   })
 
   it('selects the complete build by default and one step set by scope', () => {
-    const defaults = { profile: undefined, serial: false, stageDshDocs: false, crossCheck: false }
+    const defaults = { profile: undefined, serial: false, stageDshDocs: false, crossCheck: false, webRuntime: false }
     expect(parseBuildArguments([])).toEqual({ ...defaults, scope: 'complete' })
     expect(parseBuildArguments(['--scope', 'artifacts', '--profile', 'official'])).toEqual({ ...defaults, scope: 'artifacts', profile: 'official' })
     expect(parseBuildArguments(['--scope', 'check'])).toEqual({ ...defaults, scope: 'check' })
@@ -122,7 +132,7 @@ describe('repository build CLI', () => {
 describe('repository build steps', () => {
   it('parses the explicit serial build option', () => {
     expect(parseBuildArguments(['--profile', 'official', '--serial']))
-      .toEqual({ scope: 'complete', profile: 'official', serial: true, stageDshDocs: false, crossCheck: false })
+      .toEqual({ scope: 'complete', profile: 'official', serial: true, stageDshDocs: false, crossCheck: false, webRuntime: false })
   })
 
   it('stages the published documentation only for the build and build:official scripts', () => {

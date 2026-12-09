@@ -1,0 +1,54 @@
+.agentos-recognition-form {
+  display: grid;
+  gap: 16px;
+  max-inline-size: 480px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+}
+.agentos-recognition-form .recognition-fields {
+  display: grid;
+  gap: 14px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-module-platform);
+}
+.agentos-recognition-form .recognition-field {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+}
+.agentos-recognition-form .recognition-label {
+  font-weight: 500;
+  line-height: 20px;
+}
+.agentos-recognition-form .recognition-select {
+  inline-size: 100%;
+  min-block-size: 32px;
+  padding-inline: 8px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
+  color: inherit;
+  font: inherit;
+}
+.agentos-recognition-form .recognition-select:focus-visible {
+  outline: 1px solid var(--dsw-alias-state-business-primary);
+}
+.agentos-recognition-form .recognition-hint {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+}
+.agentos-recognition-form .recognition-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.agentos-recognition-form .recognition-actions button {
+  margin-inline-start: auto;
+  flex: none;
+}

@@ -50,6 +50,7 @@ export function runPnpmCommand(root: string, args: readonly string[]): void {
  * @param root - Repository root containing the aggregate tsconfig.
  * @param face - Independent compiler face whose package projects are emitted.
  * @param mode - Check package types by default; benchmark emission defers diagnostics to required full builds.
+ * @param webRuntime - exclude Desktop application projects.
  * @returns Arguments after the compiler command, with repository-relative project paths.
  * @throws If the aggregate configuration is invalid, has no references, or can emit files.
  */
@@ -57,6 +58,7 @@ export function referencedProjectsArgs(
   root: string,
   face: 'host' | 'client',
   mode: CompilationMode = 'checked',
+  webRuntime = false,
 ): string[] {
   const configPath = resolve(root, `tsconfig.${face}.json`)
   const config = ts.getParsedCommandLineOfConfigFile(configPath, {}, {
@@ -82,7 +84,10 @@ export function referencedProjectsArgs(
     '-b',
     ...mode === 'benchmark-emit' ? ['--noCheck'] : [],
     // Relative arguments keep the complete workspace graph below Windows' command-line limit.
-    ...references.map(reference => relative(root, reference.path)),
+    ...references.map(reference => relative(root, reference.path))
+      .filter(path => !webRuntime || !/^apps[/\\]desktop(?:[-/\\]|$)/u.test(path)),
+    // Desktop's Host project normally emits this shared shortcut protocol.
+    ...webRuntime && face === 'host' ? ['packages/client/shortcuts/tsconfig.host.json'] : [],
   ]
 }
 
@@ -131,13 +136,14 @@ function compilerStep(
   face: 'host' | 'client',
   mode: CompilationMode,
   needs: readonly LibraryStepId[],
+  webRuntime = false,
 ): LibraryStep {
   return {
     id: face === 'host' ? 'host-src' : 'client-src',
     label: `${face} compiler`,
     displayCommand: compilerDisplayCommand(compiler, `-b${mode === 'benchmark-emit' ? ' --noCheck' : ''} <tsconfig.${face}.json references>`),
     command: process.execPath,
-    args: implementationArgs(compiler, referencedProjectsArgs(root, face, mode)),
+    args: implementationArgs(compiler, referencedProjectsArgs(root, face, mode, webRuntime)),
     needs,
   }
 }
@@ -169,7 +175,7 @@ function pnpmStep(id: LibraryStepId, label: string, args: readonly string[], nee
  * rewrite shared lib/types files consumed by those bundles.
  * @param root - Repository root containing the compiler and bundle configurations.
  * @param compiler - Compiler the calling command resolved; each compiler step starts it.
- * @param faces - `host` lists Typert generation, Host compilation, and bundling; `all` adds Desktop and Client.
+ * @param faces - `host` builds the Host, `web` adds the Client, and `all` also builds Desktop.
  * @param mode - Check package types by default; benchmark emission defers diagnostics to required full builds.
  * @returns Steps with explicit compiler and bundle dependencies.
  * @throws If an aggregate configuration is invalid.
@@ -177,19 +183,20 @@ function pnpmStep(id: LibraryStepId, label: string, args: readonly string[], nee
 export function libraryBuildSteps(
   root: string,
   compiler: TypeScriptCompiler,
-  faces: 'host' | 'all',
+  faces: 'host' | 'all' | 'web',
   mode: CompilationMode = 'checked',
 ): LibraryStep[] {
+  const web = faces === 'web'
   const host: LibraryStep[] = [
     typertStep(),
-    compilerStep(root, compiler, 'host', mode, ['host-typert']),
-    pnpmStep('host-bundle', 'Host bundle', ['exec', 'tsdown', '--config-loader', 'native', '--env.DSH_BUILD_FACE', 'host'], ['host-src']),
+    compilerStep(root, compiler, 'host', mode, ['host-typert'], web),
+    pnpmStep('host-bundle', 'Host bundle', ['exec', 'tsdown', '--config-loader', 'native', '--env.DSH_BUILD_FACE', 'host', ...web ? ['--env.DSH_WEB_RUNTIME', 'true'] : []], ['host-src']),
   ]
   if (faces === 'host') return host
   return [
     ...host,
-    pnpmStep('desktop-bundle', 'Desktop bundle', ['--filter', '@deepseek-ai/dsh-desktop', 'run', 'bundle'], ['host-bundle']),
-    compilerStep(root, compiler, 'client', mode, ['desktop-bundle']),
+    ...web ? [] : [pnpmStep('desktop-bundle', 'Desktop bundle', ['--filter', '@deepseek-ai/dsh-desktop', 'run', 'bundle'], ['host-bundle'])],
+    compilerStep(root, compiler, 'client', mode, [web ? 'host-bundle' : 'desktop-bundle'], web),
     pnpmStep('client-bundle', 'Client bundle', ['exec', 'tsdown', '--config-loader', 'native', '--env.DSH_BUILD_FACE', 'client'], ['client-src']),
   ]
 }

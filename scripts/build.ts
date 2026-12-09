@@ -66,6 +66,8 @@ export interface BuildArguments {
   readonly stageDshDocs: boolean
   /** Type-check with the official compiler of the other TypeScript major; `typecheck` scope only. */
   readonly crossCheck: boolean
+  /** Emit only the Host and browser artifacts used by the Runtime image. */
+  readonly webRuntime: boolean
 }
 
 /**
@@ -84,6 +86,7 @@ export function parseBuildArguments(args: readonly string[]): BuildArguments {
       profile: { type: 'string' },
       scope: { type: 'string' },
       serial: { type: 'boolean', default: false },
+      'web-runtime': { type: 'boolean', default: false },
       'stage-dsh-docs': { type: 'boolean', default: false },
     },
     allowPositionals: false,
@@ -102,12 +105,16 @@ export function parseBuildArguments(args: readonly string[]): BuildArguments {
   if (values['cross-check'] && scope !== 'typecheck') {
     throw new Error('build: --cross-check type-checks with the other TypeScript major and applies only to --scope typecheck')
   }
+  if (values['web-runtime'] && scope !== 'artifacts') {
+    throw new Error('build: --web-runtime requires --scope artifacts')
+  }
   return {
     scope,
     profile: values.profile,
     serial: values.serial,
     stageDshDocs: values['stage-dsh-docs'],
     crossCheck: values['cross-check'],
+    webRuntime: values['web-runtime'],
   }
 }
 
@@ -126,6 +133,7 @@ export function parseBuildArguments(args: readonly string[]): BuildArguments {
  * @param compiler - Compiler the command resolved; each compiler step starts it.
  * @param environment - Environment overlay applied to every step; the parent value of a key mapped to `undefined` is removed.
  * @param serial - Whether each step must wait for the preceding step in report order.
+ * @param webRuntime - select the Runtime artifact graph without Desktop.
  * @returns The gate graph in report order.
  * @throws If an aggregate configuration is invalid.
  */
@@ -135,12 +143,13 @@ export function buildGates(
   compiler: TypeScriptCompiler,
   environment: Readonly<Record<string, string | undefined>> = {},
   serial = false,
+  webRuntime = false,
 ): Gate[] {
   const env = { ...environment }
   const gates: Gate[] = []
   if (scope === 'complete' || scope === 'artifacts') {
     gates.push(pnpmGate('native', 'native addon', ['run', 'build:native-system'], [], env))
-    for (const step of libraryBuildSteps(root, compiler, 'all')) {
+    for (const step of libraryBuildSteps(root, compiler, webRuntime ? 'web' : 'all')) {
       gates.push(libraryGate(step, step.id === 'host-src' ? ['native', ...step.needs] : step.needs, env))
     }
     gates.push(pnpmGate('web', 'Web build', ['run', 'build:web'], ['client-bundle'], env))
@@ -231,7 +240,7 @@ async function main(): Promise<number> {
   if (!process.features.typescript) {
     throw new Error('build: Node.js TypeScript type stripping is unavailable in this Node.js process; remove --no-experimental-strip-types from NODE_OPTIONS or use a Node.js build with TypeScript support')
   }
-  const { scope, profile, serial, stageDshDocs, crossCheck } = parseBuildArguments(process.argv.slice(2))
+  const { scope, profile, serial, stageDshDocs, crossCheck, webRuntime } = parseBuildArguments(process.argv.slice(2))
   const root = resolve(import.meta.dirname, '..')
   const name = scope === 'complete' ? 'build' : scope === 'typecheck' ? 'typecheck' : `build:${scope}`
   // Resolved once, before any step starts; each compiler step starts the result.
@@ -251,7 +260,7 @@ async function main(): Promise<number> {
   const clientEnvironment = resolveClientBuildEnvironment(repositoryEnvironment, profile ?? process.env[CLIENT_BUILD_PROFILE_SELECTOR])
   const environment = environmentOverlay(process.env, clientBuildProcessEnvironment(process.env, clientEnvironment))
   rmSync(resolve(root, CLIENT_BUILD_RECORD_PATH), { force: true })
-  const gates = buildGates(root, scope, compiler, environment, serial)
+  const gates = buildGates(root, scope, compiler, environment, serial, webRuntime)
   const exitCode = await runAggregate(name, gates, workers(gates))
   if (exitCode !== 0) return exitCode
   if (stageDshDocs) {

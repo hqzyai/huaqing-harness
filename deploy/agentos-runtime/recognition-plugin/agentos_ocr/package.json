@@ -1,0 +1,39 @@
+{
+  "name": "agentos_ocr",
+  "version": "0.3.3",
+  "description": "从图片或受支持的 PDF 中提取文字",
+  "type": "module",
+  "exports": {
+    ".": "./index.mjs",
+    "./client": "./client.js"
+  },
+  "files": [
+    "index.mjs",
+    "host.mjs",
+    "recognition.mjs",
+    "cordis.patch.yml",
+    "README.md",
+    "client.js",
+    "settings.mjs"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ],
+      "external": [
+        "@deepseek-ai/dsh-client-ui-primitives/client"
+      ]
+    }
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": ">=3.20.0-alpha.2 <3.21.0"
+  }
+}

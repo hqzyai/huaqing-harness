@@ -6,12 +6,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN npm install --global pnpm@11.28.5
 WORKDIR /src
 ENV DSH_GATE_CONCURRENCY=2 RAYON_NUM_THREADS=4
+ARG TARGETARCH
 COPY . .
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,id=dsh-${TARGETARCH}-catalog-store,target=/root/.local/share/pnpm/store \
+    pnpm install --prefer-offline --frozen-lockfile
 ARG SOURCE_COMMIT
 RUN test -n "$SOURCE_COMMIT" && \
-    DSH_CLIENT_COMMIT_HASH="$SOURCE_COMMIT" pnpm run build:official
-RUN node deploy/agentos-runtime/package.mjs /out
+    DSH_CLIENT_COMMIT_HASH="$SOURCE_COMMIT" pnpm exec tsx scripts/build.ts --profile official --scope artifacts --web-runtime --stage-dsh-docs
+RUN --mount=type=cache,id=dsh-${TARGETARCH}-catalog-store,target=/root/.local/share/pnpm/store \
+    npm_config_prefer_offline=true node deploy/agentos-runtime/package.mjs /out
 
 FROM ${NODE_IMAGE} AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends \
