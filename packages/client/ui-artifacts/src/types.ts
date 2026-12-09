@@ -58,12 +58,17 @@ export const artifactKinds = ['document', 'spreadsheet', 'presentation', 'image'
 /** File family inferred from the published filename. */
 export type ArtifactKind = typeof artifactKinds[number]
 
+/** The Host and browser limit a publication search to 128 UTF-16 code units. */
+export const MAX_ARTIFACT_SEARCH_LENGTH = 128
+
 /** Filters shared across all pages of a published-file browse. */
 export interface ArtifactFilters {
   /** Match files in this filename family. */
   readonly kind?: ArtifactKind
   /** Include publications at or after this Unix millisecond time. */
   readonly publishedSince?: number
+  /** Case-insensitive substring of a file name or its source Session title. */
+  readonly query?: string
 }
 
 /** Request a bounded page of the current Runtime's catalogue. */

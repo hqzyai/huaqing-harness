@@ -17,7 +17,7 @@
 | EMP-05 | `agentos-employee-runtime` | 核验员工权限及资源归属，保留可恢复的办理和交付操作记录。 | 已装配员工实例入口与 owner 校验，待接入 A 端现有任务账本并实现 Runtime 内可恢复的任务操作 | 本机构建 CLI 已验证，待 A 端联调 |
 | EMP-06 | `ui-agentos-employee-shell` | 接入 A 端员工及用量数据，挂载员工首页、授权导航和设置。 | 个人中心和首页问候已实现，A 端业务权限待接入 | Cookie 协议与本地 Chromium 通过，待配套部署 |
 | EMP-07 | `ui-agentos-tasks` | 持久化材料和确认状态，验证 OA 草稿可对账和更正。 | 待开发 | 待验收 |
-| EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 文件封存、跨会话分页筛选、文本、栅格图片、PDF 和 Office 预览、下载已实现，OA、专家产物待联调 | 权限、Chromium 和 Runtime CLI 检查通过，待配套部署 |
+| EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 文件封存、跨会话搜索与分页筛选、文本、栅格图片、PDF 和 Office 预览、下载已实现，OA、专家产物待联调 | 权限、Chromium 和 Runtime CLI 检查通过，待配套部署 |
 | EMP-09 | `ui-agentos-inbox` | 重连后恢复每位员工的消息及已读状态。 | 实例内产物、自动化投递、逐条及批量已读持久化已实现，组织消息待对接 | 重启和 Chromium 恢复通过，待配套部署 |
 | EMP-10 | AgentOS Runtime 装配 | 从同一制品加载各插件，验证 A 端入口和两位员工的数据隔离。 | 员工 Web 已启用完成的插件 | 构建后 CLI 和断网 Linux 镜像冒烟通过，待配套部署 |
 
@@ -82,6 +82,8 @@ v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite �
 
 PNG、JPEG、GIF 和 WebP 预览从 `api/artifacts.download` 读取同一封存版本，预览上限为 16 MiB。`pnpm exec vitest run packages/client/ui-artifacts/tests` 通过 79 项，插件源码的定向覆盖率为 100%。完整构建和产物 Chromium 场景通过，验证修改工作区 PNG 后仍可解码封存原图，以及关闭预览时释放图片 URL。
 
+产物可按封存文件名或来源会话当前标题搜索。`artifacts.list` 支持可选的 `query`，最多 128 个 UTF-16 码元。Host 通过 Session Query 批量读取有权限的来源会话标题，统一匹配后再分页。关联业务单号需接入相应发布服务。插件测试覆盖会话改名、查询取消、撤回来源权限和跨页搜索。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-artifacts.e2e.ts` 验证按文件名和已持久化的会话标题搜索，以及清空搜索。
+
 ### EMP-09 ui-agentos-inbox
 
 [通知插件](../packages/client/ui-agentos-inbox/README.zh.md)从仍保留的产物发布和自动化投递回执生成通知。多项自动化共用一次投递时只显示一条。仅 owner 可读取通知或标记已读，写入持久存储后返回确认。插件通过连接通知客户端重新读取，实例重启后可由同一来源记录与已读标记恢复。删除自动化任务会同时移除其中的投递通知。可在通知中打开来源会话。
@@ -92,9 +94,9 @@ PNG、JPEG、GIF 和 WebP 预览从 `api/artifacts.download` 读取同一封存�
 
 ### EMP-05 与 EMP-10 AgentOS Runtime
 
-[员工配置](../deploy/agentos-runtime/README.zh.md)在实例 ID 与 BFF 代理的实例 Web 路径匹配时启用员工壳、产物及通知。实例各自保存会话、附件和已读标记。`pnpm run build` 的 10 项检查通过。使用构建后的 CLI 运行 Runtime 模型目录与冒烟检查，共 17 项通过，覆盖鉴权 Web、WebSocket、产物、通知及两个内置预设。从 `9fdeafdaffc14b61952e060e1766d526bb213f91` 构建 Linux arm64 镜像，以 `--network none` 运行相同 17 项，全部通过。本地镜像清单摘要为 `sha256:36e1be1a2215781d43daf78fc091bac9d2c3f5f2a60b4b1b0a6545f4b3c566dd`。实际 A 与 DSH 配套部署仍需两名真实员工测试账号验收。
+[员工配置](../deploy/agentos-runtime/README.zh.md)在实例 ID 与 BFF 代理的实例 Web 路径匹配时启用员工壳、产物及通知。实例各自保存会话、附件和已读标记。`pnpm run build` 的 10 项检查通过，最终 Chromium 回放通过 7 个文件中的 21 项。使用构建后的 CLI 运行 Runtime 模型目录与冒烟检查，共 17 项通过，覆盖鉴权 Web、WebSocket、产物、通知及两个内置预设。从 `9fdeafdaffc14b61952e060e1766d526bb213f91` 构建 Linux arm64 镜像，以 `--network none` 运行相同 17 项，全部通过。本地镜像清单摘要为 `sha256:36e1be1a2215781d43daf78fc091bac9d2c3f5f2a60b4b1b0a6545f4b3c566dd`。实际 A 与 DSH 配套部署仍需两名真实员工测试账号验收。
 
-首轮合并定向覆盖率检查通过 16 个测试文件中的 168 项。V8 测得三项新增插件、共用 PDF 阅读器及两个新增 Schedule 读取模块的语句、分支、函数和行覆盖率均为 100%。用例覆盖授权后的插槽注册、取消读取、损坏记录、分页和已读状态持久化。
+最终合并定向覆盖率检查通过 17 个测试文件中的 188 项。V8 测得三项新增插件、共用 PDF 阅读器及两个新增 Schedule 读取模块的语句、分支、函数和行覆盖率均为 100%。用例覆盖访问授权、取消读取、分页及已读状态持久化。
 
 ## 联调依赖
 

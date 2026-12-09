@@ -37,9 +37,10 @@ function appendPage(previous: ArtifactListPage | undefined, next: ArtifactListPa
  * @param readPage - the authorized page operation.
  * @param kind - the file family reused across pages.
  * @param publishedSince - the earliest publication time, reused across pages.
+ * @param query - the applied search term, reused across pages.
  * @returns list state and an operation that replaces the list or loads after its last page.
  */
-export function useArtifactList(readPage: ReadArtifactPage, kind?: ArtifactKind, publishedSince?: number): {
+export function useArtifactList(readPage: ReadArtifactPage, kind?: ArtifactKind, publishedSince?: number, query?: string): {
   readonly state: State
   readonly load: (previous?: ArtifactListPage) => Promise<void>
 } {
@@ -57,6 +58,7 @@ export function useArtifactList(readPage: ReadArtifactPage, kind?: ArtifactKind,
         limit: PAGE_SIZE,
         ...kind === undefined ? {} : { kind },
         ...publishedSince === undefined ? {} : { publishedSince },
+        ...query === undefined ? {} : { query },
         ...before === undefined ? {} : { before },
       }, request.signal)
     } catch (_error: unknown) {
@@ -69,7 +71,7 @@ export function useArtifactList(readPage: ReadArtifactPage, kind?: ArtifactKind,
       return
     }
     setState({ status: 'ready', page: appendPage(previous, page) })
-  }, [kind, publishedSince, readPage])
+  }, [kind, publishedSince, query, readPage])
 
   useEffect(() => {
     void load()

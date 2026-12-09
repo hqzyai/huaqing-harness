@@ -10,6 +10,19 @@
   justify-content: space-between;
 }
 
+.search {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.searchInput {
+  flex: 1 1 188px;
+  min-width: 0;
+}
+
 .filters label {
   display: flex;
   align-items: center;

@@ -1,9 +1,9 @@
 /** Render the employee Artifact catalog and link to its publishing Sessions. */
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from 'react'
-import { Button, FileTypeIcon, IconArchiveOutlineRegular, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react'
+import { Button, FileTypeIcon, IconArchiveOutlineRegular, IconSearchOutlineRegular, Input, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
 import type { InjectFace, PropsLocale, PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { artifactKinds, type ArtifactKind, type ArtifactListItem, type ArtifactReceipt } from '../types.ts'
+import { artifactKinds, MAX_ARTIFACT_SEARCH_LENGTH, type ArtifactKind, type ArtifactListItem, type ArtifactReceipt } from '../types.ts'
 import type { namespace } from './locales.ts'
 import { artifactRowKey, useArtifactList, type ReadArtifactPage } from './use-artifact-list.ts'
 import { artifactPreviewKind, type ArtifactPreviewKind } from './published-file.ts'
@@ -60,8 +60,11 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
   const titleId = useId()
   const previewId = useId()
   const previewHeading = useRef<HTMLHeadingElement>(null)
+  const searchInput = useRef<HTMLInputElement>(null)
   const active = useRef<AbortController | undefined>(undefined)
   const [kind, setKind] = useState<ArtifactKind | undefined>()
+  const [search, setSearch] = useState('')
+  const [query, setQuery] = useState<string>()
   const [date, setDate] = useState<{ days: RecentDays; since: number | undefined }>({ days: '', since: undefined })
   const [fileBusy, setFileBusy] = useState(false)
   const [fileError, setFileError] = useState<'downloadFailed' | 'previewFailed' | undefined>()
@@ -95,7 +98,17 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
   const closePreview = useCallback(() => { setPreview(undefined) }, [])
 
   const language = useLanguage(value => value)
-  const { state, load } = useArtifactList(readPage, kind, date.since)
+  const { state, load } = useArtifactList(readPage, kind, date.since, query)
+  const changeSearch = useCallback((event: ChangeEvent<HTMLInputElement>) => { setSearch(event.currentTarget.value) }, [])
+  const submitSearch = useCallback((event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setQuery(search.trim() || undefined)
+  }, [search])
+  const clearSearch = useCallback(() => {
+    setSearch('')
+    setQuery(undefined)
+    searchInput.current?.focus()
+  }, [])
   const chooseKind = useCallback((event: ChangeEvent<HTMLSelectElement>) => {
     setKind(artifactKinds.find(value => value === event.currentTarget.value))
   }, [])
@@ -127,6 +140,15 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
           <Button size="sm" variant="outline" disabled={state.status === 'loading'} onClick={refresh}>{t('refresh')}</Button>
         </div>
         <div className={css.filters}>
+          <form role="search" className={css.search} onSubmit={submitSearch}>
+            <div className={css.searchInput}>
+              <Input ref={searchInput} type="search" icon={<IconSearchOutlineRegular />} name="query" maxLength={MAX_ARTIFACT_SEARCH_LENGTH}
+                aria-label={t('searchLabel')} placeholder={t('searchPlaceholder')} value={search} onChange={changeSearch} />
+            </div>
+            <Button size="sm" variant="outline" type="submit">{t('search')}</Button>
+            {(search !== '' || query !== undefined) &&
+              <Button size="sm" variant="outline" type="button" onClick={clearSearch}>{t('clearSearch')}</Button>}
+          </form>
           <label>
             {t('filterByType')}
             <select value={kind ?? ''} onChange={chooseKind}>
@@ -169,7 +191,7 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
         </div>}
         {state.status === 'ready' && !hasItems && <div className={css.empty} role="status">
           <IconArchiveOutlineRegular size={24} />
-          <p>{t(kind === undefined && date.days === '' ? 'empty' : 'noMatches')}</p>
+          <p>{t(kind === undefined && date.days === '' && query === undefined ? 'empty' : 'noMatches')}</p>
         </div>}
         {state.status === 'failed' && <div className={css.retry}>
           <p role="alert">{t('unavailable')}</p>

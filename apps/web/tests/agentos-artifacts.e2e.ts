@@ -8,6 +8,7 @@ import type {} from '@deepseek-ai/dsh-attachment'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { createUserMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
 import { SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session'
+import type {} from '@deepseek-ai/dsh-session-title'
 import type {} from '@deepseek-ai/dsh-tool-present/types'
 import { pdfFixture } from '../../../packages/client/ui-sidebar-documentpreview/tests/pdf-fixture.ts'
 import { launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
@@ -20,6 +21,7 @@ const SESSION_ID = brandString<SessionId>('employee-artifact-web-e2e')
 const FILE = 'published-report.txt'
 const PDF = 'published-pages.pdf'
 const OFFICE = 'published-report.docx'
+const SOURCE_TITLE = 'Board publication review'
 const PNG = 'published-diagram.png'
 const PUBLISHED_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64',
@@ -47,10 +49,11 @@ async function seedPublication(scaffold: WebScaffold) {
   await using fixture = await openSyntheticSession(SESSION_ID)
   const { session } = fixture
   session.append('turn/start', { turn: 1 })
-  session.append('user/message', createUserMessage({
+  const user = session.append('user/message', createUserMessage({
     content: [{ type: 'text', text: 'Publish the report.' }],
     source: { kind: 'user' },
   }), { surfaceOp: 'append' })
+  session.append('session/title', { title: SOURCE_TITLE, messageSeqs: [user.seq], source: { kind: 'fallback' } })
   const publication = session.append('deliverables/presented', {
     turn: 1,
     callId: brandString<ToolCallId>('publish-report'),
@@ -197,5 +200,20 @@ it.skipIf(webSnapshotMode() === 'record')('previews and downloads the published 
   }, imageUrl)
   expect(connected).toBe(false)
   expect(await readFile(join(scaffold.workspaceCwd, PNG), 'utf8')).toBe(REWRITTEN)
+
+  const search = artifacts.getByRole('searchbox', { name: 'Search artifacts' })
+  await type.selectOption('')
+  await search.fill('PUBLISHED-REPORT.TXT')
+  await search.press('Enter')
+  await expect.poll(() => list.getByRole('listitem').count()).toBe(1)
+  await list.getByText(FILE, { exact: true }).waitFor()
+  await search.fill('BOARD PUBLICATION')
+  await artifacts.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect.poll(() => list.getByRole('listitem').count()).toBe(4)
+  await search.fill('not in the title or filename')
+  await search.press('Enter')
+  await artifacts.getByText('No artifacts match these filters').waitFor()
+  await artifacts.getByRole('button', { name: 'Clear search', exact: true }).click()
+  await expect.poll(() => list.getByRole('listitem').count()).toBe(4)
   expect(tripwire.pageErrors).toEqual([])
 }, 120_000)

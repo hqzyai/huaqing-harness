@@ -3,9 +3,11 @@ import { addAbortListener } from 'node:events'
 import type { Context } from '@deepseek-ai/cordis'
 import type { FileAttachmentRef } from '@deepseek-ai/dsh-attachment/types'
 import type {} from '@deepseek-ai/dsh-session-persistence'
+import type {} from '@deepseek-ai/dsh-session-query'
 import type {} from '@deepseek-ai/dsh-tool-present/types'
 import type { SessionEvent, SessionId, SessionSeq } from '@deepseek-ai/dsh-session/types'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
+import { MAX_ARTIFACT_SEARCH_LENGTH } from './types.ts'
 import type {
   ArtifactKind, ArtifactListCursor, ArtifactListItem, ArtifactListPage, ArtifactListRequest, ArtifactReceipt,
 } from './types.ts'
@@ -90,6 +92,29 @@ function checkedLimit(request: ArtifactListRequest): number {
   return limit
 }
 
+function searchPattern(query: string | undefined): string {
+  if (query === undefined) return ''
+  if (query.length > MAX_ARTIFACT_SEARCH_LENGTH) {
+    throw new RemoteError('gateway/bad-request', 'Artifact search is too long.', {})
+  }
+  return searchText(query.trim())
+}
+
+function searchText(value: string): string {
+  return value.normalize('NFC').toLowerCase()
+}
+
+function* visibleRows(
+  rows: readonly ArtifactListItem[], start: number, request: ArtifactListRequest, allows: (id: SessionId) => boolean,
+): Iterable<ArtifactListItem> {
+  for (let i = start; i < rows.length; i++) {
+    const item = rows[i] as ArtifactListItem
+    if (request.publishedSince !== undefined && item.publishedAt < request.publishedSince) break
+    if (request.kind !== undefined && fileKind(item.name) !== request.kind) continue
+    if (allows(item.receipt.sessionId)) yield item
+  }
+}
+
 function project(id: SessionId, event: SessionEvent): Publication[] {
   if (event.type !== PRESENTED || event.data.snapshots === undefined) return []
   if (!Array.isArray(event.data.snapshots) || event.data.snapshots.length !== event.data.files.length
@@ -150,20 +175,21 @@ export class ArtifactCatalogue {
     request: ArtifactListRequest, signal: AbortSignal, allows: (id: SessionId) => boolean, publishedBefore?: number,
   ): Promise<ArtifactListPage> {
     const limit = checkedLimit(request)
+    const query = searchPattern(request.query)
     await this.readCurrent(signal)
     if (this.needsSort) {
       this.sorted = Array.from(this.entries.values(), ({ item }) => item)
         .sort((left, right) => compare(cursorOf(left), cursorOf(right)))
       this.needsSort = false
     }
-    const start = pageStart(this.sorted, request.before, publishedBefore)
+    const sorted = this.sorted
+    const start = pageStart(sorted, request.before, publishedBefore)
+    const visible = () => visibleRows(sorted, start, request, allows)
+    const titleMatches = query === '' ? undefined : await this.matchingSourceTitles(visible(), query, signal)
     const items: ArtifactListItem[] = []
     let last: ArtifactListItem | undefined
-    for (let i = start; i < this.sorted.length; i++) {
-      const item = this.sorted[i] as ArtifactListItem
-      if (request.publishedSince !== undefined && item.publishedAt < request.publishedSince) break
-      if (request.kind !== undefined && fileKind(item.name) !== request.kind) continue
-      if (!allows(item.receipt.sessionId)) continue
+    for (const item of visible()) {
+      if (titleMatches !== undefined && !titleMatches.has(item.receipt.sessionId) && !searchText(item.name).includes(query)) continue
       if (items.length === limit && last !== undefined) return { items, nextBefore: cursorOf(last) }
       items.push(item)
       last = item
@@ -199,6 +225,39 @@ export class ArtifactCatalogue {
   async resolve(receipt: ArtifactReceipt, signal: AbortSignal): Promise<FileAttachmentRef | undefined> {
     await this.readCurrent(signal)
     return this.entries.get(receiptKey(receipt))?.snapshot
+  }
+
+  private async matchingSourceTitles(
+    rows: Iterable<ArtifactListItem>, query: string, signal: AbortSignal,
+  ): Promise<ReadonlySet<SessionId>> {
+    const candidates = new Set<SessionId>()
+    for (const item of rows) {
+      if (!searchText(item.name).includes(query)) candidates.add(item.receipt.sessionId)
+    }
+    const matches = new Set<SessionId>()
+    if (candidates.size === 0) return matches
+
+    const searchSignal = AbortSignal.any([signal, this.stop.signal])
+    try {
+      const queryService = this.ctx.get('sessionQuery')
+      if (queryService === undefined) throw new Error('Artifact title search requires Session Query.')
+      const snapshots = await queryService.readTitleSnapshots([...candidates], searchSignal)
+      for (const snapshot of snapshots) {
+        if (snapshot.status === 'rejected') {
+          const reason = snapshot.reason
+          if (reason instanceof Error && 'code' in reason && reason.code === 'SESSION_QUERY_SESSION_NOT_FOUND') continue
+          throw reason
+        }
+        const title = snapshot.value.title?.title
+        if (title !== undefined && searchText(title).includes(query)) matches.add(snapshot.sessionId)
+      }
+    } catch (cause: unknown) {
+      searchSignal.throwIfAborted()
+      this.ctx.logger.warn('Cannot read source Session titles for artifact search.', cause)
+      throw new RemoteError('artifacts/unavailable', 'Published files are temporarily unavailable.', {}, { cause })
+    }
+    searchSignal.throwIfAborted()
+    return matches
   }
 
   private async readCurrent(signal: AbortSignal): Promise<void> {

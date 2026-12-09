@@ -14,6 +14,8 @@ import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
 import { SESSION_FORMAT_VERSION, SessionLogOffset, SessionSeq, type SessionEvent, type SessionId } from '@deepseek-ai/dsh-session'
 import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
+import SessionProjection from '@deepseek-ai/dsh-session-projection'
+import SessionQueryEngine, { SessionQueryError } from '@deepseek-ai/dsh-session-query'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import type { Principal, RemoteInvocation } from '@deepseek-ai/dsh-typert-protocol'
 import { expect, it, onTestFinished, vi } from 'vitest'
@@ -405,4 +407,139 @@ it('preserves a new announcement made while an earlier cut is reading', async ()
   }
   expect((await first).items.map(item => item.name)).toEqual(['first-cut.pdf'])
   expect((await index.page({}, signal, allow)).items.map(item => item.name)).toEqual(['second-cut.pdf', 'first-cut.pdf'])
+})
+
+class TitleQueryFixture extends SessionQueryEngine {
+  override searchSessions(): Promise<never> {
+    return Promise.reject(new Error('Full text search is outside this fixture'))
+  }
+
+  override searchEvents(): Promise<never> {
+    return Promise.reject(new Error('Full text search is outside this fixture'))
+  }
+}
+
+function namedSession(title: string, seq: number): SessionEvent<'session/title'> {
+  return { type: 'session/title', seq: SessionSeq(seq), time: 0, data: { title, messageSeqs: [], source: { kind: 'user' } } }
+}
+
+async function searchFixture() {
+  const host = await fixture()
+  await host.ctx.plugin(SessionProjection)
+  await host.ctx.plugin(TitleQueryFixture)
+  return host
+}
+
+it('searches matching sealed names without querying Session titles and bounds the input', async () => {
+  const { ctx, index, store } = await searchFixture()
+  const id = sessionId('file-only')
+  await store(id, [presentation('Release.PDF', 0, 100)])
+  const titles = vi.spyOn(ctx.sessionQuery, 'readTitleSnapshots')
+  expect((await index.page({ query: '  ReLeAsE  ' }, signal, allow)).items.map(item => item.name)).toEqual(['Release.PDF'])
+  expect((await index.page({ query: '   ' }, signal, allow)).items.map(item => item.name)).toEqual(['Release.PDF'])
+  await expect(index.page({ query: 'x'.repeat(129) }, signal, allow)).rejects.toMatchObject({ code: 'gateway/bad-request' })
+  expect(titles).not.toHaveBeenCalled()
+})
+
+it('matches the latest durable title in one authorized batch before limiting the page', async () => {
+  const { ctx, index, store } = await searchFixture()
+  const named = sessionId('named')
+  const denied = sessionId('denied')
+  const untitled = sessionId('untitled')
+  const unrelated = sessionId('unrelated')
+  await store(named, [
+    namedSession('Old conversation title', 0),
+    presentation('First.pdf', 1, 108),
+    presentation('Second.txt', 2, 107),
+    presentation('Sheet.xlsx', 3, 110),
+    namedSession('Café Launch', 4),
+  ])
+  await store(denied, [namedSession('Café Launch', 0), presentation('Private.pdf', 1, 109)])
+  await store(untitled, [presentation('Untitled.pdf', 0, 112)])
+  await store(unrelated, [namedSession('Something unrelated', 0), presentation('Unrelated.pdf', 1, 111)])
+  const titles = vi.spyOn(ctx.sessionQuery, 'readTitleSnapshots')
+  const allows = (id: SessionId) => id !== denied
+  const request = { kind: 'document', query: 'CAFÉ', limit: 1 } as const
+  const first = await index.page(request, signal, allows)
+  expect(first.items.map(item => item.name)).toEqual(['First.pdf'])
+  expect(titles).toHaveBeenCalledExactlyOnceWith([untitled, unrelated, named], expect.any(AbortSignal))
+  if (first.nextBefore === undefined) throw new Error('Expected another matching publication.')
+  const second = await index.page({ ...request, before: first.nextBefore }, signal, allows)
+  expect(second.items.map(item => item.name)).toEqual(['Second.txt'])
+  expect(titles).toHaveBeenLastCalledWith([named], expect.any(AbortSignal))
+  expect((await index.page({ query: 'Old conversation' }, signal, allows)).items).toEqual([])
+})
+
+it('reflects a later source rename without a new publication or Session lookup per artifact', async () => {
+  const { ctx, index } = await searchFixture()
+  const live = await createLiveSession(ctx, { id: sessionId('renamed') })
+  live.append('session/title', namedSession('Before the meeting', 0).data)
+  live.append('deliverables/presented', presentation('Agenda.pdf', 0, 100).data)
+  const initial = await index.page({ query: 'before the meeting' }, signal, allow)
+  expect(initial.items.map(item => item.name)).toEqual(['Agenda.pdf'])
+
+  live.append('session/title', namedSession('Briefing complete', 0).data)
+  await expect(ctx.sessions.flush(live)).resolves.toBe(true)
+  expect((await index.page({ query: 'Before the meeting' }, signal, allow)).items).toEqual([])
+  expect((await index.page({ query: 'BRIEFING' }, signal, allow)).items).toEqual(initial.items)
+})
+
+it('ignores deleted source titles and reports operational title failures without partial pages', async () => {
+  const { ctx, index, store } = await searchFixture()
+  const id = sessionId('source')
+  await store(id, [presentation('Report.pdf', 0, 100)])
+  const titles = vi.spyOn(ctx.sessionQuery, 'readTitleSnapshots')
+    .mockResolvedValueOnce([{
+      sessionId: id, status: 'rejected',
+      reason: new SessionQueryError('Missing source', 'SESSION_QUERY_SESSION_NOT_FOUND'),
+    }])
+    .mockResolvedValueOnce([{ sessionId: id, status: 'rejected', reason: new Error('Private provider detail') }])
+  expect(await index.page({ query: 'title' }, signal, allow)).toEqual({ items: [] })
+  await expect(index.page({ query: 'title' }, signal, allow)).rejects.toMatchObject({
+    code: 'artifacts/unavailable', message: 'Published files are temporarily unavailable.',
+  })
+  await expect(index.page({ query: 'title' }, signal, allow)).resolves.toEqual({ items: [] })
+  expect(titles).toHaveBeenCalledTimes(3)
+})
+
+it('preserves cancellation and refuses a title search without the metadata service', async () => {
+  const { ctx, index, store } = await fixture()
+  const id = sessionId('needs-title')
+  await store(id, [presentation('Report.pdf', 0, 100)])
+  await expect(index.page({ query: 'title' }, signal, allow)).rejects.toMatchObject({ code: 'artifacts/unavailable' })
+  await ctx.plugin(SessionProjection)
+  await ctx.plugin(TitleQueryFixture)
+  const cancellation = new AbortController()
+  const started = Promise.withResolvers<undefined>()
+  vi.spyOn(ctx.sessionQuery, 'readTitleSnapshots').mockImplementationOnce((_ids, lookupSignal) => {
+    started.resolve(undefined)
+    return new Promise((_resolve, reject) => {
+      lookupSignal?.addEventListener('abort', () => { reject(new DOMException('Title lookup cancelled', 'AbortError')) }, { once: true })
+    })
+  })
+  const page = index.page({ query: 'title' }, cancellation.signal, allow)
+  const stopped = expect(page).rejects.toMatchObject({ name: 'AbortError' })
+  await started.promise
+  cancellation.abort()
+  await stopped
+})
+
+it('checks Session access again after awaiting the title batch', async () => {
+  const { ctx, index, store } = await searchFixture()
+  const id = sessionId('private-during-search')
+  await store(id, [namedSession('Find me', 0), presentation('Report.pdf', 1, 100)])
+  const started = Promise.withResolvers<undefined>()
+  const resume = Promise.withResolvers<undefined>()
+  const read = ctx.sessionQuery.readTitleSnapshots.bind(ctx.sessionQuery)
+  vi.spyOn(ctx.sessionQuery, 'readTitleSnapshots').mockImplementationOnce(async (...args) => {
+    started.resolve(undefined)
+    await resume.promise
+    return read(...args)
+  })
+  let authorized = true
+  const page = index.page({ query: 'Find me' }, signal, () => authorized)
+  await started.promise
+  authorized = false
+  resume.resolve(undefined)
+  await expect(page).resolves.toEqual({ items: [] })
 })

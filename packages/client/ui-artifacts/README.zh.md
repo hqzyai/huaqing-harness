@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-打开**产物**，按类型或发布时间筛选显式发布的文件，或点击**刷新**查看新发布的文件。列表显示文件名、大小和发布时间，可以下载封存版本或打开来源 Session。可用纯文本预览不超过 1 MiB 的文本、Markdown、CSV、TSV、日志和 JSON 文件。不超过 16 MiB 的封存 PDF、PNG、JPEG、GIF 和 WebP 文件可预览，PDF 按页显示。相同大小限制内的 DOC、DOCX、XLS、XLSX、PPT 和 PPTX 文件通过 Office Kit 转成 PDF 预览。
+打开**产物**，可按文件名或来源会话当前标题搜索，也可按文件类型和发布时间筛选。点击**刷新**查看新发布的文件。列表显示文件名、大小和发布时间，可以下载封存版本或打开来源 Session。可用纯文本预览不超过 1 MiB 的文本、Markdown、CSV、TSV、日志和 JSON 文件。不超过 16 MiB 的封存 PDF、PNG、JPEG、GIF 和 WebP 文件可预览，PDF 按页显示。相同大小限制内的 DOC、DOCX、XLS、XLSX、PPT 和 PPTX 文件通过 Office Kit 转成 PDF 预览。
 
 ## 目录
 
@@ -29,7 +29,7 @@ kind: "package-reference"
 
 Host 在首次请求时从已持久化的 Session 事件重建目录。重建时依次分批读取各个 Session，之后仅在 Session 通报新发布的快照时补充索引。派生 Session 仅贡献自己发布的事件。索引读取失败时，当前请求返回错误，重试从最后一次成功索引的位置继续。JSONL 首次读取某个 Session 时可能在内部解码它的完整日志。目录的内存用量随实例中发布的快照和 Session 数量增长。
 
-Remote 先按文件名类型及发布时间筛选，再按发布时间倒序返回，每页最多 100 条。游标对应已返回的最后一条结果。发布凭据用发布文件的 Session、事件序号和文件下标标识文件版本。仅允许 owner 通过当前实例 Web 路径下的 `GET api/artifacts.download` 读取该凭据。返回前验证已封存的文件字节，响应禁止缓存。每个实例同时处理一次原件读取。仅 owner 可调用 `GET api/artifacts.officePreview`，该入口可同时处理一次转换。Office Kit 授予输入容量后，入口校验封存的 Office 附件并返回不超过 16 MiB 的私有 PDF。`officePreviewTimeoutMs` 默认 10 秒，包含等待 Office Kit 的时间。BFF 代理的请求超时需高于该值。原件下载保留封存时的格式和字节。
+Remote 先按文件类型、发布时间及搜索条件筛选，再按发布时间倒序返回，每页最多 100 条。文件名和会话标题搜索忽略大小写。标题通过 Session Query 批量读取有权限的来源会话，每个会话处理一次。搜索词长度上限为 128 个 UTF-16 码元。游标对应已返回的最后一条结果。发布凭据用发布文件的 Session、事件序号和文件下标标识文件版本。仅允许 owner 通过当前实例 Web 路径下的 `GET api/artifacts.download` 读取该凭据。返回前验证已封存的文件字节，响应禁止缓存。每个实例同时处理一次原件读取。仅 owner 可调用 `GET api/artifacts.officePreview`，该入口可同时处理一次转换。Office Kit 授予输入容量后，入口校验封存的 Office 附件并返回不超过 16 MiB 的私有 PDF。`officePreviewTimeoutMs` 默认 10 秒，包含等待 Office Kit 的时间。BFF 代理的请求超时需高于该值。原件下载保留封存时的格式和字节。
 
 <a id="model-experience"></a>
 ## 模型体验
