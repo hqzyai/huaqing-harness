@@ -7563,7 +7563,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ArtifactFilters',
-    declaration: 'export interface ArtifactFilters {\n    readonly kind?: ArtifactKind;\n    readonly publishedSince?: number;\n}',
+    declaration: 'export interface ArtifactFilters {\n    readonly kind?: ArtifactKind;\n    readonly publishedSince?: number;\n    readonly query?: string;\n}',
   },
   {
     name: 'ArtifactKind',

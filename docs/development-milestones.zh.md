@@ -94,7 +94,7 @@ PNG、JPEG、GIF 和 WebP 预览从 `api/artifacts.download` 读取同一封存�
 
 ### EMP-05 与 EMP-10 AgentOS Runtime
 
-[员工配置](../deploy/agentos-runtime/README.zh.md)在实例 ID 与 BFF 代理的实例 Web 路径匹配时启用员工壳、产物及通知。实例各自保存会话、附件和已读标记。`pnpm run build` 的 10 项检查通过，最终 Chromium 回放通过 7 个文件中的 21 项。使用构建后的 CLI 运行 Runtime 模型目录与冒烟检查，共 17 项通过，覆盖鉴权 Web、WebSocket、产物、通知及两个内置预设。从 `9fdeafdaffc14b61952e060e1766d526bb213f91` 构建 Linux arm64 镜像，以 `--network none` 运行相同 17 项，全部通过。本地镜像清单摘要为 `sha256:36e1be1a2215781d43daf78fc091bac9d2c3f5f2a60b4b1b0a6545f4b3c566dd`。实际 A 与 DSH 配套部署仍需两名真实员工测试账号验收。
+[员工配置](../deploy/agentos-runtime/README.zh.md)在实例 ID 与 BFF 代理的实例 Web 路径匹配时启用员工壳、产物及通知。实例各自保存会话、附件和已读标记。`pnpm run build` 的 10 项检查通过，最终 Chromium 回放通过 7 个文件中的 21 项。使用构建后的 CLI 运行 Runtime 模型目录与冒烟检查，共 17 项通过，覆盖鉴权 Web、WebSocket、产物、通知及两个内置预设。较早构建的本地 Linux arm64 镜像以 `--network none` 运行相同的 17 项检查，全部通过。镜像清单摘要为 `sha256:36e1be1a2215781d43daf78fc091bac9d2c3f5f2a60b4b1b0a6545f4b3c566dd`，`org.opencontainers.image.revision` 标签记录实际构建提交。最终本机构建与 Chromium 回放还覆盖了产物搜索、栅格图片预览和全部已读。实际 A 与 DSH 配套部署仍需两名真实员工测试账号验收。
 
 最终合并定向覆盖率检查通过 17 个测试文件中的 188 项。V8 测得三项新增插件、共用 PDF 阅读器及两个新增 Schedule 读取模块的语句、分支、函数和行覆盖率均为 100%。用例覆盖访问授权、取消读取、分页及已读状态持久化。
 
