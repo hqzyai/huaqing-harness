@@ -45,6 +45,8 @@ Create a new agent and select this runtime. The BFF supplies OPENAI_BASE_URL,
 OPENAI_API_KEY and AGENTOS_HARNESS_PUBLIC_URL per instance. Do not put a shared
 master key into the image or publish its internal listeners directly.
 
+When the BFF supplies its runtime event endpoint and instance credential, the managed runtime registers completed Harness sessions and title updates with AgentOS. The observability plugin continues to write traces directly to Langfuse. Enable Langfuse export on the managed profile to see the traces in the agent's session details.
+
 ## Runtime behavior
 
 Harness Web on loopback 3080; internal authenticated proxy on loopback 9119;
@@ -95,8 +97,8 @@ docker run --rm --network none --cpus 2 --memory 3g \
 ```
 
 The tests cover failed catalog authentication, Web/WS startup, internal session
-exchange and a model completion through the AgentOS provider. They use temporary
-homes, a fake key and a mock loopback gateway. No production gateway is contacted.
+exchange, model completion and session registration. They use temporary
+homes, fake credentials and loopback services.
 
 A scoped chat model accepts picture attachments when its gateway metadata declares image support. In AgentOS, enable Supports image input for the chat model group, then reopen the Harness picker. When the gateway omits the capability for a verified image-input model, list its exact ID in the runtime’s comma-separated `AGENTOS_HARNESS_VISION_MODELS` setting.
 
