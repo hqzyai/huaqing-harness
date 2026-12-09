@@ -2,6 +2,7 @@
 import { useEffect, useId, useReducer, useState } from 'react'
 import { Button, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type {} from './locales.ts'
 import type { EmployeeProfile, EmployeeProfileResult } from './personal-center.ts'
 import css from './EmployeeCenter.module.css'
 

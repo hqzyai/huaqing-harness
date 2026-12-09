@@ -20,6 +20,13 @@ export const en = {
   retry: 'Retry',
 }
 
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+  interface LocaleNamespaceMap {
+    /** Employee personal center copy. */
+    'agentos.employeeCenter': keyof typeof en
+  }
+}
+
 export const zh: Record<keyof typeof en, string> = {
   title: '个人中心',
   identity: '员工资料',

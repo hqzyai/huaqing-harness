@@ -10,13 +10,6 @@ import { EmployeeCenter, type EmployeeCenterInjected } from './EmployeeCenter.ts
 import { en, zh } from './locales.ts'
 import { loadEmployeeProfile } from './personal-center.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots/client' {
-  interface LocaleNamespaceMap {
-    /** Employee personal center copy. */
-    'agentos.employeeCenter': keyof typeof en
-  }
-}
-
 const NS = 'agentos.employeeCenter'
 const SECTION_ID = 'agentos-personal-center'
 
