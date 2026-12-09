@@ -5594,13 +5594,20 @@ export interface Config {
 ## `@deepseek-ai/dsh-tool-present`
 
 - `inject`: `tools` · `fs` · `agents` · `workingDirectory`
-- `source`: [`packages/deliverables/tool-present/src/index.ts:15`](../packages/deliverables/tool-present/src/index.ts)
+- `source`: [`packages/deliverables/tool-present/src/index.ts:17`](../packages/deliverables/tool-present/src/index.ts)
 
 ```ts config-catalog
 /** Per-call delivery limit. */
 export interface Config {
   /** Maximum number of files in one call. */
   maxFiles: number
+  /** Opt in to immutable delivery of regular files from the Session directory. */
+  snapshot?: false | {
+    /** Absolute deployment directory from which this tool can seal files. */
+    directory: string
+    /** Maximum combined source bytes in one call. */
+    maxTotalBytes: number
+  }
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-tool-present -->

@@ -9,8 +9,8 @@
   en: c3443143200eb3a8
   zh: ffcee9bfcd8e8e9c
 /agentos-employee-web-development-milestones/plugin-sequence:
-  en: ecf17cf6488b2796
-  zh: 4f54292a26a3064f
+  en: aebeeb44a594d856
+  zh: 9ab358e3bb6cc74b
 /agentos-employee-web-development-milestones/plugin-development-records:
   en: 68850133a4f2cb08
   zh: 9a2322d9e4b7cdc7
@@ -32,6 +32,9 @@
 /agentos-employee-web-development-milestones/plugin-development-records/emp-06-ui-agentos-employee-shell:
   en: 420e74824627035f
   zh: bd31674c906ee092
+/agentos-employee-web-development-milestones/plugin-development-records/emp-08-tool-present-and-fs-local:
+  en: 0df7cc59dbb5dc0f
+  zh: 841db70adadad0c0
 /agentos-employee-web-development-milestones/integration-dependencies:
   en: f1fbd936627ada1c
   zh: bbf5bdebe4e8de42

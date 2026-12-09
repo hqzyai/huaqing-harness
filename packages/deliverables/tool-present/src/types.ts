@@ -1,4 +1,5 @@
 /** Durable file deliveries produced by the present tool. */
+import type { FileAttachmentRef } from '@deepseek-ai/dsh-attachment/types'
 import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
 
 /** A declared filesystem file whose current contents remain at its source path. */
@@ -12,6 +13,12 @@ export interface PresentedFile {
 declare module '@deepseek-ai/dsh-session/types' {
   interface SessionEventMap {
     /** Declared filesystem files from a successful final present result, including nested calls. */
-    'deliverables/presented': { turn: number; callId: ToolCallId; files: PresentedFile[] }
+    'deliverables/presented': {
+      turn: number
+      callId: ToolCallId
+      files: PresentedFile[]
+      /** Immutable file references in the same order as `files`, when the producer sealed the delivery. */
+      snapshots?: FileAttachmentRef[]
+    }
   }
 }

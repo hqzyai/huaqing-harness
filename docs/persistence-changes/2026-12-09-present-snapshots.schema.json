@@ -1,0 +1,19 @@
+{
+  "formatVersion": 2,
+  "roots": [
+    {"key":"event:deliverables/presented","kind":"event","event":"deliverables/presented","surface":false,"digest":"540849e4b3d2194b0a05d25aab91835740774857cab5c3b741659dd3678d4cea"}
+  ],
+  "types": [],
+  "nodes": {
+    "01ae9d11f4821988": {"kind":"object","properties":[{"name":"callId","type":"4cd48f3e5108bd6e","optional":false},{"name":"files","type":"1d9cb3caa96100b1","optional":false},{"name":"snapshots","type":"56620141c87dcf06","optional":true},{"name":"turn","type":"0657d3ca5ac4e7bf","optional":false}],"indices":[]},
+    "0657d3ca5ac4e7bf": {"kind":"primitive","type":"number"},
+    "1a2718b00937b236": {"kind":"literal","value":"deliverables/presented"},
+    "1d9cb3caa96100b1": {"kind":"array","element":"b8fc636a2121df9d"},
+    "4cd48f3e5108bd6e": {"kind":"primitive","type":"string"},
+    "540849e4b3d2194b": {"kind":"object","properties":[{"name":"data","type":"01ae9d11f4821988","optional":false},{"name":"ignorable","type":"dacf3d5f3e4ff619","optional":true},{"name":"seq","type":"0657d3ca5ac4e7bf","optional":false},{"name":"time","type":"0657d3ca5ac4e7bf","optional":false},{"name":"type","type":"1a2718b00937b236","optional":false}],"indices":[]},
+    "56620141c87dcf06": {"kind":"array","element":"f19bee84bf3d2090"},
+    "b8fc636a2121df9d": {"kind":"object","properties":[{"name":"description","type":"4cd48f3e5108bd6e","optional":true},{"name":"path","type":"4cd48f3e5108bd6e","optional":false}],"indices":[]},
+    "dacf3d5f3e4ff619": {"kind":"literal","value":true},
+    "f19bee84bf3d2090": {"kind":"object","properties":[{"name":"attachmentId","type":"4cd48f3e5108bd6e","optional":false},{"name":"bytes","type":"0657d3ca5ac4e7bf","optional":false},{"name":"name","type":"4cd48f3e5108bd6e","optional":false}],"indices":[]}
+  }
+}

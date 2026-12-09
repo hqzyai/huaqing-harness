@@ -17,7 +17,7 @@
 | EMP-05 | `agentos-employee-runtime` | 核验员工权限及资源归属，保留可恢复的办理和交付操作记录。 | 待开发 | 待验收 |
 | EMP-06 | `ui-agentos-employee-shell` | 接入 A 端员工及用量数据，挂载员工首页、授权导航和设置。 | 个人中心已实现，员工首页和导航待接入 | Cookie 协议与本地 Chromium 通过，待配套部署 |
 | EMP-07 | `ui-agentos-tasks` | 持久化材料和确认状态，验证 OA 草稿可对账和更正。 | 待开发 | 待验收 |
-| EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 待开发 | 待验收 |
+| EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 发布文件封存已实现，跨会话列表和预览待接入 | 文件和 Session 兼容检查通过，待装配验收 |
 | EMP-09 | `ui-agentos-inbox` | 重连后恢复每位员工的消息及已读状态。 | 待开发 | 待验收 |
 | EMP-10 | AgentOS Runtime 装配 | 从同一制品加载各插件，验证 A 端入口和两位员工的数据隔离。 | 待开发 | 待验收 |
 
@@ -63,6 +63,12 @@ v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite �
 [员工壳插件](../packages/client/ui-agentos-employee-shell/README.zh.md)增加**设置 → 个人中心**，沿用工作台 Cookie 读取员工身份、部门和人民币预算。浏览器请求实例路径下的 `api/agentos/me`。面板关闭或隐藏后取消请求，临时故障可重试，会话过期时提示从 A 端员工入口重新打开。[Runtime 配置](../deploy/agentos-runtime/README.zh.md)仅在对应实例的 Web 路径启用此插件。员工首页、按权限显示的导航、用量趋势和连接状态仍待接入。
 
 `pnpm exec vitest run packages/client/ui-agentos-employee-shell/tests` 的 21 项测试通过。`node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` 的 10 项测试通过。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-personal-center.e2e.ts` 验证了实际设置页面、带部署前缀的实例路径、预算临时故障和会话过期。A 当前 BFF 工作区的员工工作台协议和任务测试在隔离环境通过，共 14 项。
+
+### EMP-08 tool-present 与 fs-local
+
+[交付工具](../packages/deliverables/tool-present/README.zh.md)可在交付成功时封存文件。可选的 `snapshot` 配置指定允许发布的绝对目录和单次合计字节上限。[本地文件系统](../packages/fs/fs-local/README.zh.md)会在读取前后校验同一打开文件的版本。Session 交付事件将原文件信息与封存版本关联，旧事件继续保留原文件路径。[持久化记录](persistence-changes/2026-12-09-present-snapshots.zh.md)说明读取兼容性。
+
+`pnpm exec vitest run packages/fs/fs-local/tests/filesystem.spec.ts packages/fs/fs-sandbox/tests packages/deliverables/tool-present/tests packages/client/ui-deliverables/tests/present-open.host.spec.ts` 通过 171 项，2 项按平台跳过。构建和持久化兼容检查通过。此项为 `dsh-client-ui-artifacts` 提供真实发布数据，员工列表、预览和 Runtime 启用仍待接入。
 
 ## 联调依赖
 

@@ -17,7 +17,7 @@ Deliver the employee Web plugins in `feat/add-plugin` and verify the employee pr
 | EMP-05 | `agentos-employee-runtime` | Check employee and resource ownership. Retain resumable task and delivery operation records. | Pending | Pending |
 | EMP-06 | `ui-agentos-employee-shell` | Mount employee home, authorised navigation and settings with A employee and usage data. | Personal center implemented; home and employee navigation pending | Cookie contract and local Chromium passed; paired deployment pending |
 | EMP-07 | `ui-agentos-tasks` | Persist material and confirmation state and verify an OA draft can be reconciled and corrected. | Pending | Pending |
-| EMP-08 | `dsh-client-ui-artifacts` | List authorised cross-Session deliveries and preview the published file version. | Pending | Pending |
+| EMP-08 | `dsh-client-ui-artifacts` | List authorised cross-Session deliveries and preview the published file version. | Immutable publication implemented; cross-Session list and preview pending | File and Session compatibility checks passed; assembled acceptance pending |
 | EMP-09 | `ui-agentos-inbox` | Restore per-employee durable notifications and read state after reconnect. | Pending | Pending |
 | EMP-10 | AgentOS Runtime composition | Load all feature entries from one built image and verify the A route and two independent employees. | Pending | Pending |
 
@@ -63,6 +63,12 @@ The v3 sources passed 1,619 Schedule tests and 97 JSON/SQLite backend tests in a
 The [employee shell plugin](../packages/client/ui-agentos-employee-shell/README.md) adds **Settings → Personal center**. It reads identity, department and CNY budget using the existing Dashboard Cookie. Browser requests are scoped to the instance-relative `api/agentos/me` route. The view aborts its request when it closes or becomes hidden, offers retry for temporary errors, and prompts the employee to reopen the A workspace when the session expires. The [Runtime profile](../deploy/agentos-runtime/README.md) enables the plugin only for its configured instance Web mount. The employee home, authorized navigation, usage history, and connection status are separate integration work.
 
 `pnpm exec vitest run packages/client/ui-agentos-employee-shell/tests` passed 21 tests. `node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` passed 10 tests. `DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-personal-center.e2e.ts` exercised the built settings UI, a prefixed instance URL, a temporary budget failure and an expired session. The current A BFF working tree passed its employee Dashboard contract test and task suite in an isolated environment, 14 tests in total.
+
+### EMP-08 tool-present and fs-local
+
+The [present tool](../packages/deliverables/tool-present/README.md) can seal an immutable copy of each file on successful publication. Its optional `snapshot` configuration names the allowed absolute directory and maximum combined bytes. The [local filesystem](../packages/fs/fs-local/README.md) verifies the open file's version before and after the read. The Session event links the original file metadata to the sealed copy; earlier events continue to describe their original source paths. The [persistence record](persistence-changes/2026-12-09-present-snapshots.md) documents reader compatibility.
+
+`pnpm exec vitest run packages/fs/fs-local/tests/filesystem.spec.ts packages/fs/fs-sandbox/tests packages/deliverables/tool-present/tests packages/client/ui-deliverables/tests/present-open.host.spec.ts` passed 171 tests with two platform skips. The build and persistence compatibility check passed. This change prepares the published data for `dsh-client-ui-artifacts`; the employee list, preview, and Runtime activation are pending.
 
 ## Integration dependencies
 

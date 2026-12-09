@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use `present` to declare final files accessible through the Session filesystem, including files created through shell commands. Users open the current source files in their default application. The tool records paths and optional descriptions without copying file contents.
+Use `present` to declare final files accessible through the Session filesystem, including files created through shell commands. Users open the current source files in their default application. The default mode records paths and optional descriptions.
 
 ## Table of Contents
 
@@ -43,6 +43,8 @@ Mount it in an agent's Cordis composition with `tools`, `fs`, and the `turnBound
 |---|---|---|
 | `maxFiles` | `8` | Positive maximum file count per call |
 
+Set `snapshot: { directory, maxTotalBytes }` to seal each delivery in file attachment storage. Use an absolute publication directory and a positive combined byte limit up to 64 MiB. The source must resolve under that directory and the filesystem must support versioned reads. A changed source, excess bytes, or storage failure rejects the call before the delivery records. The event `snapshots` list follows the order of `files`. Attachment bytes committed before a later denial can remain in storage without a published delivery.
+
 The file-count limit is validated at mount. The tool requires an agent Session with a workspace and an open turn. Delivery belongs to the calling Session; a parent must call `present` itself to declare files created by a subagent.
 
 -----
@@ -53,7 +55,7 @@ The file-count limit is validated at mount. The tool requires an agent Session w
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The tool resolves paths through the configured filesystem provider and checks regular-file metadata without reading contents. Successful final `tools/result` notifications append `deliverables/presented`, including nested calls. A later enclosing program failure does not revoke an already completed declaration. Blocked results publish none. Each plugin instance records only calls it executed; scoped tools with the same name cannot publish through another instance.
+The tool resolves paths through the configured filesystem provider. Its default mode checks regular-file metadata. Successful final `tools/result` notifications append `deliverables/presented`, including nested calls. A later enclosing program failure does not revoke an already completed declaration. Blocked results publish none. Each plugin instance records only calls it executed; scoped tools with the same name cannot publish through another instance.
 
 The pure `./types` entry declares `PresentedFile` and the Session event without importing Host runtime code. The Web consumer validates persisted declarations before displaying or opening them. New declarations store absolute paths. Legacy relative declarations retain the viewed Session's original workspace as their base.
 
@@ -91,7 +93,7 @@ The tool schema is static for the mount lifetime. Delivery result text extends t
 
 - Metadata and Host-path checks cannot atomically prevent replacement before a desktop application opens a file.
 - Edits change what opens. Deleted or moved source files cannot be opened from their declarations.
-- Session ZIP exports contain declarations, not file contents. Persistent delivery versions and copy-on-write storage are deferred.
+- Session ZIP exports contain declarations, not file contents. Snapshot readers use the stored attachment references.
 
 <a id="dev-note"></a>
 ### Dev Note

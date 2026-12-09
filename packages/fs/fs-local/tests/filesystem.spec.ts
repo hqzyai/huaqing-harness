@@ -8,7 +8,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { constants as bufferConstants } from 'node:buffer'
-import { mkdir, mkdtemp, readFile, realpath, rm, stat, symlink, unlink, utimes, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, rename, rm, stat, symlink, unlink, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, parse, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -414,6 +414,34 @@ describe('readBytes', () => {
     const controller = new AbortController()
     controller.abort()
     await expect(fs.readBytes(await fs.resolve('a.bin'), controller.signal, 1024)).rejects.toMatchObject({ code: 'FS_ABORTED' })
+  })
+})
+
+describe('readBytesAtVersion', () => {
+  it('reads raw bytes at the requested version within the cap', async () => {
+    const raw = Uint8Array.of(0x68, 0x00, 0xff)
+    await writeFile(join(dir, 'initial.bin'), raw)
+    const target = await fs.resolve('initial.bin')
+    const version = await versionOf(target)
+    await expect(fs.readBytesAtVersion(target, version, undefined, raw.length)).resolves.toEqual(raw)
+    await expect(fs.readBytesAtVersion(target, version, undefined, raw.length - 1)).rejects.toMatchObject({ code: 'FS_TOO_LARGE' })
+  })
+
+  it('rejects a same-sized file substituted after the path was checked', async () => {
+    await writeFile(join(dir, 'initial.bin'), 'old')
+    await writeFile(join(dir, 'replacement.bin'), 'new')
+    const target = await fs.resolve('initial.bin')
+    const version = await versionOf(target)
+    fs.internals.inspectReadBytesAfterStat = () => rename(join(dir, 'replacement.bin'), join(dir, 'initial.bin'))
+    await expect(fs.readBytesAtVersion(target, version, undefined, 3)).rejects.toMatchObject({ code: 'FS_STALE_VERSION' })
+  })
+
+  it('rejects a previously observed version after an in-place edit', async () => {
+    await writeFile(join(dir, 'file.bin'), 'old')
+    const target = await fs.resolve('file.bin')
+    const version = await versionOf(target)
+    await writeFile(join(dir, 'file.bin'), 'longer')
+    await expect(fs.readBytesAtVersion(target, version, undefined, 7)).rejects.toMatchObject({ code: 'FS_STALE_VERSION' })
   })
 })
 

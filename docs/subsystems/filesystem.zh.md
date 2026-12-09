@@ -531,6 +531,19 @@ abstract streamText(target: FsTarget, signal?: AbortSignal): Promise<AsyncIterab
 abstract readBytes(target: FsTarget, signal: AbortSignal | undefined, maxBytes: number): Promise<Uint8Array>
 
 /**
+ * Read a regular file as raw bytes at the requested provider version.
+ * Implementations verify the opened object's version before and after reading
+ * it. A changed version rejects with `FS_STALE_VERSION`. Unsupported providers
+ * omit this capability.
+ * @param target - the resolved target to read.
+ * @param version - the version previously returned by this provider.
+ * @param signal - aborts the read.
+ * @param maxBytes - inclusive cap on the complete file content.
+ * @returns the full raw bytes read at that version.
+ */
+readBytesAtVersion?(target: FsTarget, version: FsVersion, signal: AbortSignal | undefined, maxBytes: number): Promise<Uint8Array>
+
+/**
  * Read one byte window of the regular file as raw bytes with no decoding or
  * binary rejection: the bytes at `[offset, offset + length)`, shorter when
  * the file ends inside the window and empty when `offset` lies at or past

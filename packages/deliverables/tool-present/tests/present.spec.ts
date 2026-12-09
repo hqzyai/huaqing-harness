@@ -9,6 +9,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
 import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
+import LocalAttachmentStore from '@deepseek-ai/dsh-attachment-local'
+import { AttachmentError } from '@deepseek-ai/dsh-attachment'
 import { createScope, type Scope } from '@deepseek-ai/dsh-scope'
 import type { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session'
@@ -54,7 +56,7 @@ async function agent(ctx: Context, cwd: string | undefined): Promise<Agent> {
 }
 
 
-async function setup() {
+async function setup(maxTotalBytes?: number) {
   const root = await mkdtemp(join(tmpdir(), 'dsh-present-minimal-'))
   cleanups.push(() => rm(root, { recursive: true, force: true }))
   const ctx = new Context()
@@ -67,7 +69,10 @@ async function setup() {
   await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(AgentRegistry)
   await ctx.plugin(LocalFileSystem, { cwd: root })
-  const fiber = ctx.plugin(Present, { maxFiles: 2 })
+  if (maxTotalBytes !== undefined) await ctx.plugin(LocalAttachmentStore, { dshHome: join(root, 'data') })
+  const fiber = ctx.plugin(Present, {
+    maxFiles: 2, ...(maxTotalBytes === undefined ? {} : { snapshot: { directory: root, maxTotalBytes } }),
+  })
   await fiber
   const owner = await agent(ctx, root)
   owner.session.append('turn/start', { turn: 1 })
@@ -95,6 +100,55 @@ describe('present', () => {
     expect(ctx.get('attachments')).toBeUndefined()
     await fiber.dispose()
     expect(ctx.tools.get('present', owner)).toBeUndefined()
+  })
+
+  it('keeps the declared bytes after the source is overwritten', async () => {
+    const { ctx, owner, root, execute } = await setup(4)
+    const original = Uint8Array.of(80, 75, 0, 255)
+    const path = join(root, '报告.docx')
+    await writeFile(path, original)
+    expect((await execute([{ path: '报告.docx' }])).isError).toBe(false)
+    const delivery = owner.session.snapshotEvents().find(event => event.type === 'deliverables/presented')
+    const snapshot = delivery?.data.snapshots?.[0]
+    expect(delivery?.data.files).toEqual([{ path: await realpath(path) }])
+    if (snapshot === undefined) throw new Error('present produced no snapshot')
+    expect(snapshot).toMatchObject({ name: '报告.docx', bytes: original.length })
+    await writeFile(path, 'replaced')
+    const chunks: Uint8Array[] = []
+    for await (const chunk of ctx.attachments.readFileStream(snapshot)) chunks.push(chunk)
+    expect(Buffer.concat(chunks)).toEqual(Buffer.from(original))
+  })
+
+  it('reports a combined byte-limit error without declaring any delivery', async () => {
+    const { owner, root, execute } = await setup(4)
+    await writeFile(join(root, 'first.bin'), '123')
+    await writeFile(join(root, 'second.bin'), '456')
+    await expect(execute([{ path: 'first.bin' }, { path: 'second.bin' }])).resolves.toMatchObject({
+      isError: true, error: { info: { code: 'FS_TOO_LARGE', name: 'FsError' } },
+    })
+    expect(owner.session.snapshotEvents().some(event => event.type === 'deliverables/presented')).toBe(false)
+  })
+
+  it('rejects a file whose resolved path escapes the configured delivery directory', async () => {
+    const { owner, root, execute } = await setup(32)
+    const external = await mkdtemp(join(tmpdir(), 'dsh-present-external-'))
+    cleanups.push(() => rm(external, { recursive: true, force: true }))
+    await writeFile(join(external, 'private.bin'), 'private')
+    await symlink(external, join(root, 'alias'), process.platform === 'win32' ? 'junction' : 'dir')
+    await expect(execute([{ path: 'alias/private.bin' }])).resolves.toMatchObject({
+      isError: true, error: { info: { code: 'FS_PERMISSION_DENIED', name: 'FsError' } },
+    })
+    expect(owner.session.snapshotEvents().some(event => event.type === 'deliverables/presented')).toBe(false)
+  })
+
+  it('does not publish a successful delivery when saving an attachment fails', async () => {
+    const { ctx, owner, root, execute } = await setup(8)
+    await writeFile(join(root, 'report.bin'), 'test')
+    vi.spyOn(ctx.attachments, 'saveFile').mockRejectedValueOnce(new AttachmentError('Storage is unavailable', 'ATTACHMENT_WRITE_FAILED'))
+    await expect(execute([{ path: 'report.bin' }])).resolves.toMatchObject({
+      isError: true, error: { info: { code: 'ATTACHMENT_WRITE_FAILED', name: 'AttachmentError' } },
+    })
+    expect(owner.session.snapshotEvents().some(event => event.type === 'deliverables/presented')).toBe(false)
   })
 
   it('ignores a different present definition in the calling agent scope', async () => {

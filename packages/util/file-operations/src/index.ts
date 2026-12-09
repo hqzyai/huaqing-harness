@@ -104,7 +104,14 @@ export type FileOperationRequest =
     readonly final: boolean
     readonly display: string
   }
-  | { readonly op: 'bytes'; readonly path: string; readonly display: string; readonly maxBytes: number }
+  | {
+    readonly op: 'bytes'
+    readonly path: string
+    readonly display: string
+    readonly maxBytes: number
+    /** Expected metadata version for a guarded read. */
+    readonly version?: FsVersion
+  }
   | {
     readonly op: 'write'
     readonly path: string
@@ -673,16 +680,25 @@ export async function fileOperation(
       throw fail('FS_NOT_TEXT', `cannot read "${display}": invalid UTF-8 text`)
     }
     case 'bytes': {
-      const { path, display, maxBytes } = request
+      const { path, display, maxBytes, version } = request
       const info = await statRegular(path, display)
+      if (version !== undefined && versionOf(info) !== version) throw changed('read', display)
       if (info.size > maxBytes) throw fail('FS_TOO_LARGE', `cannot read "${display}": ${info.size} bytes exceeds the ${maxBytes}-byte limit`)
       await hooks.inspectReadBytesAfterStat?.(path)
       // Reading one byte beyond the bound detects growth after the size check; chunks hold only what the file has.
       const chunks: Uint8Array[] = []
       let total = 0
       try {
-        const handle = await fs.open(path, 'r')
+        // Refuse final symlinks and avoid blocking on a substituted FIFO before
+        // the descriptor's identity is checked. Windows uses descriptor checks.
+        const flags = version === undefined || env.platform === 'win32'
+          ? 'r' : fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK
+        const handle = await fs.open(path, flags)
         try {
+          if (version !== undefined) {
+            const opened = await handle.stat({ bigint: true })
+            if (!opened.isFile() || versionOf(opened) !== version) throw changed('read', display)
+          }
           while (total <= maxBytes) {
             checkAborted('read')
             const chunk = Buffer.allocUnsafe(Math.min(64 * 1024, maxBytes + 1 - total))
@@ -690,6 +706,9 @@ export async function fileOperation(
             if (bytesRead === 0) break
             chunks.push(chunk.subarray(0, bytesRead))
             total += bytesRead
+          }
+          if (version !== undefined && versionOf(await handle.stat({ bigint: true })) !== version) {
+            throw changed('read', display)
           }
         } finally {
           await handle.close()

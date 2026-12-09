@@ -175,6 +175,12 @@ export class LocalFileSystem extends FileSystem {
     return this.files.readBytes(target, signal, maxBytes)
   }
 
+  override readBytesAtVersion(
+    target: FsTarget, version: FsVersion, signal: AbortSignal | undefined, maxBytes: number,
+  ): Promise<Uint8Array> {
+    return localFileOperation({ op: 'bytes', path: target.targetKey, display: target.displayPath, maxBytes, version }, signal, this.internals)
+  }
+
   override async readByteRange(target: FsTarget, range: { offset: number; length: number }, signal?: AbortSignal): Promise<Uint8Array> {
     return readByteWindow({ displayPath: target.displayPath, targetKey: target.targetKey }, range, signal)
   }
