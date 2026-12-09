@@ -13,7 +13,7 @@ Deliver the employee Web plugins in `feat/add-plugin` and verify the employee pr
 | EMP-01 | `ui-conversation` | Standalone home contributions work before Session creation and leave the live composer intact. Integrate the employee entry actions once their providers are available. | Home Slots implemented; employee actions pending | 77 focused tests and Chrome startup checks passed; employee acceptance pending |
 | EMP-02 | `ui-workspace` | Group employee history by date and preserve the existing Session actions and search. | Date view and Runtime content search implemented | 597 focused tests and Chrome history/search checks passed; employee acceptance pending |
 | EMP-03 | `ui-model-selection` and `ui-settings-models` | Use verified gateway model visibility and apply the employee display and selection policy. | Managed picker and Models settings visibility implemented; task lock and service permissions pending | Picker and profile checks passed; employee acceptance pending |
-| EMP-04 | `ui-schedule` and `dsh-schedule` | Show delivery and execution outcomes from their recorded sources. Verify restart and suspension behavior. | Saved delivery times and Session links implemented; trigger source and execution outcome pending | Chromium replay and Schedule tests passed; employee acceptance pending |
+| EMP-04 | `ui-schedule` and `dsh-schedule` | Show delivery and execution outcomes from their recorded sources. Verify restart and suspension behavior. | Delivery times, trigger source and Session links implemented; execution outcome pending | Chromium replay and Schedule tests passed; employee acceptance pending |
 | EMP-05 | `agentos-employee-runtime` | Check employee and resource ownership. Retain resumable task and delivery operation records. | Pending | Pending |
 | EMP-06 | `ui-agentos-employee-shell` | Mount employee home, authorised navigation and settings with A employee and usage data. | Personal center implemented; home and employee navigation pending | Cookie contract and local Chromium passed; paired deployment pending |
 | EMP-07 | `ui-agentos-tasks` | Persist material and confirmation state and verify an OA draft can be reconciled and corrected. | Pending | Pending |
@@ -52,9 +52,11 @@ The [model selection plugin](../packages/client/ui-model-selection/README.md) ac
 
 ### EMP-04 ui-schedule
 
-The [Schedule UI](../packages/client/ui-schedule/README.md) shows the saved inbox acknowledgement and the planned or requested time separately in **Delivery records**. Open a saved target Session to see the conversation that handled the delivery. Historical records retain their existing storage format. Trigger provenance and a per-record execution result still need durable evidence.
+The [Schedule UI](../packages/client/ui-schedule/README.md) shows the saved inbox acknowledgement and the planned or requested time separately in **Delivery records**. Open a saved target Session to see the conversation that handled the delivery. The [Schedule Host](../packages/schedule/schedule/README.md#storage-format) stores the trigger with each new receipt. Historical v1 and v2 receipts retain their existing fields and show an unknown source. The [v3 upgrade guide](upgrade-guide/v0.2.3-alpha.4/schedule-delivery-triggers/guide.md) explains backup and rollback. An individual execution result still requires evidence from the destination Session.
 
 `pnpm exec vitest run packages/client/ui-schedule/tests packages/schedule/schedule/tests` passed 1,614 tests, including recovery of the same queued delivery after restart, time-source behavior and receipt pagination. `DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/schedule-after.e2e.ts -t 'batches one latest occurrence'` passed against the rebuilt client, using the runtime's saved receipts and produced conversation.
+
+The v3 sources passed 1,619 Schedule tests and 97 JSON/SQLite backend tests in an isolated checkout. The branch rerun of `storage-evolution.spec.ts` and `delivery-history.client.spec.tsx` passed 68 tests. Tests verify timed, manual and external triggers after restart, an unchanged v2 file during reads, and explicit rejection by a v2 reader after the first v3 write.
 
 ### EMP-06 ui-agentos-employee-shell
 

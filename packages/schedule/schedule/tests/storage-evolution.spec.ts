@@ -59,7 +59,7 @@ it.each([
   const edited = await first.service.edit({ id, action: 'update', patch: { title: record.title }, expectedUpdatedAt: null })
   expect(edited).toMatchObject(record)
   const document = storedUnit(await readFile(saved.file, 'utf8'))
-  expect(document.unit).toEqual({ name: 'schedule', version: 2 })
+  expect(document.unit).toEqual({ name: 'schedule', version: 3 })
   expect(document.global).toBeNull()
   const row = document.tables.tasks[id]!
   expect(row.record).toEqual(record)
@@ -120,6 +120,63 @@ it('retains the original destinations and unavailable-history flag before retarg
   expect(row.deliveryHistory.records).toEqual([{ ...receipt, targetSessionId: 'original' }])
 })
 
+it('records all trigger sources beside an older receipt and keeps them after restart', async () => {
+  const record = createAfterScheduleRecord(id, 'Audit', 120, NOW, 'Saved instruction')
+  const sessionId = 'original'
+  const legacy = {
+    scheduledAt: '2026-09-15T09:00:00.000Z', deliveredAt: '2026-09-15T09:00:01.000Z',
+    targetSessionId: sessionId, messageId: 'previous-delivery',
+  }
+  const saved = await store({
+    record, target: { kind: 'session', sessionId }, lastDelivery: legacy,
+    deliveryHistory: { records: [legacy], earlierRecordsUnavailable: false },
+  }, 2)
+  const first = await saved.open()
+  const query = { id, limit: 10 }
+  expect(await first.service.history(query)).toMatchObject({ records: [legacy] })
+  expect(await readFile(saved.file, 'utf8')).toBe(saved.bytes)
+  const agent = await agentFor(first.ctx, sessionId)
+  first.resolve.mockResolvedValue({ agent })
+  await first.service.submit(id, { text: 'External observation' })
+  await vi.advanceTimersByTimeAsync(60_000)
+  await expect(first.service.run({ id })).resolves.toMatchObject({
+    scheduledAt: record.scheduledAt,
+    lastDelivery: { trigger: 'manual', scheduledAt: '2026-09-16T00:01:00.000Z' },
+  })
+  await vi.advanceTimersByTimeAsync(60_000)
+  await vi.waitFor(async () => expect(await first.service.view({ id })).toMatchObject({
+    status: 'ended', lastDelivery: { trigger: 'scheduled', scheduledAt: record.scheduledAt },
+  }))
+  const history = await first.service.history(query)
+  if ('code' in history) throw new Error('delivery history unavailable')
+  expect(history.records.map(receipt => receipt.trigger)).toEqual(['scheduled', 'manual', 'source', undefined])
+  expect(history.records.at(-1)).toEqual(legacy)
+  expect(history.records.map(receipt => receipt.messageId)).toEqual([
+    ...agent.followup.mock.calls.map(([message]) => message.id).reverse(), legacy.messageId,
+  ])
+  const bytes = await readFile(saved.file, 'utf8')
+  const document = storedUnit(bytes)
+  expect(document.unit).toEqual({ name: 'schedule', version: 3 })
+  const row = document.tables.tasks[id]!
+  const { prompt: _prompt, ...latest } = history.records[0]!
+  expect(row.lastDelivery).toEqual(latest)
+  expect(row.deliveryHistory.records).toEqual([...history.records].reverse())
+  await first.ctx.fiber.dispose()
+
+  const oldBackend = new JsonStorageBackend(saved.root)
+  try {
+    await expect(oldBackend.kv.open({
+      name: 'schedule', version: 2, compatibleVersions: [1], tables: ['tasks'], hasGlobal: false,
+    })).rejects.toMatchObject({ code: 'version-mismatch' })
+  } finally {
+    await oldBackend.close()
+  }
+  const reopened = await saved.open()
+  expect(await reopened.service.history(query)).toEqual(history)
+  expect(reopened.resolve).not.toHaveBeenCalled()
+  expect(await readFile(saved.file, 'utf8')).toBe(bytes)
+})
+
 it('delivers an existing Cron rule normally with Vixie day-of-month/day-of-week OR semantics', async () => {
   const saved = await store({ record: { ...cron, scheduledAt: '2026-10-01T09:00:00.000Z' }, sessionId: 'original' })
   const test = await saved.open()
@@ -131,7 +188,7 @@ it('delivers an existing Cron rule normally with Vixie day-of-month/day-of-week 
     expect(await test.service.view({ id })).toMatchObject({ kind: 'cron', expression: cron.expression, timeZone: 'UTC', scheduledAt: '2026-10-05T09:00:00.000Z' })
   })
   const document = storedUnit(await readFile(saved.file, 'utf8'))
-  expect(document.unit).toEqual({ name: 'schedule', version: 2 })
+  expect(document.unit).toEqual({ name: 'schedule', version: 3 })
   expect(document.tables.tasks[id]).not.toHaveProperty('sessionId')
   expect(document.tables.tasks[id]?.record.kind).toBe('cron')
 })
@@ -149,7 +206,7 @@ it('keeps v1 bytes after an invalid timing replacement and upgrades on a valid S
   }
   await test.service.edit({ id, action: 'update', patch: { title: cron.title }, expectedUpdatedAt: null })
   const document = storedUnit(await readFile(saved.file, 'utf8'))
-  expect(document.unit).toEqual({ name: 'schedule', version: 2 })
+  expect(document.unit).toEqual({ name: 'schedule', version: 3 })
   expect(document.tables.tasks[id]?.record).toEqual(cron)
 })
 
@@ -162,7 +219,7 @@ it('recognizes inactive rows as ended and resumes Cron through its normal evalua
     .toMatchObject({ kind: 'cron', status: 'active', expression: cron.expression, scheduledAt: '2026-10-05T09:00:00.000Z' })
 })
 
-it.each([0, 3])('rejects an unsupported envelope version %s without modifying the old store', async (version) => {
+it.each([0, 4])('rejects an unsupported envelope version %s without modifying the old store', async (version) => {
   const saved = await store({ record: cron, sessionId: 'original' }, version)
   await expect(saved.open()).rejects.toThrow()
   expect(await readFile(saved.file, 'utf8')).toBe(saved.bytes)
@@ -200,7 +257,7 @@ it('normalizes the edited row while leaving another old row untouched in the sam
   })
   await reopened.service.edit({ id: brandString<ScheduleId>('untouched'), action: 'update', patch: { title: 'Now edited' } })
   const current = storedUnit(await readFile(saved.file, 'utf8'))
-  expect(current.unit).toEqual({ name: 'schedule', version: 2 })
+  expect(current.unit).toEqual({ name: 'schedule', version: 3 })
   expect(current.tables.tasks.untouched).not.toHaveProperty('sessionId')
   expect(current.tables.tasks.untouched?.target).toEqual({ kind: 'session', sessionId: 'other' })
 })

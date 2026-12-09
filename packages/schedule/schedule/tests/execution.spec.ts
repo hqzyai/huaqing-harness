@@ -78,7 +78,7 @@ it('requeues a still-queued delivery after restart instead of enqueuing another 
           record, target: { kind: 'session', sessionId: agent.session.id }, status: 'ended',
           lastDelivery: {
             scheduledAt: record.scheduledAt, deliveredAt: '2026-09-16T00:00:03.000Z',
-            messageId: inserted[0]!.id, targetSessionId: agent.session.id,
+            messageId: inserted[0]!.id, targetSessionId: agent.session.id, trigger: 'scheduled',
           },
         })])
 

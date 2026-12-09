@@ -32,6 +32,7 @@ const sessionIdSchema = z.string().min(1).transform(brandString<SessionId>)
 const deliveryReceiptSchema = z.object({
   scheduledAt: instantSchema,
   deliveredAt: instantSchema,
+  trigger: z.enum(['scheduled', 'manual', 'source']).exactOptional(),
   messageId: messageIdSchema,
   targetSessionId: sessionIdSchema.optional(),
 }).strict()
@@ -61,7 +62,7 @@ function defaultSessionId(id: ScheduleId): SessionId {
 }
 
 /**
- * Version-2 task schema accepting version-1 rows. New metadata is optional on disk. An explicit target
+ * Current task schema accepting older rows. Historical metadata can be absent. An explicit target
  * ignores the former Session binding; a missing target uses that binding or a stable create-once destination.
  * Normal decoding does not write. The next edit or delivery writes this current shape without `sessionId`.
  */
@@ -131,8 +132,8 @@ export const scheduleTaskSchema = z.object({
 /** Persistent task value; a delivery receipt does not record model execution completion. */
 export type ScheduleTask = z.infer<typeof scheduleTaskSchema>
 
-/** Authoritative Host tasks retain their domain, backend routing, and envelope; v2 also reads v1 without startup writes. */
+/** Host tasks use one unit whose older versions remain readable without startup writes. */
 export const scheduleDomain = defineDomain({
-  name: 'schedule', version: 2, compatibleVersions: [1],
+  name: 'schedule', version: 3, compatibleVersions: [1, 2],
   tables: { tasks: domainTable<ScheduleId, ScheduleTask>(scheduleTaskSchema) },
 })

@@ -16,14 +16,14 @@ Schedule 在修改 FIFO 内检查准入，确认 Session 收件箱 flush 及持�
 <a id="durable-tasks"></a>
 ## 持久任务
 
-插件 README 拥有当前 [v2 任务 schema、v1 默认值与持久 JSON 示例](../../packages/schedule/schedule/README.zh.md#storage-format)。领域保留名称、路由和整单元布局。七种时间类型均保持权威性；规范化保留已提交发生时点，不将 Cron 转为 RRULE。
+插件 README 拥有当前 [v3 任务 schema、旧行默认值与持久 JSON 示例](../../packages/schedule/schedule/README.zh.md#storage-format)。领域保留名称、路由和整单元布局。七种时间类型均保持权威性；规范化保留已提交发生时点，不将 Cron 转为 RRULE。
 
 损坏的存储、无效行、与任务身份不一致的键及不支持的版本在任务激活前拒绝。打开失败不改变介质。文件不存在时从空域开始。目标 Session 缺失的任务仍在管理界面中可见；读取任务从不激活其 Session。
 
 <a id="storage-versioning"></a>
 ## 存储版本
 
-README 定义[任务何时升级](../../packages/schedule/schedule/README.zh.md#storage-format)、SQLite 不变的物理 schema、修改成本以及未来兼容 v3。`compatibleVersions` 允许旧单元版本戳进入当前解码；正常编辑与投递持久化当前行。读取保持存储不变。共享的[领域版本策略](storage.zh.md#domain-versioning)同时适用于 JSON 和 SQLite。
+README 定义[任务何时升级](../../packages/schedule/schedule/README.zh.md#storage-format)、SQLite 不变的物理 schema和修改成本。`compatibleVersions` 允许旧单元版本戳进入当前解码；正常编辑与投递持久化当前行。读取保持存储不变。共享的[领域版本策略](storage.zh.md#domain-versioning)同时适用于 JSON 和 SQLite。
 
 <a id="recurrence-rules"></a>
 ## 重复规则
@@ -124,7 +124,7 @@ Remote 路由提供 `create`、`list`、`catalog`、`view`、`history`、`edit`�
 <a id="saved-delivery-records"></a>
 ## 已保存投递记录
 
-回执记录 `scheduledAt`、`deliveredAt`、`messageId` 和 `targetSessionId`；它确认持久 Session 收件箱写入，而非模型完成。定时投递的回执 `scheduledAt` 是所投递发生时点的目标时间。手动与 source 投递的该字段是在目标解析后、入队前采样的时间，而非任务已存发生时点。`deliveredAt` 在 Session 持久化确认后采样。已保存记录还可在 `prompt` 字段携带任务已存指令快照；该值是投递时的 `task.record.prompt`，不是完整已发送消息，且不包含投递时追加的 framing 与 source 数据。旧回执缺少目标 id 时，在任何重新指定目标的编辑之前使用已解析的可复用目标，因此后续目标不会重写其历史。 回执既没有显式目的地也没有已知复用目标时，拒绝解码；新默认预留不能证明历史目的地。
+新回执用 `trigger` 记录来源。定时投递使用 `scheduled`，“立即运行”使用 `manual`，外部输入使用 `source`。旧回执可能缺少该字段。回执还记录 `scheduledAt`、`deliveredAt`、`messageId` 和 `targetSessionId`；它确认持久 Session 收件箱写入，而非模型完成。定时投递的回执 `scheduledAt` 是所投递发生时点的目标时间。手动与 source 投递的该字段是在目标解析后、入队前采样的时间，而非任务已存发生时点。`deliveredAt` 在 Session 持久化确认后采样。已保存记录还可在 `prompt` 字段携带任务已存指令快照；该值是投递时的 `task.record.prompt`，不是完整已发送消息，且不包含投递时追加的 framing 与 source 数据。旧回执缺少目标 id 时，在任何重新指定目标的编辑之前使用已解析的可复用目标，因此后续目标不会重写其历史。 回执既没有显式目的地也没有已知复用目标时，拒绝解码；新默认预留不能证明历史目的地。
 
 新任务从已知的空历史开始。旧行没有 `deliveryHistory` 时，暴露其最新回执（如有），并设置 `earlierRecordsUnavailable: true`；不会编造丢失的历史或指令快照。省略的 `earlierRecordsPruned` 读为 false。消息 id 重复，或最新保存记录与 `lastDelivery` 不一致，均拒绝解码。
 

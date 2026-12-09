@@ -213,6 +213,7 @@ it.each([
   { ...lastDelivery, messageId: '  ' }, { ...lastDelivery, messageId: ' message' },
   { ...lastDelivery, messageId: 42 }, { ...lastDelivery, completion: 'done' },
   { ...lastDelivery, targetSessionId: '' },
+  { ...lastDelivery, trigger: null }, { ...lastDelivery, trigger: 'replay' },
 ])('rejects malformed stored delivery receipt %#', (latest) => {
   expect(scheduleTaskSchema.safeParse(delivered(latest)).success).toBe(false)
 })
@@ -235,6 +236,9 @@ it('requires the latest saved receipt as the last delivery and accepts empty kno
   expect(scheduleTaskSchema.safeParse({ ...stored, lastDelivery }).success).toBe(false)
   expect(scheduleTaskSchema.safeParse({ ...delivered(lastDelivery), lastDelivery: { ...lastDelivery, targetSessionId: 'other' } }).success)
     .toBe(false)
+  expect(scheduleTaskSchema.safeParse({
+    ...delivered({ ...lastDelivery, trigger: 'scheduled' }), lastDelivery: { ...lastDelivery, trigger: 'manual' },
+  }).success).toBe(false)
   expect(scheduleTaskSchema.parse(stored).deliveryHistory)
     .toEqual({ records: [], earlierRecordsUnavailable: false, earlierRecordsPruned: false })
 })

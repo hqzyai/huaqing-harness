@@ -131,7 +131,7 @@ it.each(['every', 'daily'] as const)('retains real %s receipts and immutable pro
   await vi.advanceTimersByTimeAsync(300_000)
   const firstReceipt = { targetSessionId: sessionId,
     scheduledAt: '2026-09-16T00:05:00.000Z', deliveredAt: '2026-09-16T00:05:00.000Z',
-    messageId: followup.mock.calls[0]![0].id, prompt: 'Original prompt',
+    messageId: followup.mock.calls[0]![0].id, prompt: 'Original prompt', trigger: 'scheduled',
   }
   expect(JSON.stringify(followup.mock.calls[0]![0].content)).toContain(firstReceipt.prompt)
   const table = taskTable(first.ctx)
@@ -153,7 +153,7 @@ it.each(['every', 'daily'] as const)('retains real %s receipts and immutable pro
   expect(deliveries).toHaveBeenCalledTimes(1)
   const secondReceipt = { targetSessionId: sessionId,
     scheduledAt: '2026-09-19T00:05:00.000Z', deliveredAt: '2026-09-19T00:06:00.000Z',
-    messageId: deliveries.mock.calls[0]![0].id, prompt: 'Next prompt',
+    messageId: deliveries.mock.calls[0]![0].id, prompt: 'Next prompt', trigger: 'scheduled',
   }
   expect(secondReceipt.messageId).not.toBe(firstReceipt.messageId)
   expect(JSON.stringify(deliveries.mock.calls[0]![0].content)).toContain(secondReceipt.prompt)

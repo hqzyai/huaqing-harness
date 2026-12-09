@@ -107,6 +107,20 @@ describe.each([en, zh])('saved delivery records', (dictionary) => {
     expect(screen.queryByText(dictionary['delivery.empty'])).toBeNull()
   })
 
+  it('shows each receipt’s saved trigger without assigning one to old receipts', async () => {
+    const triggers = ['scheduled', 'manual', 'source'] as const
+    const loadHistory = vi.fn<DeliveryHistoryInjected['loadHistory']>().mockResolvedValue({ ok: true, value: {
+      id, records: [...triggers.map((trigger, index) => ({ ...records[index]!, trigger })), records[3]!],
+      earlierRecordsUnavailable: false, earlierRecordsPruned: false, retention: { days: 30, records: 200 },
+    } })
+    render(<DeliveryHistory id={id} {...unlinked()} latestMessageId={undefined} loadHistory={loadHistory} t={makeTranslate(dictionary)} />)
+    const rows = await screen.findAllByRole('region', { name: dictionary['delivery.label'] })
+    expect(rows).toHaveLength(4)
+    for (const [index, trigger] of [...triggers, 'unknown' as const].entries()) {
+      expect(within(rows[index]!).getByText(dictionary[`delivery.trigger.${trigger}`])).toBeDefined()
+    }
+  })
+
   it('indents each saved instruction into the text column beside the clock glyph', async () => {
     mount()
     const region = (await screen.findAllByRole('region', { name: en['delivery.label'] }))[0]!
@@ -230,7 +244,7 @@ describe.each([en, zh])('saved delivery records', (dictionary) => {
     } })
     const region = screen.getByRole('region', { name: dictionary['delivery.label'] })
     expect(region.querySelector(`.${css.savedPrompt}`)).toBeNull()
-    expect(screen.getAllByText(dictionary['delivery.triggerUnrecorded'])).toHaveLength(1)
+    expect(screen.getAllByText(dictionary['delivery.trigger.unknown'])).toHaveLength(1)
     expect(occurrences(dictionary)).toEqual([receipt.scheduledAt])
     expect(screen.queryByRole('button', { name: dictionary['delivery.loadMore'] })).toBeNull()
     expect(screen.queryByText(dictionary['delivery.pruned'])).toBeNull()

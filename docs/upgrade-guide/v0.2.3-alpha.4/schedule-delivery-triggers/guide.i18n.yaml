@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.3-alpha.4/schedule-delivery-triggers/guide.md
+/:
+  en: a25db19a75da12e8
+  zh: 50bcf20452fdad67
+/schedule-writes-store-version-3:
+  en: e955094ecced9d0f
+  zh: 3323d1989509f120
+/schedule-writes-store-version-3/change:
+  en: 9d6a5363a434ab53
+  zh: 3077758694c2401c
+/schedule-writes-store-version-3/migration:
+  en: fc2354a0e21b5262
+  zh: 905aec919c4cd3ec

@@ -402,6 +402,8 @@ export interface ScheduleDeliveryReceipt {
   readonly scheduledAt: string
   /** Canonical UTC time sampled after Session persistence acknowledged delivery. */
   readonly deliveredAt: string
+  /** How this delivery started. Older receipts may omit the trigger. */
+  readonly trigger?: 'scheduled' | 'manual' | 'source'
   /** Identity of the delivered message, shared by tasks in one recurring batch. */
   readonly messageId: MessageId
   /** Session that durably accepted the delivered message. */

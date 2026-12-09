@@ -55,7 +55,7 @@ it('acknowledges the real synchronous inbox splice after flush without claiming 
         expect(commit).toHaveBeenCalledTimes(1)
         const receipt = {
           scheduledAt: record.scheduledAt, deliveredAt: '2026-09-16T00:00:03.000Z', messageId: inserted[0]!.id,
-          targetSessionId: agent.session.id,
+          targetSessionId: agent.session.id, trigger: 'scheduled',
         }
         expect(tasks).toEqual([{
           ...seeded, status: 'ended', updatedAt: receipt.deliveredAt, lastDelivery: receipt,

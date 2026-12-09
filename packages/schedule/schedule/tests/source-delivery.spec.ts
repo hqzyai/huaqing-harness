@@ -190,9 +190,9 @@ it('delivers source input beside the stored prompt and commits a receipt without
       lastDelivery: {
         messageId: test.agent.followup.mock.calls[0]![0].id,
         scheduledAt: '2026-09-16T00:00:00.000Z',
-        targetSessionId: TARGET, deliveredAt: '2026-09-16T00:00:00.000Z',
+        targetSessionId: TARGET, deliveredAt: '2026-09-16T00:00:00.000Z', trigger: 'source',
       },
-      deliveryHistory: { records: [expect.objectContaining({ prompt: 'Inspect the build' })] },
+      deliveryHistory: { records: [expect.objectContaining({ prompt: 'Inspect the build', trigger: 'source' })] },
     })
   } finally {
     release.resolve(undefined)
@@ -367,6 +367,9 @@ it('recovers the last queued identity without delivering the newly refused sourc
     expect(inbox.nextStep).toEqual([])
     expect(inbox.nextTurn).toEqual([previous])
     expect(taskTable(test.ctx).get(ID)).toEqual(saved)
+    expect(await test.ctx.schedule.history({ id: ID, limit: 10 })).toMatchObject({
+      records: [{ messageId: previous.id, trigger: 'source' }],
+    })
     expect(test.flush).toHaveBeenCalledTimes(2)
   } finally {
     idle.resolve(undefined)

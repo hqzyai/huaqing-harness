@@ -66,6 +66,9 @@ interface DeliveryTarget {
   readonly agent: Agent
 }
 
+/** A new receipt has a trigger captured at the delivery entry point. */
+type AcknowledgedReceipt = ScheduleDeliveryReceipt & Required<Pick<ScheduleDeliveryReceipt, 'trigger'>>
+
 /** Message identity, acknowledgment time, and, while a delivered task holds its slot, Agent activity of one enqueued reminder. */
 interface SentReminder {
   readonly messageId: ScheduleDeliveryReceipt['messageId']
@@ -201,6 +204,7 @@ export class ScheduleRuntime {
       try {
         const delivered = this.delivered(task, {
           scheduledAt: occurrenceAt, deliveredAt: sent.deliveredAt, messageId: sent.messageId, targetSessionId: target.sessionId,
+          trigger: source === undefined ? 'manual' : 'source',
         })
         await this.commit(delivered)
         committed.add(id)
@@ -299,7 +303,7 @@ export class ScheduleRuntime {
         for (const { task, occurrence } of deliveries) {
           await this.commit(this.advanced(task, occurrence, {
             scheduledAt: occurrence.occurrenceAt, deliveredAt: sent.deliveredAt, messageId: sent.messageId,
-            targetSessionId: target.sessionId,
+            targetSessionId: target.sessionId, trigger: 'scheduled',
           }))
           committed.add(task.record.id)
         }
@@ -420,7 +424,7 @@ export class ScheduleRuntime {
   }
 
   /** Apply one receipt to the target, involved Sessions, and history while keeping the scheduled occurrence. */
-  private delivered(task: ScheduleTask, receipt: ScheduleDeliveryReceipt): ScheduleTask {
+  private delivered(task: ScheduleTask, receipt: AcknowledgedReceipt): ScheduleTask {
     return {
       ...task,
       target: task.target.kind === 'new_once' ? { kind: 'session', sessionId: receipt.targetSessionId } : task.target,
@@ -438,7 +442,7 @@ export class ScheduleRuntime {
   }
 
   /** Apply one timed receipt and advance the rule that owns dispatch to its next target. */
-  private advanced(task: ScheduleTask, occurrence: RecurringOccurrence, receipt: ScheduleDeliveryReceipt): ScheduleTask {
+  private advanced(task: ScheduleTask, occurrence: RecurringOccurrence, receipt: AcknowledgedReceipt): ScheduleTask {
     const scheduledAt = occurrence.nextScheduledAt ?? occurrence.occurrenceAt
     return {
       ...this.delivered(task, receipt),

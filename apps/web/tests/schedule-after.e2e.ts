@@ -640,8 +640,8 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
     await manager.getByRole('list', { name: 'Task catalog' }).getByRole('button', { name: original.title, exact: true }).click()
     const detail = manager.getByRole('complementary', { name: 'Task details' })
     await detail.getByRole('tab', { name: 'Records', exact: true }).click()
-    const receipts = detail.getByRole('region', { name: 'Saved delivery record' })
     const recordsPanel = detail.getByRole('tabpanel', { name: 'Records', exact: true })
+    const receipts = recordsPanel.getByRole('region', { name: 'Saved delivery record' })
     await expect.poll(() => receipts.count()).toBe(1)
     expect(await detail.getByText('Earlier delivery records have been cleared', { exact: true }).count()).toBe(0)
 
@@ -666,9 +666,10 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
     expect(saved.records).toHaveLength(2)
     expect(saved.records[1]).toEqual(latest)
     expect(saved.records[0]?.messageId).not.toBe(latest.messageId)
-    expect(await recordsPanel.getByText('The trigger source was not recorded.', { exact: true }).count()).toBe(1)
     for (const [index, record] of saved.records.entries()) {
       const receipt = receipts.nth(index)
+      expect(record.trigger).toBe('scheduled')
+      expect(await receipt.getByText('Scheduled delivery', { exact: true }).count()).toBe(1)
       expect(await receipt.locator('time').evaluateAll(times => times.map(time => time.getAttribute('datetime'))))
         .toEqual([record.deliveredAt, record.scheduledAt])
       expect(await receipt.getByRole('button', { name: 'Fixed-rate reminder batch' }).isEnabled()).toBe(true)

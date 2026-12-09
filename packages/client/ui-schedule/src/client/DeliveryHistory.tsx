@@ -92,6 +92,7 @@ function DeliveryRow({ record, timeZone, sessionTitles, availableSessionIds, onO
               {formatScheduleNextRun(record.scheduledAt, t('time.locale'), timeZone, 'second')}
             </time>
           </p>
+          <p className={css.deliveryMetadata}>{t(`delivery.trigger.${record.trigger ?? 'unknown'}`)}</p>
         </div>
         <Button size="sm" disabled={!availableSessionIds.includes(record.targetSessionId)}
           onClick={open}>{sessionTitles[record.targetSessionId] ?? t('host.openDeliverySession')}</Button>
@@ -217,7 +218,6 @@ export function DeliveryHistory({
           <IconClockOutlineRegular size={24} className={css.emptyGlyph} />
           <h3>{t('delivery.empty')}</h3>
         </div>}
-      {hasRecords && <p className={css.deliverySource}>{t('delivery.triggerUnrecorded')}</p>}
       {page?.records.map(record => <DeliveryRow key={record.messageId} record={record} timeZone={timeZone}
         sessionTitles={sessionTitles} availableSessionIds={availableSessionIds} onOpenSession={onOpenSession} t={t} />)}
       {page?.nextBefore !== undefined && failure === undefined && <Button variant="outline" disabled={loading}

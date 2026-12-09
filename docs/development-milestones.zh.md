@@ -13,7 +13,7 @@
 | EMP-01 | `ui-conversation` | 独立首页在创建 Session 前即可展示插件内容。进入会话时保留输入框。员工入口的提供方就绪后接入对应动作。 | 首页插槽已实现，员工入口待对接 | 77 项定向测试和 Chromium 启动检查通过，待员工联调 |
 | EMP-02 | `ui-workspace` | 按日期分组员工会话历史，保留现有会话操作和搜索。 | 日期分组和 Runtime 正文搜索已实现 | 597 项定向测试和 Chromium 历史、搜索检查通过，待员工联调 |
 | EMP-03 | `ui-model-selection` 与 `ui-settings-models` | 读取网关的授权模型，落实员工侧展示和选择规则。 | 托管选择器及模型设置入口已实现，办理锁定和服务端权限待接入 | 选择器及配置检查通过，待员工联调 |
-| EMP-04 | `ui-schedule` 与 `dsh-schedule` | 根据真实记录展示投递与执行结果，验证重启和休眠后的行为。 | 投递时间和原会话跳转已实现，触发来源与执行结果待记录 | Chromium 回放和 Schedule 测试通过，待员工联调 |
+| EMP-04 | `ui-schedule` 与 `dsh-schedule` | 根据真实记录展示投递与执行结果，验证重启和休眠后的行为。 | 投递时间、触发来源和原会话跳转已实现，待关联执行结果 | Chromium 回放和 Schedule 测试通过，待员工联调 |
 | EMP-05 | `agentos-employee-runtime` | 核验员工权限及资源归属，保留可恢复的办理和交付操作记录。 | 待开发 | 待验收 |
 | EMP-06 | `ui-agentos-employee-shell` | 接入 A 端员工及用量数据，挂载员工首页、授权导航和设置。 | 个人中心已实现，员工首页和导航待接入 | Cookie 协议与本地 Chromium 通过，待配套部署 |
 | EMP-07 | `ui-agentos-tasks` | 持久化材料和确认状态，验证 OA 草稿可对账和更正。 | 待开发 | 待验收 |
@@ -52,9 +52,11 @@
 
 ### EMP-04 ui-schedule
 
-[自动化插件](../packages/client/ui-schedule/README.zh.md)在**投递记录**中分别显示会话收件箱确认的实际投递时间、计划或请求时间，并保留打开目标会话的入口。历史记录沿用现有存储格式。触发来源与每条记录的执行结果仍需可恢复的依据。
+[自动化插件](../packages/client/ui-schedule/README.zh.md)在**投递记录**中分别显示会话收件箱确认的实际投递时间、计划或请求时间，并保留打开目标会话的入口。[Schedule 宿主](../packages/schedule/schedule/README.zh.md#storage-format)将触发来源与新回执一起保存。旧 v1 和 v2 回执保留原有字段，页面显示来源未知。[v3 升级指南](upgrade-guide/v0.2.3-alpha.4/schedule-delivery-triggers/guide.zh.md)说明了备份和回退步骤。每条记录的执行结果仍需关联目标会话的实际记录。
 
 `pnpm exec vitest run packages/client/ui-schedule/tests packages/schedule/schedule/tests` 的 1,614 项测试通过，覆盖重启恢复同一已排队投递、时钟行为和回执分页。重建客户端后执行 `DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/schedule-after.e2e.ts -t 'batches one latest occurrence'`，使用 Runtime 保存的回执及生成的会话完成浏览器回放。
+
+v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite 后端测试。实际分支复跑 `storage-evolution.spec.ts` 和 `delivery-history.client.spec.tsx` 的 68 项测试通过，覆盖重启后恢复定时、手动和外部触发来源、只读打开 v2 时文件字节不变，以及首次写入后 v2 读取器明确拒绝 v3 存储。
 
 ### EMP-06 ui-agentos-employee-shell
 

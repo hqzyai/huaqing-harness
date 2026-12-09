@@ -508,11 +508,11 @@ describe('Schedule activation and shutdown', () => {
     expect(await test.service.catalog()).toEqual(expect.arrayContaining([
       expect.objectContaining({ ...pending, target: { kind: 'session', sessionId }, status: 'ended', lastDelivery: {
         scheduledAt: pending.scheduledAt, deliveredAt: '2026-09-16T00:00:01.000Z',
-        messageId: followup.mock.calls[0]![0].id, targetSessionId: sessionId,
+        messageId: followup.mock.calls[0]![0].id, targetSessionId: sessionId, trigger: 'scheduled',
       } }),
       expect.objectContaining({ ...remaining[0], status: 'active', lastDelivery: {
         scheduledAt: '2026-09-16T00:05:00.000Z', deliveredAt: '2026-09-16T00:05:00.000Z',
-        messageId: followup.mock.calls[1]![0].id, targetSessionId: sessionId,
+        messageId: followup.mock.calls[1]![0].id, targetSessionId: sessionId, trigger: 'scheduled',
       } }),
     ]))
     // Each delivery announces its receipt write and then the end of the target Agent's execution.

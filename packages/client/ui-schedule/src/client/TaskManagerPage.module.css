@@ -1236,13 +1236,6 @@
   line-height: 22px;
 }
 
-.deliverySource {
-  margin: 0 0 10px;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 13px;
-  line-height: 22px;
-}
-
 /* Instruction text sits in the row's text column at the mock's 13px/22px and
    shows two lines until its toggle expands it. */
 .savedPrompt {
