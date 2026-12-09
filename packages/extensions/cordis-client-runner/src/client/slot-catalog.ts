@@ -6413,6 +6413,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     slotInject: '',
     declaredBy: 'factory \'sidebar.panel.trailing\' (client-ui-sidebar), so it exists while that definition is registered',
     occupants: [
+      'client-ui-agentos-inbox InboxNavigationCount',
       'experimental-client-ui-forge ReviewNavCount',
     ],
     replaceRisk: 'none',
