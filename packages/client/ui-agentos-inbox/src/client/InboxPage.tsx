@@ -95,26 +95,36 @@ function InboxRow({ item, t, formats, busy, marking, failed, openSource, acknowl
  * @param props - owner-authorized operations and localized text.
  * @returns the notifications panel.
  */
-export function InboxPage({ readPage, follow, markRead, openSource, useLanguage, t }: InboxPageProps) {
+export function InboxPage({ readPage, follow, markRead, markAllRead, openSource, useLanguage, t }: InboxPageProps) {
   const title = useId()
   const language = useLanguage(value => value)
   const formats = useMemo(() => ({
     time: new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }),
     bytes: new Intl.NumberFormat(language, { style: 'unit', unit: 'byte', unitDisplay: 'long' }),
   }), [language])
-  const { state, load, liveFailed, restartFollow, marking, markFailure, acknowledge } = useInbox({ readPage, follow, markRead })
+  const { state, load, liveFailed, restartFollow, marking, markFailure, bulkState, acknowledge, acknowledgeAll } =
+    useInbox({ readPage, follow, markRead, markAllRead })
   const items = state.page?.items
   const before = state.page?.nextBefore
+  const markingAny = marking !== undefined || bulkState === 'pending'
+  const canMarkAll = state.status === 'ready' && !markingAny
+    && (before !== undefined || items?.some(item => item.readAt === undefined) === true)
+  const markAll = useCallback(() => { if (canMarkAll) void acknowledgeAll() }, [canMarkAll, acknowledgeAll])
   const retry = useMemo(() => state.status === 'failed' ? () => { void load(state.request) } : undefined, [load, state])
   const loadMore = useMemo(() => before === undefined ? undefined : () => { void load({ kind: 'more', before }) }, [before, load])
 
   return (
     <section className={css.panel} aria-labelledby={title}>
       <div className={css.content}>
-        <header>
-          <h1 id={title}>{t('title')}</h1>
-          <p>{t('summary')}</p>
+        <header className={css.header}>
+          <div>
+            <h1 id={title}>{t('title')}</h1>
+            <p>{t('summary')}</p>
+          </div>
+          <Button size="sm" variant="outline" aria-disabled={!canMarkAll} aria-busy={bulkState === 'pending' || undefined}
+            onClick={markAll}>{t('markAllRead')}</Button>
         </header>
+        {bulkState === 'failed' && <p className={css.error} role="alert">{t('markAllFailed')}</p>}
         {liveFailed && (
           <div className={css.notice}>
             <p role="alert">{t('liveFailed')}</p>
@@ -125,7 +135,7 @@ export function InboxPage({ readPage, follow, markRead, openSource, useLanguage,
           <ul className={css.list} aria-label={t('list')} aria-busy={state.status === 'loading'}>
             {items.map((item) => {
               const key = inboxKey(item.id)
-              return <InboxRow key={key} item={item} t={t} formats={formats} busy={marking !== undefined}
+              return <InboxRow key={key} item={item} t={t} formats={formats} busy={markingAny}
                 marking={marking === key} failed={markFailure === key} openSource={openSource} acknowledge={acknowledge} />
             })}
           </ul>

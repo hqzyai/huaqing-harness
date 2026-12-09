@@ -4,7 +4,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { FileAttachmentRef } from '@deepseek-ai/dsh-attachment/types'
 import type {} from '@deepseek-ai/dsh-session-persistence'
 import type {} from '@deepseek-ai/dsh-tool-present/types'
-import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session/types'
+import type { SessionEvent, SessionId, SessionSeq } from '@deepseek-ai/dsh-session/types'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import type {
   ArtifactKind, ArtifactListCursor, ArtifactListItem, ArtifactListPage, ArtifactListRequest, ArtifactReceipt,
@@ -169,6 +169,25 @@ export class ArtifactCatalogue {
       last = item
     }
     return { items }
+  }
+
+  /**
+   * Capture the highest retained publication sequence for each accessible Session.
+   * @param signal - cancellation for the catalogue read.
+   * @param allows - caller's access to the publishing Session.
+   * @returns a detached snapshot of publication positions.
+   */
+  async publicationWatermarks(
+    signal: AbortSignal, allows: (id: SessionId) => boolean,
+  ): Promise<ReadonlyMap<SessionId, SessionSeq>> {
+    await this.readCurrent(signal)
+    const positions = new Map<SessionId, SessionSeq>()
+    for (const { item: { receipt: { sessionId, eventSeq } } } of this.entries.values()) {
+      const previous = positions.get(sessionId)
+      if (previous !== undefined && previous >= eventSeq) continue
+      if (allows(sessionId)) positions.set(sessionId, eventSeq)
+    }
+    return positions
   }
 
   /**

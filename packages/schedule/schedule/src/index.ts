@@ -514,6 +514,24 @@ export class ScheduleService extends TypertRemoteService {
   }
 
   /**
+   * Capture retained delivery coordinates from the current task records.
+   * @param allows - caller's access to the destination Session.
+   * @returns delivery identities shared by tasks in the same dispatch.
+   */
+  async inboxDeliverySnapshot(
+    allows: (id: SessionId) => boolean,
+  ): Promise<readonly Pick<ScheduleInboxDelivery, 'sessionId' | 'messageId'>[]> {
+    const tasks = (await this.getDomain()).table('tasks').entries()
+    const messages: Pick<ScheduleInboxDelivery, 'sessionId' | 'messageId'>[] = []
+    for (const [, task] of tasks) {
+      for (const { targetSessionId, messageId } of task.deliveryHistory.records) {
+        if (allows(targetSessionId)) messages.push({ sessionId: targetSessionId, messageId })
+      }
+    }
+    return messages
+  }
+
+  /**
    * Check whether the task store retains the acknowledgment for one delivered message.
    * @param sessionId - receipt's destination Session.
    * @param messageId - receipt's delivered message identity.

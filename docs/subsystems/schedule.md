@@ -238,6 +238,13 @@ async list(request: ScheduleListRequest = {}): Promise<ScheduleListResult>
 async inboxDeliveries( request: ScheduleInboxRequest, allows: (id: SessionId) => boolean, ): Promise<readonly ScheduleInboxDelivery[]>
 
 /**
+ * Capture retained delivery coordinates from the current task records.
+ * @param allows - caller's access to the destination Session.
+ * @returns delivery identities shared by tasks in the same dispatch.
+ */
+async inboxDeliverySnapshot( allows: (id: SessionId) => boolean, ): Promise<readonly Pick<ScheduleInboxDelivery, 'sessionId' | 'messageId'>[]>
+
+/**
  * Check whether the task store retains the acknowledgment for one delivered message.
  * @param sessionId - receipt's destination Session.
  * @param messageId - receipt's delivered message identity.

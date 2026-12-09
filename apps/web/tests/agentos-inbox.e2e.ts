@@ -20,17 +20,17 @@ const FILE = 'employee-inbox-report.txt'
 const PROMPT = 'Save the employee inbox report.'
 
 /** Commit one file's immutable attachment and its publication event through Host persistence. */
-async function seedPublication(scaffold: WebScaffold): Promise<void> {
-  const source = join(scaffold.workspaceCwd, FILE)
+async function seedPublication(scaffold: WebScaffold, name = FILE, id = SESSION_ID): Promise<void> {
+  const source = join(scaffold.workspaceCwd, name)
   const data = new TextEncoder().encode('Employee report\n')
   await writeFile(source, data)
-  const attachment = await scaffold.ctx.attachments.saveFile({ name: FILE, data })
-  await using fixture = await openSyntheticSession(SESSION_ID)
+  const attachment = await scaffold.ctx.attachments.saveFile({ name, data })
+  await using fixture = await openSyntheticSession(id)
   const { session } = fixture
   session.append('turn/start', { turn: 1 })
   session.append('user/message', createUserMessage({ content: [{ type: 'text', text: PROMPT }], source: { kind: 'user' } }),
     { surfaceOp: 'append' })
-  session.append('deliverables/presented', {
+  const event = session.append('deliverables/presented', {
     turn: 1,
     callId: brandString<ToolCallId>('inbox-publish-report'),
     files: [{ path: source }],
@@ -39,7 +39,7 @@ async function seedPublication(scaffold: WebScaffold): Promise<void> {
   session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
 
   const writer = await scaffold.ctx.sessionPersistence.create({
-    version: SESSION_FORMAT_VERSION, id: SESSION_ID, createdAt: Date.now(), cwd: scaffold.workspaceCwd,
+    version: SESSION_FORMAT_VERSION, id, createdAt: Date.now(), cwd: scaffold.workspaceCwd,
     isSeeded: false, delegationDepth: 0,
   })
   try {
@@ -47,6 +47,7 @@ async function seedPublication(scaffold: WebScaffold): Promise<void> {
   } finally {
     await writer.close()
   }
+  scaffold.ctx.emit('session/event', session, event)
 }
 
 async function openNotification(page: Page, url: string) {
@@ -55,9 +56,9 @@ async function openNotification(page: Page, url: string) {
   await navigation.getByRole('button', { name: 'Notifications', exact: true }).click({ timeout: 30_000 })
   const panel = page.getByRole('region', { name: 'Notifications', exact: true })
   const list = panel.getByRole('list', { name: 'Workspace notifications', exact: true })
-  const row = list.getByRole('listitem').filter({ has: page.getByRole('heading', { name: FILE, exact: true }) })
-  await row.waitFor({ timeout: 15_000 })
-  return row
+  const row = (name: string) => list.getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) })
+  await row(FILE).waitFor({ timeout: 15_000 })
+  return { panel, row }
 }
 
 it.skipIf(webSnapshotMode() === 'record')('retains a publication read acknowledgment in a fresh browser context', async () => {
@@ -78,7 +79,8 @@ it.skipIf(webSnapshotMode() === 'record')('retains a publication read acknowledg
   const page = await newEnglishPage(browser)
   const tripwire = watchConsole(page)
   onTestFailed(() => saveFailureShot(page, 'web-e2e-agentos-inbox'))
-  const row = await openNotification(page, scaffold.authenticatedUrl)
+  const inbox = await openNotification(page, scaffold.authenticatedUrl)
+  const row = inbox.row(FILE)
   await row.getByText('Unread', { exact: true }).waitFor()
   expect(durableMarks).toEqual([])
 
@@ -88,18 +90,55 @@ it.skipIf(webSnapshotMode() === 'record')('retains a publication read acknowledg
   await row.getByText('Read', { exact: true }).waitFor()
   const openSource = row.getByRole('button', { name: 'Open source conversation', exact: true })
   expect(await openSource.evaluate(element => element === element.ownerDocument.activeElement)).toBe(true)
-  expect(durableMarks).toEqual([{ readAt: expect.any(Number) }])
+  expect(durableMarks).toHaveLength(1)
+  const receipt = durableMarks[0]
+  if (typeof receipt !== 'object' || receipt === null || !('readAt' in receipt)) {
+    throw new Error('Expected one durable read timestamp')
+  }
+  expect(Number.isSafeInteger(receipt.readAt)).toBe(true)
   expect(tripwire.pageErrors).toEqual([])
 
   const reopened = await newEnglishPage(browser)
   const reopenedTripwire = watchConsole(reopened)
   onTestFailed(() => saveFailureShot(reopened, 'web-e2e-agentos-inbox-reopened'))
   expect(reopened.context()).not.toBe(page.context())
-  const reopenedRow = await openNotification(reopened, scaffold.authenticatedUrl)
+  const reopenedInbox = await openNotification(reopened, scaffold.authenticatedUrl)
+  const reopenedRow = reopenedInbox.row(FILE)
   await reopenedRow.getByText('Read', { exact: true }).waitFor()
   expect(await reopenedRow.getByRole('button', { name: 'Mark as read', exact: true }).count()).toBe(0)
   await reopenedRow.getByRole('button', { name: 'Open source conversation', exact: true }).click()
   await reopened.getByText(PROMPT, { exact: true }).waitFor({ timeout: 15_000 })
   expect(durableMarks).toHaveLength(1)
   expect(reopenedTripwire.pageErrors).toEqual([])
+}, 120_000)
+
+it.skipIf(webSnapshotMode() === 'record')('marks retained notifications together and keeps a later publication unread', async () => {
+  const scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, publicMount: { prefix: MOUNT } })
+  onTestFinished(() => scaffold.close())
+  const previous = 'previous-employee-inbox-report.txt'
+  const later = 'later-employee-inbox-report.txt'
+  await seedPublication(scaffold, previous, brandString<SessionId>('previous-employee-inbox-web-e2e'))
+  await seedPublication(scaffold)
+
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await newEnglishPage(browser)
+  const tripwire = watchConsole(page)
+  onTestFailed(() => saveFailureShot(page, 'web-e2e-agentos-inbox-mark-all'))
+  const { panel, row } = await openNotification(page, scaffold.authenticatedUrl)
+  await row(previous).getByText('Unread', { exact: true }).waitFor()
+  await row(FILE).getByText('Unread', { exact: true }).waitFor()
+  await panel.getByRole('button', { name: 'Mark all as read', exact: true }).click()
+  await row(previous).getByText('Read', { exact: true }).waitFor()
+  await row(FILE).getByText('Read', { exact: true }).waitFor()
+
+  await seedPublication(scaffold, later, brandString<SessionId>('later-employee-inbox-web-e2e'))
+  await row(later).getByText('Unread', { exact: true }).waitFor()
+  const reopened = await newEnglishPage(browser)
+  onTestFailed(() => saveFailureShot(reopened, 'web-e2e-agentos-inbox-mark-all-reopened'))
+  const saved = await openNotification(reopened, scaffold.authenticatedUrl)
+  await saved.row(previous).getByText('Read', { exact: true }).waitFor()
+  await saved.row(FILE).getByText('Read', { exact: true }).waitFor()
+  await saved.row(later).getByText('Unread', { exact: true }).waitFor()
+  expect(tripwire.pageErrors).toEqual([])
 }, 120_000)

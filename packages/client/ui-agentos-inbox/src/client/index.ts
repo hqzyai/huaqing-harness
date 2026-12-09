@@ -26,7 +26,8 @@ function InboxNavigationIcon({ size }: PropsRuntime<'sidebar.panellist'>) {
 }
 
 async function* followChanges(scope: Context, signal: AbortSignal): AsyncIterable<true> {
-  if (signal.aborted) return
+  const stopped = () => signal.aborted
+  if (stopped()) return
   const stream = scope.remote.$stream<true>({
     name: 'Workspace notifications',
     open: lifetime => scope.remote.employeeInbox.follow(lifetime),
@@ -63,6 +64,10 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
       },
       markRead: async (id, signal) => {
         const result = await scope.remote.employeeInbox.markRead(id, signal)
+        return result.ok ? result.value.readAt : undefined
+      },
+      markAllRead: async (signal) => {
+        const result = await scope.remote.employeeInbox.markAllRead(signal)
         return result.ok ? result.value.readAt : undefined
       },
       follow: signal => followChanges(scope, signal),

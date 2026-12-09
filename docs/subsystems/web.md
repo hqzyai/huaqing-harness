@@ -181,6 +181,13 @@ List and mark retained notifications for the authenticated owner of this Runtime
 @Remote async markRead(id: EmployeeInboxMessageId, signal: AbortSignal): Promise<EmployeeInboxReadReceipt>
 
 /**
+ * Mark a captured set of retained publications and deliveries read in one durable write.
+ * @param signal - caller cancellation until the write begins.
+ * @returns when the captured records have been durably acknowledged.
+ */
+@Remote async markAllRead(signal: AbortSignal): Promise<EmployeeInboxReadReceipt>
+
+/**
  * Revalidate the page on connection and when a retained source or read flag changes.
  * @param signal - caller cancellation for this stream.
  * @returns invalidations coalesced to one pending signal.

@@ -24,12 +24,12 @@ Track new file publications and Schedule deliveries for the owner of one employe
 
 Open **Notifications** in the [AgentOS employee Runtime](../../../deploy/agentos-runtime/README.md). Each explicitly sealed file version and each acknowledged Schedule message counts as one update. A scheduled message delivered on behalf of several tasks appears once. Open the source conversation from an update. Schedule notices show delivery time. The source conversation shows subsequent Agent activity.
 
-Mark an update as read to save its read status in your employee instance. Reopening the page, reconnecting, restarting the Runtime, or opening the same instance in another browser preserves the saved status.
+Mark an update as read to save its status in your employee instance. Select **Mark all as read** to acknowledge the retained publications and deliveries captured by that action, including older pages. Updates added after their source is captured stay unread even if they have the same timestamp. Reopening the page, reconnecting, restarting the Runtime, or opening the same instance in another browser preserves saved read status.
 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-The Host merges bounded pages from the sealed publication catalogue and saved Schedule deliveries. Only the authenticated owner may access the service. Every row and read acknowledgment applies the owner's access to its source Session. The inbox stores read timestamps in the private Runtime storage domain `employee_inbox`. An acknowledgment returns after persistence. The source Session and Schedule stores supply the notification content after restart.
+The Host merges bounded pages from the sealed publication catalogue and saved Schedule deliveries. Only the authenticated owner may access the service. Every row and read acknowledgment applies the owner's access to its source Session. The inbox stores read timestamps in the private Runtime storage domain `employee_inbox`. An acknowledgment returns after persistence. The source Session and Schedule stores supply the notification content after restart. A bulk acknowledgment saves both source positions in one write and keeps existing first-read times.
 
 <a id="model-experience"></a>
 ## Model Experience

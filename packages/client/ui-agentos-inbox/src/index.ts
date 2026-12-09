@@ -7,7 +7,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import type {} from '@deepseek-ai/dsh-tool-present/types'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
-import { employeeInboxDomain, inboxReadKey } from './domain.ts'
+import { bulkReadTime, employeeInboxDomain, extendBulkRead, inboxReadKey, type InboxBulkRead } from './domain.ts'
 import { compareInboxItems } from './inbox-order.ts'
 import type {
   EmployeeInboxArtifact, EmployeeInboxListRequest, EmployeeInboxMessageId,
@@ -38,8 +38,8 @@ export class EmployeeInbox extends TypertRemoteService {
 
   private readonly lifetime = new AbortController()
   private readonly followers = new Set<() => void>()
-  private readonly marking = new Map<string, Promise<EmployeeInboxReadReceipt>>()
-  private readMarks?: ReturnType<Domain<typeof employeeInboxDomain>['table']>
+  private readonly writes = { tail: Promise.resolve() }
+  private readDomain?: Domain<typeof employeeInboxDomain>
 
   /** @param ctx - the dedicated employee Runtime's Host services. */
   constructor(ctx: Context) {
@@ -48,13 +48,13 @@ export class EmployeeInbox extends TypertRemoteService {
 
   protected async [Service.init](): Promise<void> {
     const domain = await this.ctx.storageDomain.open(employeeInboxDomain)
-    this.readMarks = domain.table('read_marks')
+    this.readDomain = domain
     this.ctx.effect(() => async () => {
       this.lifetime.abort()
-      await Promise.allSettled(this.marking.values())
+      await this.writes.tail
       await domain.close()
     }, 'employee-inbox: close read marks')
-    this.ctx.on('schedule/changed', () => this.invalidate())
+    this.ctx.on('schedule/changed', () => { this.invalidate() })
     this.ctx.on('session/event', (_session, event) => {
       if (event.type === 'deliverables/presented' && event.data.snapshots !== undefined) this.invalidate()
     })
@@ -101,8 +101,9 @@ export class EmployeeInbox extends TypertRemoteService {
         ...(trigger === undefined ? {} : { trigger }),
       }))
       const merged = [...artifacts, ...schedules].sort(compareInboxItems)
-      const marks = this.requireMarks()
-      const items = merged.slice(0, limit).map(item => ({ ...item, ...marks.get(inboxReadKey(item.id)) }))
+      const domain = this.requireDomain()
+      const captured = domain.global.get()
+      const items = merged.slice(0, limit).map(item => ({ ...item, ...this.savedRead(item.id, domain, captured) }))
       const last = items.at(-1)
       return {
         items,
@@ -129,8 +130,38 @@ export class EmployeeInbox extends TypertRemoteService {
         : await this.ctx.schedule.hasInboxDelivery(id.sessionId, id.messageId))
       scoped.throwIfAborted()
       if (!exists) throw new RemoteError('employee-inbox/not-found', 'The inbox message is unavailable.', {})
-      return this.persistMark(inboxReadKey(id))
+      return this.write(scoped, async (domain) => {
+        const saved = this.savedRead(id, domain, domain.global.get())
+        if (saved !== undefined) return saved
+        const entry = { readAt: Date.now() }
+        await domain.table('read_marks').put(inboxReadKey(id), entry)
+        this.invalidate()
+        return entry
+      })
     })
+  }
+
+  /**
+   * Mark a captured set of retained publications and deliveries read in one durable write.
+   * @param signal - caller cancellation until the write begins.
+   * @returns when the captured records have been durably acknowledged.
+   */
+  @Remote
+  async markAllRead(signal: AbortSignal): Promise<EmployeeInboxReadReceipt> {
+    this.requireOwner()
+    const scoped = AbortSignal.any([signal, this.lifetime.signal])
+    return this.read(scoped, () => this.write(scoped, async (domain) => {
+      const allows = (id: SessionId) => this.allows(id)
+      const [publications, deliveries] = await Promise.all([
+        this.ctx.artifacts.publicationWatermarks(scoped, allows),
+        this.ctx.schedule.inboxDeliverySnapshot(allows),
+      ])
+      scoped.throwIfAborted()
+      const readAt = Date.now()
+      await domain.global.set(extendBulkRead(domain.global.get(), publications, deliveries, readAt))
+      this.invalidate()
+      return { readAt }
+    }))
   }
 
   /**
@@ -143,7 +174,7 @@ export class EmployeeInbox extends TypertRemoteService {
     this.requireOwner()
     const scoped = AbortSignal.any([signal, this.lifetime.signal])
     let changed = Promise.withResolvers<undefined>()
-    const invalidate = (): void => changed.resolve(undefined)
+    const invalidate = (): void => { changed.resolve(undefined) }
     scoped.addEventListener('abort', invalidate, { once: true })
     this.followers.add(invalidate)
     try {
@@ -168,23 +199,28 @@ export class EmployeeInbox extends TypertRemoteService {
     return this.ctx.remoteAccess.allows({ kind: 'session', id })
   }
 
-  private requireMarks(): NonNullable<EmployeeInbox['readMarks']> {
-    if (this.readMarks === undefined) throw new Error('Employee inbox read marks have not opened.')
-    return this.readMarks
+  private requireDomain(): Domain<typeof employeeInboxDomain> {
+    if (this.readDomain === undefined) throw new Error('Employee inbox read marks have not opened.')
+    return this.readDomain
   }
 
-  private persistMark(key: string): Promise<EmployeeInboxReadReceipt> {
-    const marks = this.requireMarks()
-    const saved = marks.get(key)
-    if (saved !== undefined) return Promise.resolve(saved)
-    const pending = this.marking.get(key)
-    if (pending !== undefined) return pending
-    const entry = { readAt: Date.now() }
-    const writing = marks.put(key, entry).then(() => {
-      this.invalidate()
-      return entry
-    }).finally(() => this.marking.delete(key))
-    this.marking.set(key, writing)
+  private savedRead(
+    id: EmployeeInboxMessageId, domain: Domain<typeof employeeInboxDomain>, captured: InboxBulkRead,
+  ): EmployeeInboxReadReceipt | undefined {
+    const direct = domain.table('read_marks').get(inboxReadKey(id))
+    if (direct !== undefined) return direct
+    const readAt = bulkReadTime(captured, id)
+    return readAt === undefined ? undefined : { readAt }
+  }
+
+  private write<T>(
+    signal: AbortSignal, operation: (domain: Domain<typeof employeeInboxDomain>) => Promise<T>,
+  ): Promise<T> {
+    const writing = this.writes.tail.then(() => {
+      signal.throwIfAborted()
+      return operation(this.requireDomain())
+    })
+    this.writes.tail = writing.then(() => undefined, () => undefined)
     return writing
   }
 

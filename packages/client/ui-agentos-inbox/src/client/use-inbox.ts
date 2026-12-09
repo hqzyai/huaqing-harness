@@ -12,6 +12,8 @@ export interface InboxOperations {
   readonly follow: (signal: AbortSignal) => AsyncIterable<true>
   /** Persist read state and return the acknowledged timestamp. */
   readonly markRead: (id: EmployeeInboxMessageId, signal: AbortSignal) => Promise<number | undefined>
+  /** Acknowledge a captured set of retained workspace notifications. */
+  readonly markAllRead: (signal: AbortSignal) => Promise<number | undefined>
 }
 
 type ListRequest = { readonly kind: 'refresh' } | { readonly kind: 'more'; readonly before: EmployeeInboxCursor }
@@ -56,11 +58,13 @@ export function useInbox(operations: InboxOperations): {
   readonly liveFailed: boolean
   readonly marking: string | undefined
   readonly markFailure: string | undefined
+  readonly bulkState: 'idle' | 'pending' | 'failed'
+  readonly acknowledgeAll: () => Promise<void>
   readonly load: (request: ListRequest) => Promise<void>
   readonly restartFollow: () => void
   readonly acknowledge: (id: EmployeeInboxMessageId) => Promise<void>
 } {
-  const { readPage, follow, markRead } = operations
+  const { readPage, follow, markRead, markAllRead } = operations
   const lifetime = useRef<AbortController | undefined>(undefined)
   const pendingList = useRef<AbortController | undefined>(undefined)
   const pendingMark = useRef<AbortController | undefined>(undefined)
@@ -70,6 +74,7 @@ export function useInbox(operations: InboxOperations): {
   const [followAttempt, setFollowAttempt] = useState(0)
   const [marking, setMarking] = useState<string>()
   const [markFailure, setMarkFailure] = useState<string>()
+  const [bulkState, setBulkState] = useState<'idle' | 'pending' | 'failed'>('idle')
 
   const load = useCallback(async (request: ListRequest): Promise<void> => {
     const owner = lifetime.current
@@ -168,8 +173,25 @@ export function useInbox(operations: InboxOperations): {
     })
   }
 
+  const acknowledgeAll = useCallback(async (): Promise<void> => {
+    if (lifetime.current === undefined || pendingMark.current !== undefined) return
+    const active = new AbortController()
+    pendingMark.current = active
+    setBulkState('pending')
+    let readAt: number | undefined
+    try {
+      readAt = await markAllRead(active.signal)
+    } catch (_error: unknown) {
+      // The next refresh will show any acknowledgment already committed by the Host.
+    }
+    if (!active.signal.aborted && readAt !== undefined) await load(REFRESH)
+    if (active.signal.aborted) return
+    pendingMark.current = undefined
+    setBulkState(readAt === undefined ? 'failed' : 'idle')
+  }, [load, markAllRead])
+
   return {
-    state, liveFailed, marking, markFailure, load, acknowledge,
+    state, liveFailed, marking, markFailure, bulkState, load, acknowledge, acknowledgeAll,
     restartFollow: () => { setFollowAttempt(attempt => attempt + 1) },
   }
 }

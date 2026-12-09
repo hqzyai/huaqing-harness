@@ -3,7 +3,7 @@ import z from '@deepseek-ai/schemastery'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remote-access'
 import type { FileAttachmentRef } from '@deepseek-ai/dsh-attachment/types'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { SessionId, SessionSeq } from '@deepseek-ai/dsh-session/types'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { ArtifactCatalogue } from './catalogue.ts'
 import { registerArtifactOfficePreview } from './office-preview.ts'
@@ -44,7 +44,9 @@ export class Artifacts extends TypertRemoteService {
     this.catalogue = new ArtifactCatalogue(ctx)
     const resolve = (receipt: ArtifactReceipt, signal: AbortSignal) => this.catalogue.resolve(receipt, signal)
     registerArtifactDownload(ctx, resolve)
-    ctx.inject(['officeKit'], scope => registerArtifactOfficePreview(scope, resolve, config.officePreviewTimeoutMs))
+    ctx.inject(['officeKit'], (scope) => {
+      registerArtifactOfficePreview(scope, resolve, config.officePreviewTimeoutMs)
+    })
   }
 
   /**
@@ -73,6 +75,16 @@ export class Artifacts extends TypertRemoteService {
     request: ArtifactListRequest, signal: AbortSignal, allows: (id: SessionId) => boolean, publishedBefore?: number,
   ): Promise<ArtifactListPage> {
     return this.catalogue.page(request, signal, allows, publishedBefore)
+  }
+
+  /**
+   * Capture publication sequence positions for an already-authorized Host operation.
+   * @param signal - cancellation for the catalogue read.
+   * @param allows - caller's access to the publishing Session.
+   * @returns the highest retained publication sequence in each accessible Session.
+   */
+  publicationWatermarks(signal: AbortSignal, allows: (id: SessionId) => boolean): Promise<ReadonlyMap<SessionId, SessionSeq>> {
+    return this.catalogue.publicationWatermarks(signal, allows)
   }
 
   /**

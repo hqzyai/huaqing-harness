@@ -18,7 +18,7 @@
 | EMP-06 | `ui-agentos-employee-shell` | 接入 A 端员工及用量数据，挂载员工首页、授权导航和设置。 | 个人中心和首页问候已实现，A 端业务权限待接入 | Cookie 协议与本地 Chromium 通过，待配套部署 |
 | EMP-07 | `ui-agentos-tasks` | 持久化材料和确认状态，验证 OA 草稿可对账和更正。 | 待开发 | 待验收 |
 | EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 文件封存、跨会话分页筛选、文本、栅格图片、PDF 和 Office 预览、下载已实现，OA、专家产物待联调 | 权限、Chromium 和 Runtime CLI 检查通过，待配套部署 |
-| EMP-09 | `ui-agentos-inbox` | 重连后恢复每位员工的消息及已读状态。 | 实例内产物、自动化投递和已读持久化已实现，组织消息待对接 | 重启和 Chromium 恢复通过，待配套部署 |
+| EMP-09 | `ui-agentos-inbox` | 重连后恢复每位员工的消息及已读状态。 | 实例内产物、自动化投递、逐条及批量已读持久化已实现，组织消息待对接 | 重启和 Chromium 恢复通过，待配套部署 |
 | EMP-10 | AgentOS Runtime 装配 | 从同一制品加载各插件，验证 A 端入口和两位员工的数据隔离。 | 员工 Web 已启用完成的插件 | 构建后 CLI 和断网 Linux 镜像冒烟通过，待配套部署 |
 
 ## 插件开发记录
@@ -87,6 +87,8 @@ PNG、JPEG、GIF 和 WebP 预览从 `api/artifacts.download` 读取同一封存�
 [通知插件](../packages/client/ui-agentos-inbox/README.zh.md)从仍保留的产物发布和自动化投递回执生成通知。多项自动化共用一次投递时只显示一条。仅 owner 可读取通知或标记已读，写入持久存储后返回确认。插件通过连接通知客户端重新读取，实例重启后可由同一来源记录与已读标记恢复。删除自动化任务会同时移除其中的投递通知。可在通知中打开来源会话。
 
 `pnpm exec vitest run packages/client/ui-agentos-inbox/tests packages/client/ui-artifacts/tests packages/client/ui-sidebar-documentpreview/tests/pdf-body.client.spec.tsx packages/client/ui-sidebar-documentpreview/tests/pdf-registration.client.spec.ts packages/schedule/schedule/tests/delivery-history.spec.ts packages/experimental/liveshare/tests/endpoint-classification.client.spec.ts` 通过 72 项。Host 用例覆盖重启、owner 权限、同一时刻的分页和并发标记。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-artifacts.e2e.ts apps/web/tests/agentos-inbox.e2e.ts` 的两项 Chromium 用例通过，覆盖 PDF 翻页与 Worker 释放、键盘标记已读和新浏览器上下文恢复。
+
+点击**全部已读**可确认工作区当前保留的消息。仅 owner 可调用 `employeeInbox.markAllRead`。Host 捕获产物发布序号和自动化消息标识，一次原子写入保存已读状态。捕获之后到达的通知保持未读，即使时间戳相同。再次确认仍保留首次已读时间，兼容现有逐条已读记录。扩展的 Host 和客户端定向检查通过 49 项，通知插件的定向源码覆盖率为 100%。完整构建及两项 Chromium 通知检查通过，覆盖后到的发布记录和新的浏览器上下文。
 
 ### EMP-05 与 EMP-10 AgentOS Runtime
 

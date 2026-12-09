@@ -48,7 +48,8 @@ async function* followOnMount(signal: AbortSignal): AsyncIterable<true> {
 function renderInbox(options: Partial<InboxPageProps> = {}) {
   const messages: Readonly<Record<string, string>> = en
   return render(<InboxPage
-    readPage={async () => ({ items: [publication, delivery] })} follow={followOnMount} markRead={async () => undefined}
+    readPage={async () => ({ items: [publication, delivery] })} follow={followOnMount}
+    markRead={async () => undefined} markAllRead={async () => undefined}
     openSource={() => {}} useLanguage={select => select('en-US')} t={key => messages[key] ?? key}
     {...options}
   />)
@@ -120,7 +121,7 @@ it('refreshes the visible pages on stream changes and keeps the acknowledged rea
   await row.findByText(en.read)
 
   await act(async () => { update.resolve(undefined) })
-  await waitFor(() => expect(readPage).toHaveBeenCalledTimes(4))
+  await waitFor(() => { expect(readPage).toHaveBeenCalledTimes(4) })
   expect(readPage.mock.calls.map(([request]) => request)).toEqual([
     { limit: 20 }, { limit: 20, before: cursor },
     { limit: 20 }, { limit: 20, before: cursor },
@@ -196,7 +197,7 @@ it('serializes continuation requests and acknowledges at most one mark before th
   const readPage = vi.fn<InboxOperations['readPage']>().mockReturnValue(page.promise)
   const markRead = vi.fn<InboxOperations['markRead']>().mockReturnValue(saved.promise)
   const follow: InboxOperations['follow'] = async function* (signal) { await untilStopped(signal) }
-  const { result } = renderHook(() => useInbox({ readPage, markRead, follow }))
+  const { result } = renderHook(() => useInbox({ readPage, markRead, follow, markAllRead: async () => undefined }))
   const actions = result.current
   let fetching = Promise.resolve()
   let marking = Promise.resolve()
@@ -236,7 +237,7 @@ it('discards a rejected page and a late feed value after the inbox has unmounted
       feedStopped.resolve(undefined)
     }
   }
-  const { result, unmount } = renderHook(() => useInbox({ readPage, markRead, follow }))
+  const { result, unmount } = renderHook(() => useInbox({ readPage, markRead, follow, markAllRead: async () => undefined }))
   const actions = result.current
   let fetching = Promise.resolve()
   act(() => { fetching = actions.load({ kind: 'refresh' }) })
@@ -247,6 +248,7 @@ it('discards a rejected page and a late feed value after the inbox has unmounted
     await Promise.all([fetching, feedStopped.promise])
     await actions.load({ kind: 'refresh' })
     await actions.acknowledge(publication.id)
+    await actions.acknowledgeAll()
   })
   expect(readPage).toHaveBeenCalledTimes(1)
   expect(readPage.mock.calls[0]?.[1].aborted).toBe(true)
@@ -264,3 +266,84 @@ it('keeps focus on the source control when the read-button ref has no element', 
     source.remove()
   }
 })
+
+it('refreshes from the acknowledged bulk snapshot while leaving later arrivals and focus intact', async () => {
+  const saved = Promise.withResolvers<number>()
+  const markAllRead = vi.fn<InboxOperations['markAllRead']>().mockReturnValue(saved.promise)
+  const markRead = vi.fn<InboxOperations['markRead']>()
+  const unreadLater = { ...publication, id: { ...publication.id, fileIndex: 1 }, name: 'late.txt' }
+  const readPage = vi.fn<InboxOperations['readPage']>()
+    .mockResolvedValueOnce({ items: [publication] })
+    .mockResolvedValueOnce({ items: [{ ...publication, readAt: occurredAt }, unreadLater] })
+  renderInbox({ markAllRead, markRead, readPage })
+  const bulk = await screen.findByRole('button', { name: en.markAllRead })
+  await screen.findByText(en.unread)
+  bulk.focus()
+  fireEvent.click(bulk)
+  fireEvent.click(bulk)
+  fireEvent.click(screen.getByRole('button', { name: en.markRead }))
+  expect(markAllRead).toHaveBeenCalledOnce()
+  expect(markRead).not.toHaveBeenCalled()
+  expect(bulk.getAttribute('aria-busy')).toBe('true')
+  expect(screen.getByText(en.unread)).toBeTruthy()
+
+  await act(async () => { saved.resolve(occurredAt) })
+  const [previous, later] = screen.getAllByRole('listitem')
+  if (previous === undefined || later === undefined) throw new Error('Expected captured and late publications')
+  expect(within(previous).getByText(en.read)).toBeTruthy()
+  expect(within(later).getByText(en.unread)).toBeTruthy()
+  expect(document.activeElement).toBe(bulk)
+})
+
+it('reports bulk failure and allows a retry with unread notifications behind the current page', async () => {
+  const alreadyRead = { ...publication, readAt: occurredAt }
+  const readPage = vi.fn<InboxOperations['readPage']>()
+    .mockResolvedValueOnce({ items: [alreadyRead], nextBefore: cursor })
+    .mockResolvedValueOnce({ items: [alreadyRead] })
+  const markAllRead = vi.fn<InboxOperations['markAllRead']>()
+    .mockRejectedValueOnce(new Error('connection lost')).mockResolvedValueOnce(occurredAt)
+  renderInbox({ markAllRead, readPage })
+  await screen.findByText(en.read)
+  const bulk = screen.getByRole('button', { name: en.markAllRead })
+  expect(bulk.getAttribute('aria-disabled')).toBe('false')
+  fireEvent.click(bulk)
+  expect((await screen.findByRole('alert')).textContent).toBe(en.markAllFailed)
+  fireEvent.click(bulk)
+  await waitFor(() => { expect(bulk.getAttribute('aria-disabled')).toBe('true') })
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it.each(['before confirmation', 'during the refreshed list'] as const)(
+  'aborts bulk work when the panel closes %s',
+  async (phase) => {
+    const saved = Promise.withResolvers<number>()
+    const refreshing = Promise.withResolvers<undefined>()
+    const page = Promise.withResolvers<EmployeeInboxPage>()
+    const markAllRead = vi.fn<InboxOperations['markAllRead']>().mockReturnValue(saved.promise)
+    const readPage = vi.fn<InboxOperations['readPage']>().mockResolvedValueOnce({ items: [publication] })
+      .mockImplementationOnce(() => {
+        refreshing.resolve(undefined)
+        return page.promise
+      })
+    const view = renderInbox({ markAllRead, readPage })
+    await screen.findByText(en.unread)
+    fireEvent.click(screen.getByRole('button', { name: en.markAllRead }))
+    if (phase === 'during the refreshed list') {
+      await act(async () => {
+        saved.resolve(occurredAt)
+        await refreshing.promise
+      })
+    }
+    view.unmount()
+    expect(markAllRead.mock.calls[0]?.[0].aborted).toBe(true)
+    await act(async () => {
+      saved.resolve(occurredAt)
+      page.resolve({ items: [{ ...publication, readAt: occurredAt }] })
+    })
+    if (phase === 'before confirmation') expect(readPage).toHaveBeenCalledOnce()
+    else {
+      expect(readPage).toHaveBeenCalledTimes(2)
+      expect(readPage.mock.calls[1]?.[1].aborted).toBe(true)
+    }
+  },
+)

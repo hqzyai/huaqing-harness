@@ -249,6 +249,7 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'artifacts/list': 'owner-only',
   'employeeInbox/follow': 'owner-only',
   'employeeInbox/list': 'owner-only',
+  'employeeInbox/markAllRead': 'owner-only',
   'employeeInbox/markRead': 'owner-only',
   'schedule/deliveryOutcome': 'owner-only', // owner schedules
   'schedule/deleteInactive': 'owner-only', // owner schedules

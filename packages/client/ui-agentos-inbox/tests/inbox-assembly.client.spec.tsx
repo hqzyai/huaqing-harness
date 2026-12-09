@@ -94,7 +94,7 @@ it('registers the real generated namespace, localized navigation, and authorized
     try {
       yield true
       if (!signal.aborted) {
-        await new Promise<void>((resolve) => { signal.addEventListener('abort', () => resolve(), { once: true }) })
+        await new Promise<void>((resolve) => { signal.addEventListener('abort', () => { resolve() }, { once: true }) })
       }
     } finally {
       closed.resolve(undefined)
@@ -116,6 +116,8 @@ it('registers the real generated namespace, localized navigation, and authorized
   fireEvent.click(screen.getByRole('button', { name: en.markRead }))
   expect(await screen.findByText(en.read)).toBeTruthy()
   expect(call).toHaveBeenCalledWith('/api', 'employeeInbox/markRead', { args: { id: notice.id } }, expect.any(AbortSignal))
+  await expect(inboxFace(slots).markAllRead(new AbortController().signal)).resolves.toBe(Date.UTC(2026, 11, 10))
+  expect(call).toHaveBeenCalledWith('/api', 'employeeInbox/markAllRead', { args: {} }, expect.any(AbortSignal))
   await act(async () => { locale.setLocale('zh') })
   expect(label()).toBe(zh.title)
   expect(screen.getByRole('heading', { name: zh.title })).toBeTruthy()
@@ -149,6 +151,7 @@ it('maps Remote refusals to unavailable operations and skips an already stopped 
   const pending = new AbortController()
   expect(await face.readPage({ limit: 20 }, pending.signal)).toBeUndefined()
   expect(await face.markRead(notice.id, pending.signal)).toBeUndefined()
+  expect(await face.markAllRead(pending.signal)).toBeUndefined()
   expect(await face.follow(stopped)[Symbol.asyncIterator]().next()).toEqual({ value: undefined, done: true })
   expect(open).not.toHaveBeenCalled()
 })

@@ -457,6 +457,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'sealed file metadata with the next catalogue cursor.',
       },
       {
+        signature: 'publicationWatermarks(signal: AbortSignal, allows: (id: SessionId) => boolean): Promise<ReadonlyMap<SessionId, SessionSeq>>',
+        description: 'Capture publication sequence positions for an already-authorized Host operation.',
+        parameters: [{ name: 'signal', description: 'cancellation for the catalogue read.' }, { name: 'allows', description: 'caller\'s access to the publishing Session.' }],
+        returns: 'the highest retained publication sequence in each accessible Session.',
+      },
+      {
         signature: 'resolve(receipt: ArtifactReceipt, signal: AbortSignal): Promise<FileAttachmentRef | undefined>',
         description: 'Look up an exact sealed file version for an already-authorized Runtime owner.',
         parameters: [{ name: 'receipt', description: 'scoped Session event and file index claimed by the caller.' }, { name: 'signal', description: 'caller cancellation for the lookup.' }],
@@ -1451,6 +1457,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Persist the owner\'s first read time for one retained message.',
         parameters: [{ name: 'id', description: 'identity from a previously listed message.' }, { name: 'signal', description: 'caller cancellation before the durable write starts.' }],
         returns: 'the first acknowledged read timestamp, including on retries.',
+      },
+      {
+        signature: '@Remote async markAllRead(signal: AbortSignal): Promise<EmployeeInboxReadReceipt>',
+        description: 'Mark a captured set of retained publications and deliveries read in one durable write.',
+        parameters: [{ name: 'signal', description: 'caller cancellation until the write begins.' }],
+        returns: 'when the captured records have been durably acknowledged.',
       },
       {
         signature: '@Remote({ mode: \'stream\' }) async *follow(signal: AbortSignal): AsyncIterable<true>',
@@ -4058,6 +4070,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Read a bounded Host-wide page from the retained delivery receipts.',
         parameters: [{ name: 'request', description: 'page size and optional sort position or upper time bound.' }, { name: 'allows', description: 'caller\'s access to a delivery destination.' }],
         returns: 'distinct acknowledged messages without opening their target Sessions.',
+      },
+      {
+        signature: 'async inboxDeliverySnapshot( allows: (id: SessionId) => boolean, ): Promise<readonly Pick<ScheduleInboxDelivery, \'sessionId\' | \'messageId\'>[]>',
+        description: 'Capture retained delivery coordinates from the current task records.',
+        parameters: [{ name: 'allows', description: 'caller\'s access to the destination Session.' }],
+        returns: 'delivery identities shared by tasks in the same dispatch.',
       },
       {
         signature: 'async hasInboxDelivery(sessionId: SessionId, messageId: ScheduleInboxDelivery[\'messageId\']): Promise<boolean>',

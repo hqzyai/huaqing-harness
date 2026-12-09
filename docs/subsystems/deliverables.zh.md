@@ -175,6 +175,14 @@ List the published files in one employee's dedicated AgentOS Runtime.
 listPublished( request: ArtifactListRequest, signal: AbortSignal, allows: (id: SessionId) => boolean, publishedBefore?: number, ): Promise<ArtifactListPage>
 
 /**
+ * Capture publication sequence positions for an already-authorized Host operation.
+ * @param signal - cancellation for the catalogue read.
+ * @param allows - caller's access to the publishing Session.
+ * @returns the highest retained publication sequence in each accessible Session.
+ */
+publicationWatermarks(signal: AbortSignal, allows: (id: SessionId) => boolean): Promise<ReadonlyMap<SessionId, SessionSeq>>
+
+/**
  * Look up an exact sealed file version for an already-authorized Runtime owner.
  * @param receipt - scoped Session event and file index claimed by the caller.
  * @param signal - caller cancellation for the lookup.
@@ -183,7 +191,7 @@ listPublished( request: ArtifactListRequest, signal: AbortSignal, allows: (id: S
 resolve(receipt: ArtifactReceipt, signal: AbortSignal): Promise<FileAttachmentRef | undefined>
 ```
 
-Types: [ArtifactListPage](../../packages/client/ui-artifacts/README.zh.md#understand-the-implementation) · [ArtifactListRequest](../../packages/client/ui-artifacts/README.zh.md#understand-the-implementation) · [ArtifactReceipt](../../packages/client/ui-artifacts/README.zh.md#understand-the-implementation) · [FileAttachmentRef](attachment.zh.md) · [SessionId](core.zh.md)
+Types: [ArtifactListPage](../../packages/client/ui-artifacts/README.zh.md#understand-the-implementation) · [ArtifactListRequest](../../packages/client/ui-artifacts/README.zh.md#understand-the-implementation) · [ArtifactReceipt](../../packages/client/ui-artifacts/README.zh.md#understand-the-implementation) · [FileAttachmentRef](attachment.zh.md) · [SessionId](core.zh.md) · [SessionSeq](session.zh.md)
 
 Source: [`packages/client/ui-artifacts/src/index.ts`](../../packages/client/ui-artifacts/src/index.ts)
 

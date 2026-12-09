@@ -11,7 +11,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import * as Connection from '@deepseek-ai/dsh-client-connection'
 import Artifacts from '@deepseek-ai/dsh-client-ui-artifacts'
 import type { MessageId, ToolCallId } from '@deepseek-ai/dsh-llm/types'
-import Schedule, { ScheduleId, scheduleDomain } from '@deepseek-ai/dsh-schedule'
+import Schedule, { ScheduleId, scheduleDomain, type ScheduleTask } from '@deepseek-ai/dsh-schedule'
 import { SESSION_FORMAT_VERSION, SessionSeq, type SessionEvent, type SessionId } from '@deepseek-ai/dsh-session'
 import SessionData from '@deepseek-ai/dsh-session-data-persisted'
 import * as SessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
@@ -24,6 +24,7 @@ import type { Principal, RemoteInvocation } from '@deepseek-ai/dsh-typert-protoc
 import { expect, it, onTestFinished, vi } from 'vitest'
 import EmployeeInbox from '../src/index.ts'
 import { compareInboxItems } from '../src/inbox-order.ts'
+import { employeeInboxDomain } from '../src/domain.ts'
 import type { EmployeeInboxArtifactId } from '../src/types.ts'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
@@ -284,4 +285,128 @@ it('reports an unavailable inbox while the read store starts or a retained sourc
   await expect(owner.inbox.list({ limit: 1 }, owner.peer.signal))
     .rejects.toMatchObject({ code: 'employee-inbox/unavailable' })
   await expect(owner.inbox.list({ limit: 1 }, owner.peer.signal)).resolves.toEqual({ items: [] })
+})
+
+function durableReadDomain(ctx: Context): Domain.Domain<typeof employeeInboxDomain> {
+  const open = ctx.storageDomain.get(employeeInboxDomain.name)
+  if (open === undefined) throw new Error('Expected open employee Inbox domain')
+  return open as Domain.Domain<typeof employeeInboxDomain>
+}
+
+it('marks both captured sources atomically and leaves same-time arrivals unread after restart', async () => {
+  const root = await directory()
+  const ctx = await boot(root, true)
+  const { inbox, peer } = caller(ctx, { kind: 'owner' })
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
+  onTestFinished(() => { clock.mockRestore() })
+  const live = await createLiveSession(ctx, { id: brandString<SessionId>('bulk-live-session') })
+  const publish = async (name: string) => {
+    const ref = await ctx.attachments.saveFile({ name, data: new Uint8Array([68]) })
+    live.append('deliverables/presented', {
+      turn: 1, callId: brandString<ToolCallId>(name), files: [{ path: `/private/${name}` }], snapshots: [ref],
+    })
+    expect(await ctx.sessions.flush(live)).toBe(true)
+  }
+  await publish('before.txt')
+  const individual = await inbox.markRead(sealedId, peer.signal)
+  const started = Promise.withResolvers<undefined>()
+  const allowCommit = Promise.withResolvers<undefined>()
+  const global = durableReadDomain(ctx).global
+  const set = global.set.bind(global)
+  vi.spyOn(global, 'set').mockImplementationOnce(async (snapshot) => {
+    started.resolve(undefined)
+    await allowCommit.promise
+    await set(snapshot)
+  })
+
+  clock.mockReturnValue(now + 1_000)
+  const acknowledgement = inbox.markAllRead(peer.signal)
+  try {
+    await started.promise
+    clock.mockReturnValue(now)
+    await publish('same-time.txt')
+    clock.mockReturnValue(now - 1)
+    await publish('clock-rollback.txt')
+
+    const schedule = ctx.storageDomain.get(scheduleDomain.name)
+    const table = schedule?.table('tasks') as Domain.KvTable<ReturnType<typeof ScheduleId>, ScheduleTask> | undefined
+    if (table === undefined) throw new Error('Expected open Schedule domain')
+    const id = ScheduleId('schedule-a')
+    const task = table.get(id)
+    if (task?.lastDelivery === undefined) throw new Error('Expected a previous receipt')
+    const late = { ...task.lastDelivery, messageId: brandString<MessageId>('same-time-receipt') }
+    await table.put(id, {
+      ...task, lastDelivery: late,
+      deliveryHistory: { ...task.deliveryHistory, records: [...task.deliveryHistory.records, late] },
+    })
+
+    const pending = await inbox.list({ limit: 100 }, peer.signal)
+    expect(pending.items.filter(item => item.readAt !== undefined)).toHaveLength(1)
+  } finally {
+    allowCommit.resolve(undefined)
+    await acknowledgement
+  }
+  const bulk = await acknowledgement
+  expect(bulk).toEqual({ readAt: now + 1_000 })
+  const page = await inbox.list({ limit: 100 }, peer.signal)
+  const arrivedLater = page.items.filter(item => item.readAt === undefined)
+  expect(arrivedLater.map(item => item.kind === 'artifact' ? item.name : item.id.messageId)).toEqual([
+    'same-time.txt', 'same-time-receipt', 'clock-rollback.txt',
+  ])
+  const seen = page.items.find(item => item.kind === 'artifact' && item.name === 'before.txt')
+  if (seen === undefined) throw new Error('Expected the publication captured in the bulk write')
+  await expect(inbox.markRead(seen.id, peer.signal)).resolves.toEqual(bulk)
+  await expect(inbox.markRead(sealedId, peer.signal)).resolves.toEqual(individual)
+  await ctx.fiber.dispose()
+
+  clock.mockReturnValue(now + 2_000)
+  const restarted = caller(await boot(root), { kind: 'owner' })
+  await expect(restarted.inbox.list({ limit: 100 }, restarted.peer.signal)).resolves.toEqual(page)
+  const nextBulk = await restarted.inbox.markAllRead(restarted.peer.signal)
+  expect(nextBulk).toEqual({ readAt: now + 2_000 })
+  await expect(restarted.inbox.markRead(seen.id, restarted.peer.signal)).resolves.toEqual(bulk)
+  await expect(restarted.inbox.markRead(sealedId, restarted.peer.signal)).resolves.toEqual(individual)
+  for (const late of arrivedLater) {
+    await expect(restarted.inbox.markRead(late.id, restarted.peer.signal)).resolves.toEqual(nextBulk)
+  }
+})
+
+it('protects bulk marking and leaves the retained sources unread when a durable commit fails', async () => {
+  const ctx = await boot(await directory(), true, { moreSources: true })
+  const guest = caller(ctx, { kind: 'employee-inbox-test-guest' })
+  const { inbox, peer } = caller(ctx, { kind: 'owner' })
+  const snapshot = vi.spyOn(ctx.artifacts, 'publicationWatermarks')
+  await expect(guest.inbox.markAllRead(guest.peer.signal)).rejects.toMatchObject({ code: 'employee-inbox/owner-required' })
+  expect(snapshot).not.toHaveBeenCalled()
+  const original = await inbox.list({ limit: 100 }, peer.signal)
+  expect(original.items.length).toBeGreaterThan(0)
+  vi.spyOn(durableReadDomain(ctx).global, 'set').mockRejectedValueOnce(new Error('read state storage is unavailable'))
+  await expect(inbox.markAllRead(peer.signal)).rejects.toMatchObject({ code: 'employee-inbox/unavailable' })
+  await expect(inbox.list({ limit: 100 }, peer.signal)).resolves.toEqual(original)
+  const access = vi.spyOn(ctx.remoteAccess, 'allows')
+    .mockImplementation(resource => resource.kind === 'session' && resource.id !== deniedSession)
+  const result = await inbox.markAllRead(peer.signal)
+  access.mockRestore()
+  expect((await inbox.list({ limit: 100 }, peer.signal)).items).toEqual(original.items.map(item =>
+    item.id.sessionId === deniedSession ? item : { ...item, ...result }))
+})
+
+it('acknowledges retained publications beyond the largest page', async () => {
+  const ctx = await boot(await directory(), true)
+  const { inbox, peer } = caller(ctx, { kind: 'owner' })
+  const live = await createLiveSession(ctx, { id: brandString<SessionId>('large-publication-session') })
+  const snapshot = await ctx.attachments.saveFile({ name: 'large.txt', data: new Uint8Array([68]) })
+  const snapshots = Array.from({ length: 102 }, (_, i) => ({ ...snapshot, name: `published-${i}.txt` }))
+  live.append('deliverables/presented', {
+    turn: 1, callId: brandString<ToolCallId>('multi-file'),
+    files: snapshots.map(({ name }) => ({ path: `/private/${name}` })), snapshots,
+  })
+  expect(await ctx.sessions.flush(live)).toBe(true)
+  const page = await inbox.list({ limit: 100 }, peer.signal)
+  expect(page.items).toHaveLength(100)
+  if (page.nextBefore === undefined) throw new Error('Expected additional rows beyond the largest page')
+  const receipt = await inbox.markAllRead(peer.signal)
+  const retained = await inbox.list({ limit: 100, before: page.nextBefore }, peer.signal)
+  expect(retained.items).toHaveLength(6)
+  expect(retained.items.every(item => item.readAt === receipt.readAt)).toBe(true)
 })
