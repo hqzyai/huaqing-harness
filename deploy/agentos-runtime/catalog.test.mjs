@@ -36,7 +36,8 @@ test('metadata access denial preserves scoped models and never includes a key in
     assert.deepEqual(calls, ['http://gateway/v1/models', 'http://gateway/model/info']);
     const profile = gatewayProfile(models, 'http://gateway/v1');
     assert.doesNotMatch(JSON.stringify(profile), /fixture-key/);
-    assert.deepEqual(profile.find(row => row.id === 'ui-settings-models').config, { credentialOnboarding: false });
+    assert.deepEqual(profile.find(row => row.id === 'ui-model-selection').config, { presentation: 'model-only' });
+    assert.equal(profile.find(row => row.id === 'ui-settings-models').disabled, true);
     assert.deepEqual(models, [{ id: 'scoped', name: 'scoped', maxTokens: 4096 }]);
   } finally { console.warn = original; }
 });

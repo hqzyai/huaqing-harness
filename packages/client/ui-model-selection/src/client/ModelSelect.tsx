@@ -39,13 +39,14 @@ import {
   IconCheckOutlineRegular, IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconCloseFillRegular,
   IconDataOutlineRegular, IconWarningOutlineRegular, Input, StateDot, Tag, Toast,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { PropsLocale, PropsRenderSlots, PropsRuntime, SlotInjectFace } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: the `useMobile` standard prop merge.
 import type {} from '@deepseek-ai/dsh-client-ui-responsive/client'
 import type { ModelLabelOwner, ModelMenuControls, ModelMenuPaneRef, ModelSelectInjected } from './slots.ts'
 import css from './ModelSelect.module.css'
 import { TextSearchIndex } from '@deepseek-ai/dsh-util-text-search'
 import { orderModelProviders } from './provider-order.ts'
+import { singleRoutableModel } from './directory.ts'
 
 /** Which pane the dropdown shows: the root menu, one drilled-in list, or a plugin-owned detail pane. */
 type Pane =
@@ -79,8 +80,8 @@ interface EffortChoice {
  * @returns the trigger and, while open, the two-level menu.
  */
 export function ModelSelect(
-  { locked, available, directory, load, select, resolveText, t, renderSlot, useMobile, useDocumentPortal }:
-  ModelSelectInjected & Pick<PropsRuntime<'conversation.input.model'>, 'locked' | 'useMobile' | 'useDocumentPortal'> & PropsLocale<'model'>
+  { locked, available, directory, load, select, resolveText, t, renderSlot, useMobile, useDocumentPortal, useModelOnly }:
+  SlotInjectFace<ModelSelectInjected> & Pick<PropsRuntime<'conversation.input.model'>, 'locked' | 'useMobile' | 'useDocumentPortal'> & PropsLocale<'model'>
     & Omit<PropsRenderSlots<'conversation.input.model.label' | 'conversation.input.model.options' | 'conversation.input.model.pane'>, 'SessionProvider'>,
 ) {
   const state = useSyncExternalStore(
@@ -91,6 +92,9 @@ export function ModelSelect(
   const Portal = useDocumentPortal()
   const [open, setOpen] = useState(false)
   const [pane, setPane] = useState<Pane>(ROOT_PANE)
+  const modelOnly = useModelOnly(value => value)
+  const readOnly = modelOnly && singleRoutableModel(state)
+  const menuVisible = open && !readOnly && !(modelOnly && pane.kind === 'effort')
   const [query, setQuery] = useState('')
   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null)
   const [selectionFocus, setSelectionFocus] = useState(false)
@@ -149,9 +153,9 @@ export function ModelSelect(
     ? -1
     : choices.findIndex(c => c.selection.provider === state.current?.provider && c.selection.model === state.current.model)
   const currentChoice = choices[selectedIndex]
-  const reasoning = currentChoice?.model.reasoning
+  const reasoning = modelOnly ? undefined : currentChoice?.model.reasoning
   const effectiveEffort = state.current?.reasoningEffort ?? reasoning?.defaultEffort
-  const effortLabel = currentChoice === undefined
+  const effortLabel = modelOnly || currentChoice === undefined
     ? undefined
     : reasoning === undefined
       ? state.retainedEffort
@@ -185,6 +189,11 @@ export function ModelSelect(
 
   useEffect(() => {
     if (!open) return
+    if (!menuVisible) {
+      setOpen(false)
+      setPane(ROOT_PANE)
+      return
+    }
     const closeOutside = (event: MouseEvent): void => {
       // The portaled card is outside the trigger subtree; check both.
       if (rootRef.current?.contains(event.target as Node) === true) return
@@ -198,7 +207,7 @@ export function ModelSelect(
       document.removeEventListener('pointerdown', closeOutside)
       document.removeEventListener('mousedown', closeOutside)
     }
-  }, [open])
+  }, [open, menuVisible])
 
   useLayoutEffect(() => {
     if (!showSearch) {
@@ -327,15 +336,14 @@ export function ModelSelect(
   }
 
   const onRootKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (event.nativeEvent.isComposing) return
-    if (event.key === 'Escape' && open) {
+    if (event.nativeEvent.isComposing || !menuVisible) return
+    if (event.key === 'Escape') {
       event.preventDefault()
       // Escape backs out of a drilled pane first, then closes.
       if (pane.kind === 'detail' || (pane.kind !== 'root' && currentChoice !== undefined)) back(pane)
       else close(true)
       return
     }
-    if (!open) return
     if (pane.kind === 'detail' && event.key === 'Tab') {
       event.preventDefault()
       close(true)
@@ -516,17 +524,17 @@ export function ModelSelect(
       <button
         ref={triggerRef}
         type="button"
-        className={css.trigger}
+        className={clsx(css.trigger, readOnly && css.readOnly)}
         style={anchorStyle}
-        aria-label={triggerAria}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? `${id}-menu` : undefined}
+        aria-label={readOnly ? modelLabel : triggerAria}
+        aria-haspopup={readOnly ? undefined : 'menu'}
+        aria-expanded={readOnly ? undefined : menuVisible}
+        aria-controls={menuVisible ? `${id}-menu` : undefined}
         title={triggerLabel}
         aria-busy={busy}
         data-selection-focus={selectionFocus ? '' : undefined}
         onBlur={() => { setSelectionFocus(false) }}
-        disabled={locked}
+        disabled={locked || readOnly}
         onClick={() => {
           if (open) {
             close(true)
@@ -540,15 +548,15 @@ export function ModelSelect(
           {currentChoice === undefined ? modelLabel : renderModelLabel(currentChoice.group.provider, currentChoice.model, 'trigger', true)}
         </span>
         {effortLabel !== undefined && <span className={css.triggerEffort}>{effortLabel}</span>}
-        {busy
+        {!readOnly && (busy
           ? <StateDot state="ongoing" />
-          : <IconChevronDownOutlineRegular className={clsx(css.chevron, open && css.chevronOpen)} />}
+          : <IconChevronDownOutlineRegular className={clsx(css.chevron, menuVisible && css.chevronOpen)} />)}
       </button>
 
       {/* Portaled to the application document's body so the sidebar and
           column overflow clips cannot crop the card; synthetic events still
           bubble through this React subtree, keeping onKeyDown/onBlur live. */}
-      {open && <Portal>
+      {menuVisible && <Portal>
         <MenuSurface
           ref={menuRef}
           data-model-menu=""
@@ -558,7 +566,7 @@ export function ModelSelect(
           style={anchorStyle}
           // A detail pane holds plugin controls and prose, not menu items.
           role={pane.kind === 'model' || pane.kind === 'detail' ? 'group' : 'menu'}
-          aria-label={pane.kind === 'detail' ? pane.pane.title : t('menu.aria')}
+          aria-label={pane.kind === 'detail' ? pane.pane.title : t(modelOnly ? 'menu.model' : 'menu.aria')}
           aria-busy={state.status === 'loading' || busy}
         >
           {pane.kind === 'root' && (

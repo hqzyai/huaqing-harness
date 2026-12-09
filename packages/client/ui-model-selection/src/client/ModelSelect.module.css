@@ -46,6 +46,10 @@
   cursor: default;
 }
 
+.trigger.readOnly {
+  color: var(--dsw-alias-label-secondary);
+}
+
 .triggerLabel {
   min-width: 0;
   overflow: hidden;

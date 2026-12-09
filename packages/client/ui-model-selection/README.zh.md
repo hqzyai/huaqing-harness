@@ -47,6 +47,8 @@ composer 菜单中的模型名称和推理等级均使用 400（regular）字重
 
 展开的控件无法排在同一行时，composer 将模型与推理强度文字替换为模型图标；空间足够后恢复文字。触发器的无障碍名称、提示和菜单仍提供完整选择。
 
+当部署允许用户选择模型且使用默认推理强度时，可将插件配置 `presentation` 设为 `model-only`。输入区隐藏推理强度选项和说明。目录加载成功且唯一模型与当前选择一致时，输入区以只读方式显示该模型。选择需要恢复或目录加载未完成时仍可打开选择器。`/model` 仍可刷新目录，确认唯一已分配的模型不会写入变更。默认 `standard` 模式保留推理强度控件。
+
 ### 模型名称扩展
 
 `conversation.input.model.label` 是会话作用域的内联 `single` slot，覆盖 composer 触发按钮（`placement: 'trigger'`）、根菜单中的当前值（`'menu'`）和各模型选项（`'option'`）。owner props 提供 `provider: { id, name }`、准确的目录 `model`、`placement` 和 `selected`。提供方名称是本地化显示名称；按 `provider.id` 匹配渠道，按提供方与模型 ID 的组合识别模型。slot 不接收连接 URL 或凭据。

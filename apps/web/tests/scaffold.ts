@@ -926,10 +926,12 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
       // composer refuses to type into. Register the same routes
       // a fixture would, with streaming that still fails loud: the scenario
       // issues no model calls, and one that slipped in must not pass quietly.
-      ctx.effect(() => ctx.llm.registerAdapter(
-        replayProviders(options.replayContextWindow).map(provider => provider.id),
-        new RouteOnlyAdapter(replayProviders(options.replayContextWindow)),
-      ), 'web e2e scaffold: route-only adapter')
+      const providers = options.replayProviders ?? replayProviders(options.replayContextWindow)
+      if (providers.length > 0) {
+        ctx.effect(() => ctx.llm.registerAdapter(
+          providers.map(provider => provider.id), new RouteOnlyAdapter(providers),
+        ), 'web e2e scaffold: route-only adapter')
+      }
     }
     if (publicProxy === undefined || publicHost === undefined || publicPrefix === undefined) {
       baseUrl = `http://${browserHost}:${String(port)}`

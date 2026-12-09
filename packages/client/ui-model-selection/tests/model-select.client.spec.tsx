@@ -8,11 +8,17 @@ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { ComponentProps } from 'react'
 import type { OwnerOf } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ModelDirectoryState } from '../src/client/directory.ts'
-import { ModelSelect } from '../src/client/ModelSelect.tsx'
+import { ModelSelect as ModelSelectSeat } from '../src/client/ModelSelect.tsx'
 import { en, zh } from '../src/client/locales.ts'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { createDocumentPortal } from '@deepseek-ai/dsh-client-ui-renderer/src/client/document-portal.tsx'
+
+type SeatProps = ComponentProps<typeof ModelSelectSeat>
+
+function ModelSelect(props: Omit<SeatProps, 'useModelOnly'> & Partial<Pick<SeatProps, 'useModelOnly'>>) {
+  return <ModelSelectSeat useModelOnly={select => select(false)} {...props} />
+}
 
 /** The renderer's portal into this test document, as a mounted Slot receives it. */
 const Portal = createDocumentPortal(document)
@@ -85,6 +91,46 @@ beforeEach(() => {
 })
 
 afterEach(cleanup)
+
+describe('model-only presentation', () => {
+  it('keeps the assigned model visible and reopens selection when an alternative appears', () => {
+    const directory = createSnapshotStore(state())
+    render(<ModelSelect {...responsiveHooks()} locked={false} available directory={directory}
+      load={vi.fn()} select={vi.fn()} resolveText={resolveText} renderSlot={renderLabel} t={t}
+      useModelOnly={select => select(true)} />)
+
+    const assigned = screen.getByRole('button', { name: 'DeepSeek-V4-Flash' })
+    expect(assigned.hasAttribute('disabled')).toBe(true)
+    expect(assigned.textContent).toBe('DeepSeek-V4-Flash')
+
+    act(() => { directory.update((snapshot) => { snapshot.groups = modelGroups(2) }) })
+    const trigger = screen.getByRole('button', { name: '选择模型，当前 DeepSeek-V4-Flash' })
+    expect(trigger.hasAttribute('disabled')).toBe(false)
+    fireEvent.click(trigger)
+    expect(screen.getByRole('menuitem', { name: /^模型/ })).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: /推理/ })).toBeNull()
+
+    act(() => { directory.update((snapshot) => { snapshot.groups = modelGroups(1) }) })
+    expect(document.querySelector('[data-model-menu]')).toBeNull()
+    act(() => { directory.update((snapshot) => { snapshot.groups = modelGroups(2) }) })
+    expect(document.querySelector('[data-model-menu]')).toBeNull()
+  })
+
+  it.each([
+    { current: null, routable: false },
+    { current: { provider: 'unavailable', model: 'old' }, routable: false },
+    { status: 'error', error: 'offline' },
+    { failures: [{ id: 'offline', name: 'Offline', message: 'Unavailable' }] },
+  ] satisfies Partial<ModelDirectoryState>[])('keeps the picker reachable when a model is not a confirmed assignment (%o)', (override) => {
+    render(<ModelSelect {...responsiveHooks()} locked={false} available directory={createSnapshotStore(state(override))}
+      load={vi.fn()} select={vi.fn()} resolveText={resolveText} renderSlot={renderLabel} t={t}
+      useModelOnly={select => select(true)} />)
+    const trigger = screen.getByRole('button')
+    expect(trigger.hasAttribute('disabled')).toBe(false)
+    fireEvent.click(trigger)
+    expect(document.querySelector('[data-model-menu]')).toBeTruthy()
+  })
+})
 
 describe('ModelSelect label slot', () => {
   it('distinguishes identical model names and ids by provider across all placements and restores labels on unload', async () => {

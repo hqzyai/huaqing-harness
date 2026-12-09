@@ -15,7 +15,7 @@ import { ProjectionValueStore } from '@deepseek-ai/dsh-api-session-controller/sr
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { SessionSeq } from '@deepseek-ai/dsh-session/types'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { RemoteError, TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
+import { RemoteError, syncedConfig, TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
 import type { ModelSelection } from '@deepseek-ai/dsh-agent/types'
 import type { SessionSelectModelRequest } from '@deepseek-ai/dsh-api-session-controller/types'
 import type { ModelSelectionProjection } from '@deepseek-ai/dsh-agent/types'
@@ -71,7 +71,7 @@ const GROUPS = [{
 }]
 
 /** Boot the plugin over fake faces + a stateful fake host (current moves on selectModel). */
-async function bench(locale: 'zh' | 'en' = 'zh') {
+async function bench(locale: 'zh' | 'en' = 'zh', presentation: 'standard' | 'model-only' = 'standard') {
   const ctx = new Context()
   let defaultSelection: ModelSelection = { provider: 'deepseek-official', model: 'deepseek-v4-flash' }
   let selected = defaultSelection
@@ -184,7 +184,7 @@ async function bench(locale: 'zh' | 'en' = 'zh') {
   const track = vi.fn()
   ctx.provide('productAnalytics', { enabled: true, track } as never)
   ctx.provide('uiResponsive', {} as never)
-  const fiber = ctx.plugin({ inject: [...inject], apply })
+  const fiber = ctx.plugin({ inject: [...inject], apply }, syncedConfig({ presentation }))
   await fiber.await()
   await ctx.plugin(function probe() {}).await()
   const mint = (key: string, blank = false) => {
@@ -248,6 +248,27 @@ describe('ui-model-selection dual entry', () => {
     expect(b.ctx.modelDirectories.directoryFor(sid('owned')).store.getSnapshot()).toMatchObject({
       status: 'error', pending: null, error: 'session/writer-held: writer held',
     })
+  })
+
+  it('refreshes assigned models from /model without rewriting the only available selection', async () => {
+    const b = await bench('en', 'model-only')
+    b.mint('s1')
+    const group = GROUPS[0]!
+    b.setGroups([{ ...group, models: group.models.slice(0, 1) }])
+    const popup = b.popup()
+    const owner = projection('s1')
+    const signal = new AbortController().signal
+    const assigned = await popup.options(owner, signal)
+    expect(assigned).toMatchObject([{ label: 'DeepSeek-V4-Flash', active: true }])
+    await popup.onSelect(assigned[0]!, owner)
+    await b.seat().inject!(owner.sessionId).select({ provider: group.id, model: group.models[0]!.id })
+    expect(b.calls.select).toBe(0)
+
+    b.setGroups([{ ...group, models: group.models.slice(1) }])
+    const alternatives = await popup.options(owner, signal)
+    expect(alternatives).toMatchObject([{ label: 'DeepSeek-V4-Pro' }])
+    await popup.onSelect(alternatives[0]!, owner)
+    expect(b.hostCurrent().model).toBe('deepseek-v4-pro')
   })
 
   it('registers the /model contribution and the composer model seat', async () => {

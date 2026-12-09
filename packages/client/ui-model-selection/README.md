@@ -47,6 +47,8 @@ Both entries group models by provider, with DeepSeek Account first and DeepSeek 
 
 The composer replaces the model and effort text with the Models icon when the expanded controls cannot share one line, and restores the text when space permits. The full selection remains available in the trigger's accessible name, tooltip, and menu.
 
+Set the plugin Config `presentation` to `model-only` for a deployment that lets users choose a model and leaves reasoning effort to its default. The composer omits the effort row and caption. A successful catalog with one model matching the current selection shows that model as read-only. The picker stays available when the selection needs repair or a catalog load is incomplete. `/model` can still refresh the catalog. Confirming the only assigned model makes no change. The default `standard` presentation includes the effort controls.
+
 ### Model label extensions
 
 `conversation.input.model.label` is a session-scoped, inline `single` slot for the composer trigger (`placement: 'trigger'`), the root menu's current value (`'menu'`), and each model option (`'option'`). Its owner props provide `provider: { id, name }`, the exact catalog `model`, `placement`, and `selected`. Provider names are localized display names; match channels by `provider.id`, and identify a model by the provider/model ID pair. Connection URLs and credentials are not passed to the slot.

@@ -12,7 +12,7 @@ Deliver the employee Web plugins in `feat/add-plugin` and verify the employee pr
 | --- | --- | --- | --- | --- |
 | EMP-01 | `ui-conversation` | Standalone home contributions work before Session creation and leave the live composer intact. Integrate the employee entry actions once their providers are available. | Home Slots implemented; employee actions pending | 77 focused tests and Chrome startup checks passed; employee acceptance pending |
 | EMP-02 | `ui-workspace` | Group employee history by date and preserve the existing Session actions and search. | Date view and Runtime content search implemented | 597 focused tests and Chrome history/search checks passed; employee acceptance pending |
-| EMP-03 | `ui-model-selection` and `ui-settings-models` | Use verified gateway model visibility and apply the employee display and selection policy. | Catalog invocation fixed; presentation in progress | 145 focused tests and search replay passed |
+| EMP-03 | `ui-model-selection` and `ui-settings-models` | Use verified gateway model visibility and apply the employee display and selection policy. | Managed picker and Models settings visibility implemented; task lock and service permissions pending | Picker and profile checks passed; employee acceptance pending |
 | EMP-04 | `ui-schedule` and `dsh-schedule` | Show delivery and execution outcomes from their recorded sources. Verify restart and suspension behavior. | Pending | Pending |
 | EMP-05 | `agentos-employee-runtime` | Check employee and resource ownership. Retain resumable task and delivery operation records. | Pending | Pending |
 | EMP-06 | `ui-agentos-employee-shell` | Mount employee home, authorised navigation and settings with A employee and usage data. | Pending | Pending |
@@ -44,6 +44,12 @@ The browser Remote now accepts omitted trailing JSON arguments when their descri
 
 `pnpm exec vitest run packages/api/gateway/tests/gateway.client.spec.ts packages/api/settings-controller/tests/models.host.spec.ts` passed 145 tests. After rebuilding Gateway, `DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/navigation-panes.e2e.ts -t 'finds an unopened seeded session'` passed. The employee model presentation has separate acceptance in EMP-03.
 
+### EMP-03 ui-model-selection and ui-settings-models
+
+The [model selection plugin](../packages/client/ui-model-selection/README.md) accepts `presentation: model-only` from the [AgentOS Runtime overlay](../deploy/agentos-runtime/README.md). A confirmed selectable model becomes read-only when it is the only model. The picker stays available with alternatives or a catalog that needs recovery. The `/model` command refreshes the same directory. The overlay disables `ui-settings-models` to remove the self-service Models page and its setup prompt. Service permissions and the model lock during an active expert task require employee integration.
+
+`pnpm exec vitest run packages/client/ui-model-selection/tests` passed 115 tests. `node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` passed 9 tests. `DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/model-only.e2e.ts` passed in Chromium, including reacting to a catalog change and selecting a second model. The source and artifact build passed for the plugin change.
+
 ## Integration dependencies
 
-The team needs the current A interfaces for employee identity and usage, task actions and material confirmation, artifact access, and notification read state. The historical BFF event request fields differ from the current Runtime. Live acceptance also requires the experts and skills deliverable. Session history, model selection, and automation UI can proceed independently.
+The A working tree on `rbac-dev` documents the employee Dashboard session in `docs/employee-client-integration.md`. Its Cookie-authenticated `GET /agent-instances/{id}/web/api/agentos/me` provides identity, department and monthly budget. `GET /me/task-runs` and its detail and events routes require a user Bearer credential. The task artifacts in those responses contain metadata. Confirm the sources for Dashboard task actions and material confirmation, artifact bytes, and persistent message read state during integration. Live acceptance also requires the experts and skills deliverable.

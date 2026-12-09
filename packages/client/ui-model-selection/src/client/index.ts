@@ -13,6 +13,9 @@ import type { ModelSelection } from '@deepseek-ai/dsh-api-session-controller/typ
 import type {} from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
+import type { SyncedConfig } from '@deepseek-ai/dsh-client-config/types'
+import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
+import type { ModelSelectionConfig } from '../types.ts'
 import type { CommandUiContract, SelectOption } from '@deepseek-ai/dsh-client-ui-commands/client'
 // Type-only: pulls the ui-conversation SlotMap merge (the input.model seat).
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
@@ -22,7 +25,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { IconDataOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import { modelSelectable, type ModelDirectoryState } from './directory.ts'
+import { modelSelectable, singleRoutableModel, type ModelDirectoryState } from './directory.ts'
 import { ModelDirectoryResolver } from './service.ts'
 import type { ModelSelectInjected } from './slots.ts'
 import { ModelSelect } from './ModelSelect.tsx'
@@ -113,8 +116,13 @@ export const inject = ['commandUi', 'locale', 'sessions', 'slots', 'remote', 're
  * then register the /model popup contribution and the composer model seat
  * over the service.
  * @param ctx - client root context.
+ * @param config - the model-selection presentation synced from the Host.
  */
-export function apply(ctx: ClientContext): void {
+export function apply(ctx: ClientContext, config: SyncedConfig<ModelSelectionConfig>): void {
+  const modelOnly: ObservableSnapshot<boolean> = {
+    getSnapshot: () => config.presentation.get() === 'model-only',
+    subscribe: listener => config.presentation.subscribe(listener),
+  }
   ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-model-selection: dictionaries')
 
   // Non-slot faces (the command description, the popup option builder) read
@@ -153,7 +161,9 @@ export function apply(ctx: ClientContext): void {
             throw new Error('model selection is unavailable for addressed subagent sessions')
           }
           const directory = models.directoryFor(session.sessionId)
-          const selection = selectionOf(directory.store.getSnapshot(), option.id)
+          const snapshot = directory.store.getSnapshot()
+          if (modelOnly.getSnapshot() && singleRoutableModel(snapshot)) return
+          const selection = selectionOf(snapshot, option.id)
           if (selection === undefined) {
             throw new Error('this provider\'s catalog failed to load — pick a model from a loaded group')
           }
@@ -184,14 +194,16 @@ export function apply(ctx: ClientContext): void {
         const available = modelSelectable(sessions.subagentAddress(sessionId))
         return {
           available,
+          hooks: { modelOnly },
           directory: directory.store,
           load: (force) => {
             if (available) directory.load(force).catch(() => { /* surfaced on the store */ })
           },
           resolveText: text => ctx.locale.resolveText(text),
-          select: (selection: ModelSelection) => available
-            ? directory.select(selection)
-            : Promise.resolve(undefined),
+          select: async (selection: ModelSelection) => {
+            if (!available || (modelOnly.getSnapshot() && singleRoutableModel(directory.store.getSnapshot()))) return
+            return directory.select(selection)
+          },
         }
       },
     }, ModelSelect))

@@ -46,6 +46,19 @@ export function modelSelectable(address: SubagentAddress | undefined): boolean {
   return address === undefined || address.mode === 'continuable'
 }
 
+/**
+ * A complete catalog has an assigned model and offers no alternative.
+ * @param directory - the session's shared model directory snapshot.
+ * @returns whether the model-only picker can display the selection as read-only.
+ */
+export function singleRoutableModel(directory: ModelDirectoryState): boolean {
+  return directory.status === 'ready'
+    && directory.error === null
+    && directory.routable === true
+    && directory.failures.length === 0
+    && directory.groups.reduce((count, group) => count + group.models.length, 0) === 1
+}
+
 /** One session's shared directory controller; disposed with the session scope. */
 export class ModelDirectory {
   /** The shared snapshot both entries render from (uSES-safe store). */

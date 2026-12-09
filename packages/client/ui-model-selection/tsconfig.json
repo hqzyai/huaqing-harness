@@ -24,6 +24,12 @@
       "path": "../../../vendor/cordis"
     },
     {
+      "path": "../../../vendor/schemastery"
+    },
+    {
+      "path": "../config"
+    },
+    {
       "path": "../locale/tsconfig.client.json"
     },
     {

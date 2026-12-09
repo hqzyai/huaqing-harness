@@ -2,7 +2,7 @@
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type { ModelSelection } from '@deepseek-ai/dsh-api-remotes/client'
 import type { ModelCatalogModel, ModelProviderGroup } from '@deepseek-ai/dsh-api-settings-controller/types'
-import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type { ObservableSnapshot, SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { ModelDirectoryState } from './directory.ts'
 
 /** Catalog data for a model name inside the composer's existing controls. */
@@ -92,6 +92,10 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 
 /** Injected business face of the composer model seat. */
 export interface ModelSelectInjected {
+  hooks: {
+    /** Live Host policy for rendering model selection controls. */
+    modelOnly: ObservableSnapshot<boolean>
+  }
   /** Whether this session supports Agent-bound model inspection and selection. */
   available: boolean
   /** The session's shared directory store (same instance the /model popup reads). */

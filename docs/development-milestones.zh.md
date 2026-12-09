@@ -12,7 +12,7 @@
 | --- | --- | --- | --- | --- |
 | EMP-01 | `ui-conversation` | 独立首页在创建 Session 前即可展示插件内容。进入会话时保留输入框。员工入口的提供方就绪后接入对应动作。 | 首页插槽已实现，员工入口待对接 | 77 项定向测试和 Chromium 启动检查通过，待员工联调 |
 | EMP-02 | `ui-workspace` | 按日期分组员工会话历史，保留现有会话操作和搜索。 | 日期分组和 Runtime 正文搜索已实现 | 597 项定向测试和 Chromium 历史、搜索检查通过，待员工联调 |
-| EMP-03 | `ui-model-selection` 与 `ui-settings-models` | 读取网关的授权模型，落实员工侧展示和选择规则。 | 目录调用已修复，显示规则进行中 | 145 项定向测试与搜索回放通过 |
+| EMP-03 | `ui-model-selection` 与 `ui-settings-models` | 读取网关的授权模型，落实员工侧展示和选择规则。 | 托管选择器及模型设置入口已实现，办理锁定和服务端权限待接入 | 选择器及配置检查通过，待员工联调 |
 | EMP-04 | `ui-schedule` 与 `dsh-schedule` | 根据真实记录展示投递与执行结果，验证重启和休眠后的行为。 | 待开发 | 待验收 |
 | EMP-05 | `agentos-employee-runtime` | 核验员工权限及资源归属，保留可恢复的办理和交付操作记录。 | 待开发 | 待验收 |
 | EMP-06 | `ui-agentos-employee-shell` | 接入 A 端员工及用量数据，挂载员工首页、授权导航和设置。 | 待开发 | 待验收 |
@@ -44,6 +44,12 @@
 
 `pnpm exec vitest run packages/api/gateway/tests/gateway.client.spec.ts packages/api/settings-controller/tests/models.host.spec.ts` 的 145 项测试通过。重建 Gateway 后，`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/navigation-panes.e2e.ts -t 'finds an unopened seeded session'` 通过。员工模型展示另按 EMP-03 验收。
 
+### EMP-03 ui-model-selection 与 ui-settings-models
+
+[模型选择插件](../packages/client/ui-model-selection/README.zh.md)通过 [AgentOS Runtime 配置](../deploy/agentos-runtime/README.zh.md)启用 `presentation: model-only`。唯一可用且已选中的模型以只读方式展示；目录有其他模型或需要恢复时，选择器仍可打开。`/model` 可刷新同一模型目录。托管配置停用 `ui-settings-models`，关闭模型设置页和供应商配置引导。办理中的模型锁定和服务端权限需随员工接入验收。
+
+`pnpm exec vitest run packages/client/ui-model-selection/tests` 的 115 项测试通过。`node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` 的 9 项测试通过。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/model-only.e2e.ts` 在 Chromium 通过，覆盖目录变化和选择第二个模型。插件源码与制品构建通过。
+
 ## 联调依赖
 
-需要当前 A 端员工身份和用量接口、任务办理与材料确认协议、产物读取和消息已读协议。历史 BFF 的事件请求字段与当前 Runtime 不兼容。专家与技能的真实交付也需联调。优先开发不依赖这些接口的会话历史、模型选择和自动化界面。
+A 端 `rbac-dev` 工作区的 `docs/employee-client-integration.md` 提供员工工作台接入文档。带工作台 Cookie 的 `GET /agent-instances/{id}/web/api/agentos/me` 返回身份、部门和月度预算。`GET /me/task-runs` 及详情、事件接口要求员工 Bearer 凭证，任务内产物字段提供元数据。工作台任务办理、材料确认、产物文件下载及消息已读状态的来源需在联调中确认。专家与技能插件交付后进行联调。

@@ -1,0 +1,9 @@
+- id: ui-model-selection
+  config:
+    presentation: model-only
+- id: ui-settings-models
+  disabled: true
+- id: agent-default-model
+  config:
+    provider: managed-gateway
+    model: assigned

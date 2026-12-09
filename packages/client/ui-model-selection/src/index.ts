@@ -5,5 +5,16 @@
  * dsh.client declaration.
  */
 
-/** Host plugin body — no host-side behavior for this surface plugin. */
+import z from '@deepseek-ai/schemastery'
+import type { ModelSelectionConfig } from './types.ts'
+
+/** Validated model selection presentation configuration. */
+export type Config = ModelSelectionConfig
+
+/** Presentation policy synced to the Client. */
+export const Config = z.object({
+  presentation: z.union(['standard', 'model-only']).default('standard').volatile(),
+})
+
+/** Register the browser plugin. */
 export function apply(): void {}

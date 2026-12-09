@@ -2,7 +2,8 @@
 export function gatewayProfile(models, base, preferred, liveCatalog) {
   return [
   { id: 'session-query-sqlite', config: { path: ':memory:', openAt: 'first-search' } },
-  { id: 'ui-settings-models', config: { credentialOnboarding: false } },
+  { id: 'ui-model-selection', config: { presentation: 'model-only' } },
+  { id: 'ui-settings-models', disabled: true },
   { id: 'ui-settings-account', disabled: true },
   { id: 'ui-account-notifications', disabled: true },
   { id: 'ui-settings-session-log', disabled: true },
