@@ -6,6 +6,8 @@
 
 ## 构建与导入
 
+Docker 构建仅生成 Harness Host 和 Web 所需产物，跳过 Desktop 应用的编译和打包。BuildKit 按目标架构复用 pnpm 缓存。
+
 构建包含工作区中尚未提交的代码；SOURCE_COMMIT 仅标识基础提交，不能代表工作区干净。
 
 ```sh

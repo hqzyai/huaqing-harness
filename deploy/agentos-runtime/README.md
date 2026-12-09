@@ -12,6 +12,8 @@ Linux/amd64 is the initial test target. Do not reuse a Hermes or older Harness v
 
 ## Build and transfer
 
+The Docker build emits the Harness Host and browser artifacts. The Desktop application and its bundle are excluded. BuildKit reuses the pnpm store by target architecture across rebuilds.
+
 Run at the Harness repository root. Uncommitted source changes are included in the
 build; SOURCE_COMMIT identifies the base revision, not proof of a clean checkout.
 
