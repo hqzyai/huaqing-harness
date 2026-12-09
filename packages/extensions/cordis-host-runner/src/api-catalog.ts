@@ -440,6 +440,25 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'artifacts',
+    summary: 'List the published files in one employee\'s dedicated AgentOS Runtime.',
+    description: 'List the published files in one employee\'s dedicated AgentOS Runtime.',
+    methods: [
+      {
+        signature: '@Remote async list(request: ArtifactListRequest, signal: AbortSignal): Promise<ArtifactListPage>',
+        description: 'List publication receipts in the authenticated owner Runtime.',
+        parameters: [{ name: 'request', description: 'page size and exclusive cursor.' }, { name: 'signal', description: 'caller cancellation for the page read.' }],
+        returns: 'sealed file metadata and the cursor for any remaining results.',
+      },
+      {
+        signature: 'resolve(receipt: ArtifactReceipt, signal: AbortSignal): Promise<FileAttachmentRef | undefined>',
+        description: 'Look up an exact sealed file version for an already-authorized Runtime owner.',
+        parameters: [{ name: 'receipt', description: 'scoped Session event and file index claimed by the caller.' }, { name: 'signal', description: 'caller cancellation for the lookup.' }],
+        returns: 'Host-only file reference, or undefined if no publication matches.',
+      },
+    ],
+  },
+  {
     key: 'attachments',
     summary: 'Immutable binary attachment service.',
     description: 'Immutable binary attachment service. Implementations validate bytes before publishing a reference.',
@@ -2347,6 +2366,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the full raw content, at most `maxBytes` long.',
       },
       {
+        signature: 'readBytesAtVersion?(target: FsTarget, version: FsVersion, signal: AbortSignal | undefined, maxBytes: number): Promise<Uint8Array>',
+        description: 'Read a regular file as raw bytes at the requested provider version. Implementations verify the opened object\'s version before and after reading it. A changed version rejects with `FS_STALE_VERSION`. Unsupported providers omit this capability.',
+        parameters: [{ name: 'target', description: 'the resolved target to read.' }, { name: 'version', description: 'the version previously returned by this provider.' }, { name: 'signal', description: 'aborts the read.' }, { name: 'maxBytes', description: 'inclusive cap on the complete file content.' }],
+        returns: 'the full raw bytes read at that version.',
+      },
+      {
         signature: 'abstract readByteRange(target: FsTarget, range: { offset: number; length: number }, signal?: AbortSignal): Promise<Uint8Array>',
         description: 'Read one byte window of the regular file as raw bytes with no decoding or binary rejection: the bytes at `[offset, offset + length)`, shorter when the file ends inside the window and empty when `offset` lies at or past its end. The window is the bound here, not the file: a backend transfers at most `length` bytes of content beyond the prefix it skips to reach `offset` and never buffers the whole file, so the caller\'s cap on `length` is the guard against unbounded buffering.',
         parameters: [{ name: 'target', description: 'the resolved target to read.' }, { name: 'range', description: '`offset`, the 0-based first byte, and `length`, the largest byte count; both non-negative integers.' }, { name: 'signal', description: 'aborts the read.' }],
@@ -3946,7 +3971,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
   {
     key: 'schedule',
     summary: 'Shared management service; reads and management writes never activate a Session, and only delivery creates or resumes one.',
-    description: 'Shared management service; reads and management writes never activate a Session, and only delivery creates or resumes one.\n\n`sessionPersistence` supplies header-only target validation and the `session/flush` listener that acknowledges durable inbox delivery through `ctx.sessions.flush()`.',
+    description: 'Shared management service; reads and management writes never activate a Session, and only delivery creates or resumes one.\n\n`sessionPersistence` supplies target validation, read-only delivery outcome lookup, and the `session/flush` listener that acknowledges durable inbox delivery through `ctx.sessions.flush()`.',
     methods: [
       {
         signature: 'async submit(id: ScheduleId, candidate: AutomationCandidate): Promise<void>',
@@ -4008,6 +4033,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Remote form of the target-based ScheduleService.history; an invalid limit rejects with `schedule/input-invalid`.',
         parameters: [{ name: 'request', description: 'Task identity, explicit limit, and optional exclusive message cursor.' }],
         returns: 'Newest-first deliveries in append order, or a task/cursor lookup failure.',
+      },
+      {
+        signature: '@Remote(\'deliveryOutcome\') async deliveryOutcome(request: ScheduleDeliveryOutcomeRequest, signal: AbortSignal): Promise<ScheduleDeliveryOutcome>',
+        description: 'Read the persisted outcome of the turn that entered one saved delivery. The Runtime owner supplies only the task and message identity. The saved receipt selects that Session, and this call never activates it.',
+        parameters: [{ name: 'request', description: 'The task and message identity from its saved delivery history.' }, { name: 'signal', description: 'Cancels the Session history read.' }],
+        returns: 'The observed Session turn outcome, or unknown if it cannot be established.',
       },
       {
         signature: '@Remote(\'run\') async run(request: ScheduleRunRequest, signal?: AbortSignal): Promise<ScheduleRunResult>',
@@ -7468,6 +7499,34 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ArchiveSessionOptions',
     declaration: 'export interface ArchiveSessionOptions {\n    readonly stopActivity?: boolean;\n}',
+  },
+  {
+    name: 'ArtifactFilters',
+    declaration: 'export interface ArtifactFilters {\n    readonly kind?: ArtifactKind;\n    readonly publishedSince?: number;\n}',
+  },
+  {
+    name: 'ArtifactKind',
+    declaration: 'export type ArtifactKind = typeof artifactKinds[number];',
+  },
+  {
+    name: 'ArtifactListCursor',
+    declaration: 'export interface ArtifactListCursor extends ArtifactReceipt {\n    readonly publishedAt: number;\n}',
+  },
+  {
+    name: 'ArtifactListItem',
+    declaration: 'export interface ArtifactListItem {\n    readonly receipt: ArtifactReceipt;\n    readonly name: string;\n    readonly bytes: number;\n    readonly publishedAt: number;\n}',
+  },
+  {
+    name: 'ArtifactListPage',
+    declaration: 'export interface ArtifactListPage {\n    readonly items: readonly ArtifactListItem[];\n    readonly nextBefore?: ArtifactListCursor;\n}',
+  },
+  {
+    name: 'ArtifactListRequest',
+    declaration: 'export interface ArtifactListRequest extends ArtifactFilters {\n    readonly limit?: number;\n    readonly before?: ArtifactListCursor;\n}',
+  },
+  {
+    name: 'ArtifactReceipt',
+    declaration: 'export interface ArtifactReceipt {\n    readonly sessionId: SessionId;\n    readonly eventSeq: SessionSeq;\n    readonly fileIndex: number;\n}',
   },
   {
     name: 'AskOptions',
@@ -11262,8 +11321,16 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type ScheduleDeliveryHistoryResult = ScheduleDeliveryHistoryPage | ScheduleDeliveryHistoryMiss;',
   },
   {
+    name: 'ScheduleDeliveryOutcome',
+    declaration: 'export type ScheduleDeliveryOutcome = {\n    readonly kind: \'unknown\';\n} | {\n    readonly kind: \'turn\';\n    readonly turn: number;\n    readonly outcome: \'completed\' | \'error\' | \'aborted\' | \'interrupted\' | \'blocked\' | \'max-tokens\';\n};',
+  },
+  {
+    name: 'ScheduleDeliveryOutcomeRequest',
+    declaration: 'export interface ScheduleDeliveryOutcomeRequest {\n    readonly id: ScheduleId;\n    readonly messageId: MessageId;\n}',
+  },
+  {
     name: 'ScheduleDeliveryReceipt',
-    declaration: 'export interface ScheduleDeliveryReceipt {\n    readonly scheduledAt: string;\n    readonly deliveredAt: string;\n    readonly messageId: MessageId;\n    readonly targetSessionId: SessionId;\n}',
+    declaration: 'export interface ScheduleDeliveryReceipt {\n    readonly scheduledAt: string;\n    readonly deliveredAt: string;\n    readonly trigger?: \'scheduled\' | \'manual\' | \'source\';\n    readonly messageId: MessageId;\n    readonly targetSessionId: SessionId;\n}',
   },
   {
     name: 'ScheduleDeliveryRecord',

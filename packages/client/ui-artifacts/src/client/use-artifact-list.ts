@@ -1,6 +1,6 @@
 /** Page requests and pagination state owned by the mounted artifact list. */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ArtifactListItem, ArtifactListPage, ArtifactListRequest } from '@deepseek-ai/dsh-client-ui-artifacts/types'
+import type { ArtifactKind, ArtifactListItem, ArtifactListPage, ArtifactListRequest } from '@deepseek-ai/dsh-client-ui-artifacts/types'
 
 /** Fetch one page. An unavailable read produces no page. */
 export type ReadArtifactPage = (
@@ -35,9 +35,11 @@ function appendPage(previous: ArtifactListPage | undefined, next: ArtifactListPa
 /**
  * Load pages for the current mount and cancel superseded or unmounted reads.
  * @param readPage - the authorized page operation.
+ * @param kind - the file family reused across pages.
+ * @param publishedSince - the earliest publication time, reused across pages.
  * @returns list state and an operation that replaces the list or loads after its last page.
  */
-export function useArtifactList(readPage: ReadArtifactPage): {
+export function useArtifactList(readPage: ReadArtifactPage, kind?: ArtifactKind, publishedSince?: number): {
   readonly state: State
   readonly load: (previous?: ArtifactListPage) => Promise<void>
 } {
@@ -51,7 +53,12 @@ export function useArtifactList(readPage: ReadArtifactPage): {
     const before = previous?.nextBefore
     let page: ArtifactListPage | undefined
     try {
-      page = await readPage({ limit: PAGE_SIZE, ...before === undefined ? {} : { before } }, request.signal)
+      page = await readPage({
+        limit: PAGE_SIZE,
+        ...kind === undefined ? {} : { kind },
+        ...publishedSince === undefined ? {} : { publishedSince },
+        ...before === undefined ? {} : { before },
+      }, request.signal)
     } catch (_error: unknown) {
       // A transport rejection has the same in-page recovery as an unavailable reply.
     }
@@ -62,7 +69,7 @@ export function useArtifactList(readPage: ReadArtifactPage): {
       return
     }
     setState({ status: 'ready', page: appendPage(previous, page) })
-  }, [readPage])
+  }, [kind, publishedSince, readPage])
 
   useEffect(() => {
     void load()

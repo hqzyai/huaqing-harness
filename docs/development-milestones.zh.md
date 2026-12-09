@@ -10,14 +10,14 @@
 
 | 任务 | 负责插件 | 验收项 | 实现状态 | 验收状态 |
 | --- | --- | --- | --- | --- |
-| EMP-01 | `ui-conversation` | 独立首页在创建 Session 前即可展示插件内容。进入会话时保留输入框。员工入口的提供方就绪后接入对应动作。 | 首页插槽已实现，员工入口待对接 | 77 项定向测试和 Chromium 启动检查通过，待员工联调 |
+| EMP-01 | `ui-conversation` | 独立首页在创建 Session 前即可展示插件内容。进入会话时保留输入框。员工入口的提供方就绪后接入对应动作。 | 首页插槽和真实员工问候已实现，专家入口待对接 | 77 项定向测试和 Chromium 启动检查通过，待员工联调 |
 | EMP-02 | `ui-workspace` | 按日期分组员工会话历史，保留现有会话操作和搜索。 | 日期分组和 Runtime 正文搜索已实现 | 601 项定向测试和 Chromium 历史、搜索检查通过，待员工联调 |
 | EMP-03 | `ui-model-selection` 与 `ui-settings-models` | 读取网关的授权模型，落实员工侧展示和选择规则。 | 托管选择器及模型设置入口已实现，办理锁定和服务端权限待接入 | 选择器及配置检查通过，待员工联调 |
-| EMP-04 | `ui-schedule` 与 `dsh-schedule` | 根据真实记录展示投递与执行结果，验证重启和休眠后的行为。 | 投递时间、触发来源和原会话跳转已实现，待关联执行结果 | Chromium 回放和 Schedule 测试通过，待员工联调 |
+| EMP-04 | `ui-schedule` 与 `dsh-schedule` | 根据真实记录展示投递与执行结果，验证重启和休眠后的行为。 | 投递时间、触发来源和已保存的会话轮次结果已实现 | Chromium 回放和 Schedule 测试通过，待员工联调 |
 | EMP-05 | `agentos-employee-runtime` | 核验员工权限及资源归属，保留可恢复的办理和交付操作记录。 | 待开发 | 待验收 |
-| EMP-06 | `ui-agentos-employee-shell` | 接入 A 端员工及用量数据，挂载员工首页、授权导航和设置。 | 个人中心已实现，员工首页和导航待接入 | Cookie 协议与本地 Chromium 通过，待配套部署 |
+| EMP-06 | `ui-agentos-employee-shell` | 接入 A 端员工及用量数据，挂载员工首页、授权导航和设置。 | 个人中心和首页问候已实现，业务导航按服务授权接入 | Cookie 协议与本地 Chromium 通过，待配套部署 |
 | EMP-07 | `ui-agentos-tasks` | 持久化材料和确认状态，验证 OA 草稿可对账和更正。 | 待开发 | 待验收 |
-| EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 文件封存、跨会话分页、文本预览和下载已实现，OA、专家产物待联调 | 权限、Chromium 和 Runtime CLI 检查通过，待配套部署 |
+| EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 文件封存、跨会话分页筛选、文本预览和下载已实现，OA、专家产物待联调 | 权限、Chromium 和 Runtime CLI 检查通过，待配套部署 |
 | EMP-09 | `ui-agentos-inbox` | 重连后恢复每位员工的消息及已读状态。 | 待开发 | 待验收 |
 | EMP-10 | AgentOS Runtime 装配 | 从同一制品加载各插件，验证 A 端入口和两位员工的数据隔离。 | 待开发 | 待验收 |
 
@@ -52,17 +52,19 @@
 
 ### EMP-04 ui-schedule
 
-[自动化插件](../packages/client/ui-schedule/README.zh.md)在**投递记录**中分别显示会话收件箱确认的实际投递时间、计划或请求时间，并保留打开目标会话的入口。[Schedule 宿主](../packages/schedule/schedule/README.zh.md#storage-format)将触发来源与新回执一起保存。旧 v1 和 v2 回执保留原有字段，页面显示来源未知。[v3 升级指南](upgrade-guide/v0.2.3-alpha.4/schedule-delivery-triggers/guide.zh.md)说明了备份和回退步骤。每条记录的执行结果仍需关联目标会话的实际记录。
+[自动化插件](../packages/client/ui-schedule/README.zh.md)在**投递记录**中分别显示会话收件箱确认的实际投递时间、计划或请求时间，并保留打开目标会话的入口。[Schedule 宿主](../packages/schedule/schedule/README.zh.md#storage-format)将触发来源与新回执一起保存。旧 v1 和 v2 回执保留原有字段，页面显示来源未知。[v3 升级指南](upgrade-guide/v0.2.3-alpha.4/schedule-delivery-triggers/guide.zh.md)说明了备份和回退步骤。在单条回执点击**查看会话轮次结果**。Host 在目标会话的实际步骤中匹配调度消息，读取该轮已保存的结束原因。缺少对应记录时显示未知。合并投递使用同一条消息，因此共享同一轮次和结果。
 
 `pnpm exec vitest run packages/client/ui-schedule/tests packages/schedule/schedule/tests` 的 1,614 项测试通过，覆盖重启恢复同一已排队投递、时钟行为和回执分页。重建客户端后执行 `DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/schedule-after.e2e.ts -t 'batches one latest occurrence'`，使用 Runtime 保存的回执及生成的会话完成浏览器回放。
 
 v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite 后端测试。实际分支复跑 `storage-evolution.spec.ts` 和 `delivery-history.client.spec.tsx` 的 68 项测试通过，覆盖重启后恢复定时、手动和外部触发来源、只读打开 v2 时文件字节不变，以及首次写入后 v2 读取器明确拒绝 v3 存储。
 
+合计 2,300 项受影响测试通过。修正类型检查后，完整构建、74 项聚焦回归和 13 项 Chromium 回放通过。浏览器用例通过实际定时投递、会话持久化和单条回执读取，验收已完成的轮次结果。
+
 ### EMP-06 ui-agentos-employee-shell
 
-[员工壳插件](../packages/client/ui-agentos-employee-shell/README.zh.md)增加**设置 → 个人中心**，沿用工作台 Cookie 读取员工身份、部门和人民币预算。浏览器请求实例路径下的 `api/agentos/me`。面板关闭或隐藏后取消请求，临时故障可重试，会话过期时提示从 A 端员工入口重新打开。[Runtime 配置](../deploy/agentos-runtime/README.zh.md)仅在对应实例的 Web 路径启用此插件。员工首页、按权限显示的导航、用量趋势和连接状态仍待接入。
+[员工壳插件](../packages/client/ui-agentos-employee-shell/README.zh.md)增加**设置 → 个人中心**，沿用工作台 Cookie 读取员工身份、部门和人民币预算。浏览器请求实例路径下的 `api/agentos/me`。面板关闭或隐藏后取消请求，临时故障可重试，会话过期时提示从 A 端员工入口重新打开。[Runtime 配置](../deploy/agentos-runtime/README.zh.md)仅在对应实例的 Web 路径启用此插件。独立首页也通过同一员工接口读取姓名，资料不可用时沿用默认标题。专家快捷项需接入专家提供方，用量趋势和连接状态需接入各自的数据来源。
 
-`pnpm exec vitest run packages/client/ui-agentos-employee-shell/tests` 的 21 项测试通过。`node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` 的 10 项测试通过。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-personal-center.e2e.ts` 验证了实际设置页面、带部署前缀的实例路径、预算临时故障和会话过期。A 当前 BFF 工作区的员工工作台协议和任务测试在隔离环境通过，共 14 项。
+`pnpm exec vitest run packages/client/ui-agentos-employee-shell/tests` 的 21 项测试通过。`node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` 的 10 项测试通过。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-personal-center.e2e.ts` 验证了实际设置页面、带部署前缀的实例路径、预算临时故障和会话过期。首页新增问候、默认标题及输入框保留也在后续 Chromium 回放通过。A 当前 BFF 工作区的员工工作台协议和任务测试在隔离环境通过，共 14 项。
 
 ### EMP-08 tool-present 与 fs-local
 
@@ -72,10 +74,10 @@ v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite �
 
 ### EMP-08 dsh-client-ui-artifacts
 
-[产物插件](../packages/client/ui-artifacts/README.zh.md)从实例各会话持久保存的文件发布记录重建分页索引。仅 owner 可调用 `artifacts.list` 获取文件名、大小、发布时间和来源会话凭据。实例路径下的 `api/artifacts.download` 为下载和受支持的文本预览读取同一封存版本。员工 Runtime 只在已识别的实例 Web 路径启用插件。发布限于实例工作区，单次默认最多封存 16 MiB。专家归属及 OA 草稿记录仍依赖各自的发布服务。
+[产物插件](../packages/client/ui-artifacts/README.zh.md)从实例各会话持久保存的文件发布记录重建分页索引。仅 owner 可调用 `artifacts.list` 获取文件名、大小、发布时间和来源会话凭据。实例路径下的 `api/artifacts.download` 为下载和受支持的文本预览读取同一封存版本。列表按文件类型和发布时间筛选后再分页，可刷新首屏。员工 Runtime 只在已识别的实例 Web 路径启用插件。发布限于实例工作区，单次默认最多封存 16 MiB。专家归属及 OA 草稿记录仍依赖各自的发布服务。
 
-`pnpm exec vitest run packages/client/ui-artifacts/tests packages/client/ui-workspace/tests/config.host.spec.ts` 的 18 项通过，覆盖 owner、访客权限和附件校验。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-artifacts.e2e.ts` 验证工作区文件改写后，预览和下载仍取得发布时的文件名与内容。使用已构建的 CLI 运行 `node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs deploy/agentos-runtime/smoke.test.mjs`，17 项通过，覆盖员工 Web、WebSocket 及产物列表。
+`pnpm exec vitest run packages/client/ui-artifacts/tests packages/client/ui-workspace/tests/config.host.spec.ts` 的 18 项通过，覆盖 owner、访客权限和附件校验。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-artifacts.e2e.ts` 验证工作区文件改写后，预览和下载仍取得发布时的文件名与内容。使用已构建的 CLI 运行 `node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs deploy/agentos-runtime/smoke.test.mjs`，17 项通过，覆盖员工 Web、WebSocket 及产物列表。Chromium 复跑也验证了按文件类型和发布时间筛选后能读取同一封存版本。
 
 ## 联调依赖
 
-A 端 `rbac-dev` 的 `e88adbc2` 及其工作区已暂存改动中的 `docs/employee-client-integration.md` 提供员工工作台接入文档。带工作台 Cookie 的 `GET /agent-instances/{id}/web/api/agentos/me` 返回身份、部门和月度预算，部署时需使用包含该路由的 A 端制品。`GET /me/task-runs` 及详情、事件接口要求员工 Bearer 凭证，任务内产物字段提供元数据。工作台任务办理、材料确认、产物文件下载及消息已读状态的来源需在联调中确认。专家与技能插件交付后进行联调。
+A 端 `rbac-dev` 的 `e88adbc2` 及其工作区已暂存改动中的 `docs/employee-client-integration.md` 提供员工工作台接入文档。带工作台 Cookie 的 `GET /agent-instances/{id}/web/api/agentos/me` 返回身份、部门和月度预算，A 端从 `/client/login` 完成登录，通过 `POST /agent-instances/{id}/dashboard/session` 打开员工默认实例，再跳转到该实例的 Web 路径。部署时使用包含这些路由的 A 端制品。工作台 Cookie 作用域限于该实例 Web 路径，`/me/task-runs` 的列表、详情和事件要求员工 Bearer 凭证，其中产物字段提供元数据。A 端没有为 Harness 实例注入上报配置，现有 Runtime 事件接口接收 Hermes 事件。接通 A 端任务办理、补件、OA 草稿归属和组织消息需要员工专属访问方式、可确认的 Harness 事件接口及经授权的 OA 操作者绑定。专家入口、技能和发起操作等待同事交付的专家插件及配套目录配置。

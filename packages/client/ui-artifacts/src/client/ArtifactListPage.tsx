@@ -1,12 +1,19 @@
 /** Render the employee Artifact catalog and link to its publishing Sessions. */
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { Button, FileTypeIcon, IconArchiveOutlineRegular, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { ArtifactListItem, ArtifactReceipt } from '@deepseek-ai/dsh-client-ui-artifacts/types'
+import { artifactKinds, type ArtifactKind, type ArtifactListItem, type ArtifactReceipt } from '../types.ts'
 import type { namespace } from './locales.ts'
 import { artifactRowKey, useArtifactList, type ReadArtifactPage } from './use-artifact-list.ts'
 import { canPreviewText } from './published-file.ts'
 import css from './ArtifactListPage.module.css'
+
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
+type RecentDays = '' | '7' | '30'
+
+function startOfWindow(days: RecentDays): number | undefined {
+  if (days !== '') return Date.now() - (Number(days) * MILLISECONDS_PER_DAY)
+}
 
 /** Catalog actions and live locale supplied by the main panel registration. */
 export interface ArtifactPanelInjected {
@@ -39,6 +46,8 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, useLan
   const previewId = useId()
   const previewHeading = useRef<HTMLHeadingElement>(null)
   const active = useRef<AbortController | undefined>(undefined)
+  const [kind, setKind] = useState<ArtifactKind | undefined>()
+  const [date, setDate] = useState<{ days: RecentDays; since: number | undefined }>({ days: '', since: undefined })
   const [fileBusy, setFileBusy] = useState(false)
   const [fileError, setFileError] = useState<'downloadFailed' | 'previewFailed' | undefined>()
   const [preview, setPreview] = useState<{ name: string; text: string } | undefined>()
@@ -70,7 +79,20 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, useLan
   const closePreview = useCallback(() => { setPreview(undefined) }, [])
 
   const language = useLanguage(value => value)
-  const { state, load } = useArtifactList(readPage)
+  const { state, load } = useArtifactList(readPage, kind, date.since)
+  const chooseKind = useCallback((event: ChangeEvent<HTMLSelectElement>) => {
+    setKind(artifactKinds.find(value => value === event.currentTarget.value))
+  }, [])
+  const chooseDate = useCallback((event: ChangeEvent<HTMLSelectElement>) => {
+    const value = event.currentTarget.value
+    const days = value === '7' || value === '30' ? value : ''
+    setDate({ days, since: startOfWindow(days) })
+  }, [])
+  const refresh = useCallback(() => {
+    const since = startOfWindow(date.days)
+    if (since === date.since) void load()
+    else setDate({ days: date.days, since })
+  }, [date, load])
   const byteFormat = useMemo(() => new Intl.NumberFormat(language, {
     style: 'unit', unit: 'byte', unitDisplay: 'long',
   }), [language])
@@ -84,7 +106,27 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, useLan
   return (
     <section className={css.panel} aria-labelledby={titleId}>
       <div className={css.content}>
-        <h1 id={titleId}>{t('title')}</h1>
+        <div className={css.heading}>
+          <h1 id={titleId}>{t('title')}</h1>
+          <Button size="sm" variant="outline" disabled={state.status === 'loading'} onClick={refresh}>{t('refresh')}</Button>
+        </div>
+        <div className={css.filters}>
+          <label>
+            {t('filterByType')}
+            <select value={kind ?? ''} onChange={chooseKind}>
+              <option value="">{t('allTypes')}</option>
+              {artifactKinds.map(value => <option key={value} value={value}>{t(value)}</option>)}
+            </select>
+          </label>
+          <label>
+            {t('filterByDate')}
+            <select value={date.days} onChange={chooseDate}>
+              <option value="">{t('allDates')}</option>
+              <option value="7">{t('last7Days')}</option>
+              <option value="30">{t('last30Days')}</option>
+            </select>
+          </label>
+        </div>
         {fileBusy && <div className={css.status} role="status" aria-label={t('readingFile')}><StateDot state="ongoing" /></div>}
         {fileError !== undefined && <p className={css.fileError} role="alert">{t(fileError)}</p>}
         {preview !== undefined && (
@@ -107,7 +149,7 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, useLan
         </div>}
         {state.status === 'ready' && !hasItems && <div className={css.empty} role="status">
           <IconArchiveOutlineRegular size={24} />
-          <p>{t('empty')}</p>
+          <p>{t(kind === undefined && date.days === '' ? 'empty' : 'noMatches')}</p>
         </div>}
         {state.status === 'failed' && <div className={css.retry}>
           <p role="alert">{t('unavailable')}</p>

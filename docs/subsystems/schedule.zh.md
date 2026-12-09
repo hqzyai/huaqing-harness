@@ -103,12 +103,13 @@ RRULE 接受有界的 RFC 5545 子集，以共享的 [`rrule.ts` 解析器](../.
 | `list(request?)` | 分页读取；默认 100、最多 500，可选 `active` 过滤及非负 `offset`。 |
 | `catalog()` / `view({ id })` | 无分页上限读取所有任务，或读取一个任务。 |
 | `history({ id, limit, before? })` | 不激活 Session 地读取已保存投递；limit 为 1 至 100。 |
+| `deliveryOutcome({ id, messageId }, signal)` | owner 读取一条已保存投递对应的会话轮次结果。 |
 | `edit(request, actorSessionId?, signal?)` | 按 id 原子应用 `update` patch 或 `delete`。 |
 | `deleteInactive()` | 一次批量写入仅删除 `ended` 任务，保留活动和暂停任务，返回 `{ deleted }`。空集合不写入。 |
 | `run({ id }, signal?)` | 经正常准入立即投递，不改变已计划发生时点或生命周期。 |
 | `deliveryLimits()` | 读取 `new` 目标的配置最小间隔。 |
 
-Remote 路由提供 `create`、`list`、`catalog`、`view`、`history`、`edit`、`deleteInactive`、`run` 和 `deliveryLimits`；传输包装器委托给相同管理方法。Remote 验证失败使用带 Schedule 输入码的 `schedule/input-invalid`。原生调用方收到 `ScheduleInputError`。
+Remote 路由提供 `create`、`list`、`catalog`、`view`、`history`、`deliveryOutcome`、`edit`、`deleteInactive`、`run` 和 `deliveryLimits`；传输包装器委托给相同管理方法。Remote 验证失败使用带 Schedule 输入码的 `schedule/input-invalid`。原生调用方收到 `ScheduleInputError`。
 
 非空的 `deleteInactive` 批量写入成功后发出 `schedule/changed`，供读取方刷新；不向 Agent 排入通知。批量写入被拒绝时也发出该事件，让读取方丢弃旧状态。正常失败保留全部行；`unknown-state` 失败可能已移除行，并隔离领域直到重新打开。失败调用以拒绝结束，不返回删除数量。
 
@@ -129,6 +130,8 @@ Remote 路由提供 `create`、`list`、`catalog`、`view`、`history`、`edit`�
 新任务从已知的空历史开始。旧行没有 `deliveryHistory` 时，暴露其最新回执（如有），并设置 `earlierRecordsUnavailable: true`；不会编造丢失的历史或指令快照。省略的 `earlierRecordsPruned` 读为 false。消息 id 重复，或最新保存记录与 `lastDelivery` 不一致，均拒绝解码。
 
 历史按追加顺序排列，不受时钟回拨影响。确认在同一任务提交中追加并裁剪，默认保留最多 200 条、30 天，同时保留最新回执。查询页从新到旧，使用不含游标自身的消息 id 游标。硬删除移除任务及历史，不移除已入队的 Session 消息。
+
+owner 可以按任务和收件箱消息 id 查询一条已保存的回执。查询读取回执记录的目标会话。日志必须包含进入执行步骤的调度消息，以及对应的已保存轮次结束事件。回执缺失或日志缺少这两项事实时返回 `unknown`。合并为一条收件箱消息的任务可能共用同一轮次及其结果。
 
 <a id="host-delivery"></a>
 ## 宿主投递
@@ -160,7 +163,7 @@ Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnp
 
 Shared management service; reads and management writes never activate a Session, and only delivery creates or resumes one.
 
-`sessionPersistence` supplies header-only target validation and the `session/flush` listener that acknowledges durable inbox delivery through `ctx.sessions.flush()`.
+`sessionPersistence` supplies target validation, read-only delivery outcome lookup, and the `session/flush` listener that acknowledges durable inbox delivery through `ctx.sessions.flush()`.
 
 ```ts cordis-catalog
 /**
@@ -240,6 +243,15 @@ async history(request: ScheduleDeliveryHistoryRequest): Promise<ScheduleDelivery
  * @returns Newest-first deliveries in append order, or a task/cursor lookup failure.
  */
 @Remote('history') async remoteHistory(request: ScheduleDeliveryHistoryRequest): Promise<ScheduleDeliveryHistoryResult>
+
+/**
+ * Read the persisted outcome of the turn that entered one saved delivery. The Runtime owner supplies only
+ * the task and message identity. The saved receipt selects that Session, and this call never activates it.
+ * @param request - The task and message identity from its saved delivery history.
+ * @param signal - Cancels the Session history read.
+ * @returns The observed Session turn outcome, or unknown if it cannot be established.
+ */
+@Remote('deliveryOutcome') async deliveryOutcome(request: ScheduleDeliveryOutcomeRequest, signal: AbortSignal): Promise<ScheduleDeliveryOutcome>
 
 /**
  * Deliver one task now without consuming or moving its scheduled occurrence; an archived destination Session rejects

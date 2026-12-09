@@ -103,12 +103,13 @@ All callers use the same `ScheduleCreateRequest`, `ScheduleCatalogEntry`, `Sched
 | `list(request?)` | Read a page; default 100, maximum 500, optional `active` filter and nonnegative `offset`. |
 | `catalog()` / `view({ id })` | Read all tasks without a page limit, or one task. |
 | `history({ id, limit, before? })` | Read saved deliveries without Session activation; limit is 1 through 100. |
+| `deliveryOutcome({ id, messageId }, signal)` | The owner reads the stored Session turn outcome of one saved delivery. |
 | `edit(request, actorSessionId?, signal?)` | Apply an `update` patch or `delete` atomically by id. |
 | `deleteInactive()` | Remove only `ended` tasks in one batch, preserve active and paused tasks, and return `{ deleted }`. An empty set performs no write. |
 | `run({ id }, signal?)` | Deliver now through normal admission without changing the scheduled occurrence or lifecycle. |
 | `deliveryLimits()` | Read the configured minimum spacing for `new` targets. |
 
-Remote routes expose `create`, `list`, `catalog`, `view`, `history`, `edit`, `deleteInactive`, `run`, and `deliveryLimits`; the transport wrappers delegate to the same management methods. Remote validation failures use `schedule/input-invalid` with the Schedule input code. Native callers receive `ScheduleInputError`.
+Remote routes expose `create`, `list`, `catalog`, `view`, `history`, `deliveryOutcome`, `edit`, `deleteInactive`, `run`, and `deliveryLimits`; the transport wrappers delegate to the same management methods. Remote validation failures use `schedule/input-invalid` with the Schedule input code. Native callers receive `ScheduleInputError`.
 
 A successful nonempty `deleteInactive` batch emits `schedule/changed` for readers to refresh; it queues no Agent notices. A rejected batch also emits that event so readers discard stale state. A normal failure preserves all rows; an `unknown-state` failure can have removed rows and quarantines the domain until reopening. The failed call rejects instead of reporting a deletion count.
 
@@ -129,6 +130,8 @@ New receipts record `trigger` as `scheduled` for timed delivery, `manual` for Ru
 New tasks start with known empty history. An old row without `deliveryHistory` exposes its latest receipt, if present, and sets `earlierRecordsUnavailable: true`; it does not invent lost history or instruction snapshots. An omitted `earlierRecordsPruned` reads as false. Duplicate message ids or disagreement between the latest saved record and `lastDelivery` reject decoding.
 
 History follows append order despite clock rollback. Acknowledgment appends and prunes in the same task commit, keeping at most 200 records and 30 days by default while retaining the latest receipt. Query pages are newest first and use an exclusive message-id cursor. Hard deletion removes the task and its history without removing already queued Session messages.
+
+The owner can look up one saved receipt by task and inbox message id. The saved target selects the Session to read. The outcome requires a logged scheduled message in an entered step and a recorded end for that turn. Missing receipts or history without both facts return `unknown`. Tasks delivered in one inbox batch may share a turn and its outcome.
 
 <a id="host-delivery"></a>
 ## Host delivery
@@ -160,7 +163,7 @@ Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnp
 
 Shared management service; reads and management writes never activate a Session, and only delivery creates or resumes one.
 
-`sessionPersistence` supplies header-only target validation and the `session/flush` listener that acknowledges durable inbox delivery through `ctx.sessions.flush()`.
+`sessionPersistence` supplies target validation, read-only delivery outcome lookup, and the `session/flush` listener that acknowledges durable inbox delivery through `ctx.sessions.flush()`.
 
 ```ts cordis-catalog
 /**
@@ -240,6 +243,15 @@ async history(request: ScheduleDeliveryHistoryRequest): Promise<ScheduleDelivery
  * @returns Newest-first deliveries in append order, or a task/cursor lookup failure.
  */
 @Remote('history') async remoteHistory(request: ScheduleDeliveryHistoryRequest): Promise<ScheduleDeliveryHistoryResult>
+
+/**
+ * Read the persisted outcome of the turn that entered one saved delivery. The Runtime owner supplies only
+ * the task and message identity. The saved receipt selects that Session, and this call never activates it.
+ * @param request - The task and message identity from its saved delivery history.
+ * @param signal - Cancels the Session history read.
+ * @returns The observed Session turn outcome, or unknown if it cannot be established.
+ */
+@Remote('deliveryOutcome') async deliveryOutcome(request: ScheduleDeliveryOutcomeRequest, signal: AbortSignal): Promise<ScheduleDeliveryOutcome>
 
 /**
  * Deliver one task now without consuming or moving its scheduled occurrence; an archived destination Session rejects

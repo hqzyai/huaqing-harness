@@ -74,6 +74,12 @@ it.skipIf(webSnapshotMode() === 'record')('previews and downloads the published 
   const artifacts = page.getByRole('region', { name: 'Artifacts', exact: true })
   const list = artifacts.getByRole('list', { name: 'Published artifacts', exact: true })
   await list.getByText(FILE, { exact: true }).waitFor({ timeout: 15_000 })
+  const type = artifacts.getByRole('combobox', { name: 'File type' })
+  await type.selectOption('spreadsheet')
+  await artifacts.getByText('No artifacts match these filters').waitFor()
+  await type.selectOption('document')
+  await artifacts.getByRole('combobox', { name: 'Published' }).selectOption('7')
+  await list.getByText(FILE, { exact: true }).waitFor({ timeout: 15_000 })
 
   const endpoint = `${MOUNT}api/artifacts.download`
   const [response] = await Promise.all([

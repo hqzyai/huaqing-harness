@@ -6,7 +6,9 @@ import {
   Button, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, IconClockOutlineRegular, IconInfoOutlineRegular,
   IconWarningOutlineRegular, StateDot, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { ScheduleDeliveryHistoryRequest, ScheduleDeliveryHistoryResult } from '@deepseek-ai/dsh-schedule/client'
+import type {
+  ScheduleDeliveryHistoryRequest, ScheduleDeliveryHistoryResult, ScheduleDeliveryOutcome, ScheduleDeliveryOutcomeRequest,
+} from '@deepseek-ai/dsh-schedule/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { formatScheduleNextRun } from './schedule-format.ts'
 import css from './TaskManagerPage.module.css'
@@ -19,7 +21,21 @@ export interface DeliveryHistoryInjected {
    * @returns Remote success or failure; transport exceptions may reject the promise.
    */
   readonly loadHistory: (request: ScheduleDeliveryHistoryRequest) => Promise<RemoteResult<ScheduleDeliveryHistoryResult>>
+  /**
+   * Read the recorded Session turn for the selected delivery.
+   * @param request - Task and saved inbox message.
+   * @param signal - Cancels the request when its row unmounts.
+   * @returns Remote result for this delivery.
+   */
+  readonly loadDeliveryOutcome?: LoadDeliveryOutcome | undefined
 }
+
+type LoadDeliveryOutcome = (
+  request: ScheduleDeliveryOutcomeRequest, signal: AbortSignal,
+) => Promise<RemoteResult<ScheduleDeliveryOutcome>>
+type OutcomeState =
+  | { kind: 'loading' | 'failure' }
+  | { kind: 'result'; value: ScheduleDeliveryOutcome }
 
 type Page = Extract<ScheduleDeliveryHistoryResult, { records: unknown }>
 type Cursor = ScheduleDeliveryHistoryRequest['before']
@@ -67,8 +83,47 @@ function SavedPrompt({ prompt, t }: { prompt: string } & PropsLocale<'schedule.m
   </>
 }
 
+/** A manual read for one row, scoped to that row's lifetime. */
+function DeliveryOutcome({ id, messageId, load, t }: ScheduleDeliveryOutcomeRequest & PropsLocale<'schedule.manager'> & {
+  load: LoadDeliveryOutcome
+}) {
+  const pending = useRef<AbortController>(null)
+  const [state, setState] = useState<OutcomeState>()
+  useEffect(() => () => { pending.current?.abort() }, [])
+
+  const lookup = useCallback(async (): Promise<void> => {
+    if (pending.current !== null) return
+    const controller = new AbortController()
+    pending.current = controller
+    setState({ kind: 'loading' })
+    try {
+      const result = await load({ id, messageId }, controller.signal)
+      if (controller.signal.aborted) return
+      setState(result.ok ? { kind: 'result', value: result.value } : { kind: 'failure' })
+    } catch (_error: unknown) {
+      if (!controller.signal.aborted) setState({ kind: 'failure' })
+    } finally {
+      pending.current = null
+    }
+  }, [id, load, messageId])
+  const value = state?.kind === 'result' ? state.value : undefined
+  return <div className={css.deliveryOutcome}>
+    <Button size="sm" variant="outline" disabled={state?.kind === 'loading'} onClick={lookup}>
+      {t('delivery.outcome.lookup')}
+    </Button>
+    <p className={css.deliveryMetadata} role="status">
+      {state?.kind === 'loading' && t('delivery.loading')}
+      {state?.kind === 'failure' && t('delivery.outcome.readError')}
+      {value?.kind === 'unknown' && t('delivery.outcome.unknown')}
+      {value?.kind === 'turn' && t(`delivery.outcome.${value.outcome}`, { turn: value.turn })}
+    </p>
+  </div>
+}
+
 /** One saved delivery, with the action that opens the Session it ran in. */
-function DeliveryRow({ record, timeZone, sessionTitles, availableSessionIds, onOpenSession, t }: {
+function DeliveryRow({ id, record, timeZone, sessionTitles, availableSessionIds, onOpenSession, loadDeliveryOutcome, t }: {
+  readonly id: ScheduleDeliveryOutcomeRequest['id']
+  readonly loadDeliveryOutcome: LoadDeliveryOutcome | undefined
   readonly record: Page['records'][number]
   readonly timeZone: string | undefined
   readonly sessionTitles: Readonly<Record<string, string>>
@@ -98,6 +153,8 @@ function DeliveryRow({ record, timeZone, sessionTitles, availableSessionIds, onO
           onClick={open}>{sessionTitles[record.targetSessionId] ?? t('host.openDeliverySession')}</Button>
       </div>
       {record.prompt !== undefined && <SavedPrompt prompt={record.prompt} t={t} />}
+      {loadDeliveryOutcome !== undefined
+        && <DeliveryOutcome id={id} messageId={record.messageId} load={loadDeliveryOutcome} t={t} />}
     </div>
   </section>
 }
@@ -138,7 +195,7 @@ function CenteredFailure({ failure, onRetry, t }: {
  * @returns Saved records and explicit loading, failure, and pagination actions.
  */
 export function DeliveryHistory({
-  id, latestMessageId, timeZone, loadHistory, onOpenSession, sessionTitles, availableSessionIds, t,
+  id, latestMessageId, timeZone, loadHistory, loadDeliveryOutcome, onOpenSession, sessionTitles, availableSessionIds, t,
 }: Props) {
   const [page, setPage] = useState<Page>()
   const [loading, setLoading] = useState(true)
@@ -218,8 +275,9 @@ export function DeliveryHistory({
           <IconClockOutlineRegular size={24} className={css.emptyGlyph} />
           <h3>{t('delivery.empty')}</h3>
         </div>}
-      {page?.records.map(record => <DeliveryRow key={record.messageId} record={record} timeZone={timeZone}
-        sessionTitles={sessionTitles} availableSessionIds={availableSessionIds} onOpenSession={onOpenSession} t={t} />)}
+      {page?.records.map(record => <DeliveryRow key={record.messageId} id={id} record={record} timeZone={timeZone}
+        sessionTitles={sessionTitles} availableSessionIds={availableSessionIds} onOpenSession={onOpenSession}
+        loadDeliveryOutcome={loadDeliveryOutcome} t={t} />)}
       {page?.nextBefore !== undefined && failure === undefined && <Button variant="outline" disabled={loading}
         onClick={loadMore}>
         {t('delivery.loadMore')}

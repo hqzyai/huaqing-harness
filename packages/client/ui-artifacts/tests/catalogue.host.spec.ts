@@ -100,6 +100,24 @@ it('pages sealed owned receipts without scanning Session logs again', async () =
   expect(JSON.stringify({ page, rest })).not.toContain(attachmentId)
 })
 
+it('filters by filename family and inclusive publication time before paginating', async () => {
+  const { index, store } = await fixture()
+  await store(sessionId('filtered'), [
+    presentation('old.csv', 0, 100),
+    presentation('boundary.CSV', 1, 101),
+    presentation('memo.pdf', 2, 102),
+    presentation('budget.xlsx', 3, 103),
+  ])
+  const filters = { kind: 'spreadsheet', publishedSince: 101, limit: 1 } as const
+  const page = await index.page(filters, signal, allow)
+  expect(page.items.map(item => item.name)).toEqual(['budget.xlsx'])
+  if (page.nextBefore === undefined) throw new Error('Expected another matching publication.')
+  const next = await index.page({ ...filters, before: page.nextBefore }, signal, allow)
+  expect(next.items.map(item => item.name)).toEqual(['boundary.CSV'])
+  expect(next.nextBefore).toBeUndefined()
+  await expect(index.page({ publishedSince: -1 }, signal, allow)).rejects.toMatchObject({ code: 'gateway/bad-request' })
+})
+
 it('does not expose an unacknowledged publication and catches up the announced Session', async () => {
   const { ctx, index } = await fixture()
   expect(await index.page({}, signal, allow)).toEqual({ items: [] })

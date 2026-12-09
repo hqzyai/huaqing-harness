@@ -14,18 +14,21 @@ import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import { delegationDepthOf } from '@deepseek-ai/dsh-subagent'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { SessionFormatUnsupportedError, SessionPersistenceNotFoundError } from '@deepseek-ai/dsh-session-persistence'
 import type { SessionActivity } from '@deepseek-ai/dsh-workspace'
 import type {} from '@deepseek-ai/dsh-api-session-controller'
 import { ScheduleRuntime, type ScheduleRuntimeLimits } from './runtime.ts'
 import { scheduleDomain, scheduleTaskSchema, type ScheduleTask } from './storage.ts'
 import { deliveryHistoryPage } from './delivery-history.ts'
+import { readDeliveryOutcome } from './delivery-outcome.ts'
 import { createScheduleRecord, updateScheduleRecord } from './update.ts'
 import {
   ScheduleInputError, MIN_EVERY_INTERVAL_SECONDS,
 } from './domain.ts'
 import type {
   ScheduleId, ScheduleCatalogEntry, ScheduleCreateRequest, ScheduleDeleteInactiveResult, ScheduleDeliveryHistoryRequest,
-  ScheduleDeliveryHistoryResult, ScheduleEditRequest, ScheduleEditResult, ScheduleListRequest,
+  ScheduleDeliveryHistoryResult, ScheduleDeliveryOutcome, ScheduleDeliveryOutcomeRequest,
+  ScheduleEditRequest, ScheduleEditResult, ScheduleListRequest,
   ScheduleListResult, SchedulePatch, ScheduleRecord, ScheduleRunRequest, ScheduleRunResult, ScheduleSessionCreateSpec,
   ScheduleTarget, ScheduleTargetRequest, ScheduleViewRequest, ScheduleViewResult,
 } from './types.ts'
@@ -224,7 +227,7 @@ function revisedTask(
  * Shared management service; reads and management writes never activate a Session, and only delivery creates or
  * resumes one.
  *
- * `sessionPersistence` supplies header-only target validation and the `session/flush`
+ * `sessionPersistence` supplies target validation, read-only delivery outcome lookup, and the `session/flush`
  * listener that acknowledges durable inbox delivery through `ctx.sessions.flush()`.
  */
 export class ScheduleService extends TypertRemoteService {
@@ -523,6 +526,37 @@ export class ScheduleService extends TypertRemoteService {
       return await this.history(request)
     } catch (error: unknown) {
       throwRemoteScheduleInput(error)
+    }
+  }
+
+  /**
+   * Read the persisted outcome of the turn that entered one saved delivery. The Runtime owner supplies only
+   * the task and message identity. The saved receipt selects that Session, and this call never activates it.
+   * @param request - The task and message identity from its saved delivery history.
+   * @param signal - Cancels the Session history read.
+   * @returns The observed Session turn outcome, or unknown if it cannot be established.
+   */
+  @Remote('deliveryOutcome')
+  async deliveryOutcome(request: ScheduleDeliveryOutcomeRequest, signal: AbortSignal): Promise<ScheduleDeliveryOutcome> {
+    if (this.ctx.invocation?.peer.principal.kind !== 'owner') {
+      throw new RemoteError('schedule/owner-required', 'Only the authenticated Runtime owner can inspect delivery outcomes.', {})
+    }
+    signal.throwIfAborted()
+    try {
+      const task = (await this.getDomain()).table('tasks').get(request.id)
+      const receipt = task?.deliveryHistory.records.find(record => record.messageId === request.messageId)
+      if (receipt === undefined) return { kind: 'unknown' }
+      await using handle = await this.ctx.sessionPersistence.open(receipt.targetSessionId, 'read', { signal })
+      return await readDeliveryOutcome(handle, receipt.messageId, signal)
+    } catch (error: unknown) {
+      signal.throwIfAborted()
+      if (error instanceof SessionPersistenceNotFoundError || error instanceof SessionFormatUnsupportedError) {
+        return { kind: 'unknown' }
+      }
+      this.ctx.logger.warn('Could not read the saved scheduled delivery outcome.', error)
+      throw new RemoteError(
+        'schedule/delivery-outcome-unavailable', 'The saved delivery outcome is temporarily unavailable.', {}, { cause: error },
+      )
     }
   }
 

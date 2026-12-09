@@ -456,6 +456,23 @@ export interface ScheduleDeliveryHistoryMiss {
 /** One saved-delivery page, or a non-mutating lookup miss. */
 export type ScheduleDeliveryHistoryResult = ScheduleDeliveryHistoryPage | ScheduleDeliveryHistoryMiss
 
+/** Look up one saved delivery by task and the returned inbox message identity. */
+export interface ScheduleDeliveryOutcomeRequest {
+  /** The task whose delivery records the owner is viewing. */
+  readonly id: ScheduleId
+  /** A saved message identity from that task. */
+  readonly messageId: MessageId
+}
+
+/** Persisted conversation outcome for a delivery, independent of the business result. */
+export type ScheduleDeliveryOutcome =
+  | { readonly kind: 'unknown' }
+  | {
+    readonly kind: 'turn'
+    readonly turn: number
+    readonly outcome: 'completed' | 'error' | 'aborted' | 'interrupted' | 'blocked' | 'max-tokens'
+  }
+
 /** Browser-safe Host task state. */
 export type ScheduleCatalogEntry = ScheduleRecord & {
   /** Destination of the next delivery. */
@@ -606,6 +623,9 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
   interface RemoteErrorDetailsMap {
     /** The Schedule request failed validation before it was stored. */
     'schedule/input-invalid': { readonly code: ScheduleInputErrorCode }
+    /** Only the Runtime owner may inspect a saved delivery's conversation outcome. */
+    'schedule/owner-required': {}
+    'schedule/delivery-outcome-unavailable': Record<string, never>
     /** A delivery or run reached a `session` target that the Workspace registry lists as archived. */
     'schedule/target-archived': { readonly sessionId: SessionId }
   }

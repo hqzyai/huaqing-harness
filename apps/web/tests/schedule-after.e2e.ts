@@ -507,7 +507,7 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
     if (failures.length > 1) throw new AggregateError(failures, 'Schedule Web evidence teardown failed')
   })
 
-  it('renders After as an ordinary assistant follow-up', async () => {
+  it('renders an After follow-up and opens its saved session turn outcome', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-schedule-after'))
     const reminderRequest = afterAdapter.requests[0]
     if (reminderRequest === undefined) throw new Error('model did not receive the After reminder')
@@ -523,11 +523,8 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
     const triggerTitle = '[data-turn-trigger] > button > span:nth-child(2)'
     await page.locator(triggerTitle).waitFor()
     expect(await page.locator(triggerTitle).textContent()).toBe('Automation task')
-    await compareOrRefreshGolden(
-      AFTER_EXPECTED,
-      `${await captureStableAria(page, triggerTitle, scaffold.workspaceCwd)}\n\n${await captureStableAria(page, selector, scaffold.workspaceCwd)}`,
-      MODE,
-    )
+    const followupAria = await captureStableAria(page, triggerTitle, scaffold.workspaceCwd)
+    const replyAria = await captureStableAria(page, selector, scaffold.workspaceCwd)
     await expectNoReminderEntry(page)
     await expect.poll(async () => (await scaffold.ctx.schedule.catalog()).some(task => (
       task.target.kind === 'session' && task.target.sessionId === afterHandle.agent.id && task.status === 'ended' && task.lastDelivery !== undefined
@@ -556,6 +553,15 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
     // The row identifies its occurrence by the scheduled instant it renders.
     expect(await receipt.locator(`time[datetime="${delivered.lastDelivery.scheduledAt}"]`).count()).toBe(1)
     expect(await receipt.textContent()).toContain(AFTER_PROMPT)
+    const outcome = receipt.getByRole('status').filter({ hasText: 'Session turn 1 completed.' })
+    expect(await outcome.count()).toBe(0)
+    await receipt.getByRole('button', { name: 'Check session turn outcome', exact: true }).click()
+    await outcome.waitFor({ timeout: 15_000 })
+    await compareOrRefreshGolden(
+      AFTER_EXPECTED,
+      `${followupAria}\n\n${replyAria}\n\n${await outcome.ariaSnapshot()}`,
+      MODE,
+    )
     expect(await detail.getByText('Next scheduled time', { exact: true }).count()).toBe(0)
     // The linked-session row renders on the Rules view only.
     await detail.getByRole('tab', { name: 'Rules', exact: true }).click()

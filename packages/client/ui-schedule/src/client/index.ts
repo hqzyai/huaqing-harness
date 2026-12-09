@@ -172,6 +172,7 @@ export function apply(ctx: ClientContext): void {
       onDelete: reportedDelete(manager.onDelete),
       onRetry: manager.onRetry,
       loadHistory: request => ctx.remote.schedule.history(request),
+      loadDeliveryOutcome: (request, signal) => ctx.remote.schedule.deliveryOutcome(request, signal),
       onOpenSession: openSession,
       hostActions: {
         edit: async (request) => {

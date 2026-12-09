@@ -139,6 +139,8 @@ interface WorkspaceChanges {
 
 `tool-present` 通过声明合并把 `deliverables/presented: { turn; callId; files: PresentedFile[] }` 加入 `SessionEventMap`，每次 `present` 的最终结果成功时追加一条。`workspace-changes` 合并 `workspace/changes: { turn }`，在顶层轮停止时追加；该事件宣告的摘要不在日志里，而是由 `workspaceChanges.summary(sessionId, seq)` 按事件序号返回，直到 Session 释放，因此 Host 重启后重新打开的对话，先前轮次没有改动文件卡片。`workspaceChanges.diff(sessionId, seq, index, signal)` 按同样的条件对比一个所列文件。同一轮后来的事件替代先前的，客户端只保留最新一条。生成的[持久化目录](../persistence-catalog.zh.md#deliverablespresented--log-only)记录了两处声明位置。两个事件都不会进入模型请求。
 
+[员工产物插件](../../packages/client/ui-artifacts/README.zh.md)读取实例 owner 各会话中的封存发布记录。列表返回文件版本凭据，用于下载和预览。
+
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
 <a id="cordis-surface"></a>
@@ -146,6 +148,34 @@ interface WorkspaceChanges {
 ## Cordis API
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.zh.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
+
+<a id="ctxartifacts--artifacts"></a>
+
+### `ctx.artifacts` — `Artifacts`
+
+List the published files in one employee's dedicated AgentOS Runtime.
+
+```ts cordis-catalog
+/**
+ * List publication receipts in the authenticated owner Runtime.
+ * @param request - page size and exclusive cursor.
+ * @param signal - caller cancellation for the page read.
+ * @returns sealed file metadata and the cursor for any remaining results.
+ */
+@Remote async list(request: ArtifactListRequest, signal: AbortSignal): Promise<ArtifactListPage>
+
+/**
+ * Look up an exact sealed file version for an already-authorized Runtime owner.
+ * @param receipt - scoped Session event and file index claimed by the caller.
+ * @param signal - caller cancellation for the lookup.
+ * @returns Host-only file reference, or undefined if no publication matches.
+ */
+resolve(receipt: ArtifactReceipt, signal: AbortSignal): Promise<FileAttachmentRef | undefined>
+```
+
+Types: [ArtifactListPage](../../packages/client/ui-artifacts/README.zh.md#understand-the-implementation) · [ArtifactListRequest](../../packages/client/ui-artifacts/README.zh.md#understand-the-implementation) · [ArtifactReceipt](../../packages/client/ui-artifacts/README.zh.md#understand-the-implementation) · [FileAttachmentRef](attachment.zh.md)
+
+Source: [`packages/client/ui-artifacts/src/index.ts`](../../packages/client/ui-artifacts/src/index.ts)
 
 <a id="ctxworkspacechanges--workspacechanges"></a>
 

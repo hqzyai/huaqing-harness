@@ -109,3 +109,23 @@ it('aborts the pending read when the catalog unmounts', () => {
   view.unmount()
   expect(readPage.mock.calls[0]?.[1].aborted).toBe(true)
 })
+
+it('clears the preceding cursor on filter changes and refreshes the matching list', async () => {
+  const cursor: ArtifactListCursor = { ...report.receipt, publishedAt: report.publishedAt }
+  const readPage = vi.fn<ArtifactPanelProps['readPage']>()
+    .mockResolvedValueOnce({ items: [report], nextBefore: cursor })
+    .mockResolvedValueOnce({ items: [] })
+    .mockResolvedValueOnce({ items: [workbook] })
+  render(panel(readPage))
+  await screen.findByText(report.name)
+
+  fireEvent.change(screen.getByRole('combobox', { name: en.filterByType }), { target: { value: 'spreadsheet' } })
+  await screen.findByText(en.noMatches)
+  expect(screen.queryByText(report.name)).toBeNull()
+  expect(screen.queryByRole('button', { name: en.loadMore })).toBeNull()
+  expect(readPage).toHaveBeenNthCalledWith(2, { limit: 20, kind: 'spreadsheet' }, expect.any(AbortSignal))
+
+  fireEvent.click(screen.getByRole('button', { name: en.refresh }))
+  await screen.findByText(workbook.name)
+  expect(readPage).toHaveBeenNthCalledWith(3, { limit: 20, kind: 'spreadsheet' }, expect.any(AbortSignal))
+})

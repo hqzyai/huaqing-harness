@@ -139,6 +139,8 @@ interface WorkspaceChanges {
 
 `tool-present` declaration-merges `deliverables/presented: { turn; callId; files: PresentedFile[] }` into `SessionEventMap`, appended once per successful final `present` result. `workspace-changes` merges `workspace/changes: { turn }`, appended when a top-level turn stops; the summary that event announced is not in the log but is returned by `workspaceChanges.summary(sessionId, seq)` for the event's sequence until the Session is disposed, so a conversation reopened after a Host restart has no changed-files card for its earlier turns. `workspaceChanges.diff(sessionId, seq, index, signal)` compares one listed file on the same terms. A later event for the same turn replaces the earlier one, so a client keeps only the latest. The generated [persistence catalog](../persistence-catalog.md#deliverablespresented--log-only) records both declaration sites. Neither event reaches the model.
 
+The [employee Artifacts plugin](../../packages/client/ui-artifacts/README.md) reads sealed publications across the owner’s Sessions. Its pages return immutable file receipts for downloads and previews.
+
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
 <a id="cordis-surface"></a>
@@ -146,6 +148,34 @@ interface WorkspaceChanges {
 ## Cordis API
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
+
+<a id="ctxartifacts--artifacts"></a>
+
+### `ctx.artifacts` — `Artifacts`
+
+List the published files in one employee's dedicated AgentOS Runtime.
+
+```ts cordis-catalog
+/**
+ * List publication receipts in the authenticated owner Runtime.
+ * @param request - page size and exclusive cursor.
+ * @param signal - caller cancellation for the page read.
+ * @returns sealed file metadata and the cursor for any remaining results.
+ */
+@Remote async list(request: ArtifactListRequest, signal: AbortSignal): Promise<ArtifactListPage>
+
+/**
+ * Look up an exact sealed file version for an already-authorized Runtime owner.
+ * @param receipt - scoped Session event and file index claimed by the caller.
+ * @param signal - caller cancellation for the lookup.
+ * @returns Host-only file reference, or undefined if no publication matches.
+ */
+resolve(receipt: ArtifactReceipt, signal: AbortSignal): Promise<FileAttachmentRef | undefined>
+```
+
+Types: [ArtifactListPage](../../packages/client/ui-artifacts/README.md#understand-the-implementation) · [ArtifactListRequest](../../packages/client/ui-artifacts/README.md#understand-the-implementation) · [ArtifactReceipt](../../packages/client/ui-artifacts/README.md#understand-the-implementation) · [FileAttachmentRef](attachment.md)
+
+Source: [`packages/client/ui-artifacts/src/index.ts`](../../packages/client/ui-artifacts/src/index.ts)
 
 <a id="ctxworkspacechanges--workspacechanges"></a>
 

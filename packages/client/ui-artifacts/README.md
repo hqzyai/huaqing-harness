@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Open **Artifacts** to browse files explicitly published by a Session in your AgentOS workspace. Each row shows the filename, size, and publication time. Download the version saved at publication or return to the source Session. The list previews plain-text, Markdown, CSV, TSV, log, and JSON files up to 1 MiB as text.
+Open **Artifacts** to browse files explicitly published by a Session in your AgentOS workspace. Filter by file type or publication time and use **Refresh** to load new publications. Each row shows the filename, size, and publication time. Download the version saved at publication or return to the source Session. The list previews plain-text, Markdown, CSV, TSV, log, and JSON files up to 1 MiB as text.
 
 ## Table of Contents
 
@@ -27,7 +27,7 @@ The [AgentOS Runtime](../../../deploy/agentos-runtime/README.md) enables this pl
 
 The Host rebuilds the catalogue from durable Session events on its first request. It reads one Session at a time in batches and advances the index only for Sessions that announce new sealed publications. Forks contribute their own published events. An unavailable scan fails the request, and a retry resumes from the last indexed position. JSONL may decode a full Session internally on its first read. Memory for the catalogue grows with the number of sealed files and Sessions in the instance.
 
-The Remote returns up to 100 rows per page, newest first. The cursor identifies the last returned row. A receipt identifies a version by its publishing Session, event sequence, and file index. The owner-only `GET api/artifacts.download` route resolves that receipt under the current instance Web mount. It verifies the sealed bytes before sending them as a private, uncached response. Each instance serves one download or preview read at a time.
+The Remote applies filename-family and publication-time filters before selecting up to 100 rows per page, newest first. The cursor identifies the last returned row. A receipt identifies a version by its publishing Session, event sequence, and file index. The owner-only `GET api/artifacts.download` route resolves that receipt under the current instance Web mount. It verifies the sealed bytes before sending them as a private, uncached response. Each instance serves one download or preview read at a time.
 
 <a id="model-experience"></a>
 ## Model Experience

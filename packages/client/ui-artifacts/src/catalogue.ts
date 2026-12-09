@@ -6,13 +6,24 @@ import type {} from '@deepseek-ai/dsh-tool-present/types'
 import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session/types'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import type {
-  ArtifactListCursor, ArtifactListItem, ArtifactListPage, ArtifactListRequest, ArtifactReceipt,
+  ArtifactKind, ArtifactListCursor, ArtifactListItem, ArtifactListPage, ArtifactListRequest, ArtifactReceipt,
 } from './types.ts'
 
 const EVENT_BATCH_SIZE = 256
 const DEFAULT_PAGE_SIZE = 50
 const MAX_PAGE_SIZE = 100
 const PRESENTED = 'deliverables/presented'
+const MAX_PUBLICATION_TIME = 8_640_000_000_000_000
+const FILE_KIND_TESTS: ReadonlyArray<readonly [ArtifactKind, RegExp]> = [
+  ['document', /\.(?:docx?|odt|pdf|rtf|txt|md|log|json)$/iu],
+  ['spreadsheet', /\.(?:xlsx?|ods|csv|tsv)$/iu],
+  ['presentation', /\.(?:pptx?|odp)$/iu],
+  ['image', /\.(?:png|jpe?g|avif|webp|gif|svg|bmp|tiff?|ico)$/iu],
+]
+
+function fileKind(name: string): ArtifactKind {
+  return FILE_KIND_TESTS.find(([, matches]) => matches.test(name))?.[0] ?? 'other'
+}
 
 interface Publication {
   readonly item: ArtifactListItem
@@ -59,7 +70,7 @@ function waitForRefresh(operation: Promise<void>, signal: AbortSignal): Promise<
 
 function checkedLimit(request: ArtifactListRequest): number {
   const limit = request.limit ?? DEFAULT_PAGE_SIZE
-  const cursor = request.before
+  const { before: cursor, publishedSince } = request
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_PAGE_SIZE) {
     throw new RemoteError('gateway/bad-request', 'Artifact page size must be an integer from 1 to 100.', {})
   }
@@ -70,13 +81,18 @@ function checkedLimit(request: ArtifactListRequest): number {
   )) {
     throw new RemoteError('gateway/bad-request', 'Artifact page cursor is invalid.', {})
   }
+  if (publishedSince !== undefined && (
+    !Number.isSafeInteger(publishedSince) || publishedSince < 0 || publishedSince > MAX_PUBLICATION_TIME
+  )) {
+    throw new RemoteError('gateway/bad-request', 'Artifact publication start time is invalid.', {})
+  }
   return limit
 }
 
 function project(id: SessionId, event: SessionEvent): Publication[] {
   if (event.type !== PRESENTED || event.data.snapshots === undefined) return []
   if (!Array.isArray(event.data.snapshots) || event.data.snapshots.length !== event.data.files.length
-    || !Number.isSafeInteger(event.time) || event.time < 0 || event.time > 8_640_000_000_000_000) {
+    || !Number.isSafeInteger(event.time) || event.time < 0 || event.time > MAX_PUBLICATION_TIME) {
     throw new Error('Stored presentation has an invalid snapshot list or publication time.')
   }
   return event.data.snapshots.map((snapshot, fileIndex) => {
@@ -141,7 +157,10 @@ export class ArtifactCatalogue {
     let last: ArtifactListItem | undefined
     for (let i = start; i < this.sorted.length; i++) {
       const item = this.sorted[i]
-      if (item === undefined || !allows(item.receipt.sessionId)) continue
+      if (item === undefined) continue
+      if (request.publishedSince !== undefined && item.publishedAt < request.publishedSince) break
+      if (request.kind !== undefined && fileKind(item.name) !== request.kind) continue
+      if (!allows(item.receipt.sessionId)) continue
       if (items.length === limit && last !== undefined) return { items, nextBefore: cursorOf(last) }
       items.push(item)
       last = item

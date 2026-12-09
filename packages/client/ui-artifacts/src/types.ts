@@ -32,8 +32,22 @@ export interface ArtifactListItem {
   readonly publishedAt: number
 }
 
+/** Filter values for file families inferred from the published filename. */
+export const artifactKinds = ['document', 'spreadsheet', 'presentation', 'image', 'other'] as const
+
+/** File family inferred from the published filename. */
+export type ArtifactKind = typeof artifactKinds[number]
+
+/** Filters shared across all pages of a published-file browse. */
+export interface ArtifactFilters {
+  /** Match files in this filename family. */
+  readonly kind?: ArtifactKind
+  /** Include publications at or after this Unix millisecond time. */
+  readonly publishedSince?: number
+}
+
 /** Request a bounded page of the current Runtime's catalogue. */
-export interface ArtifactListRequest {
+export interface ArtifactListRequest extends ArtifactFilters {
   /** Number of results to return, from 1 to 100. Defaults to 50. */
   readonly limit?: number
   /** Exclusive position of the last row from the preceding page. */

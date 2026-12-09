@@ -246,6 +246,7 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'schedule/catalog': 'owner-only', // owner schedules
   'schedule/create': 'owner-only', // owner schedules
   'schedule/deliveryLimits': 'owner-only', // owner schedules
+  'schedule/deliveryOutcome': 'owner-only', // owner schedules
   'schedule/deleteInactive': 'owner-only', // owner schedules
   'schedule/edit': 'owner-only', // owner schedules
   'schedule/history': 'owner-only', // owner schedules

@@ -69,6 +69,50 @@ function declaration(stylesheet: string, selector: string, property: string): st
 }
 afterEach(cleanup)
 
+it('checks only the selected row and shows a recorded turn, an unknown result, or a retryable failure', async () => {
+  const loadHistory = vi.fn<DeliveryHistoryInjected['loadHistory']>().mockResolvedValue(result(0, 2))
+  const loadDeliveryOutcome = vi.fn<NonNullable<DeliveryHistoryInjected['loadDeliveryOutcome']>>()
+    .mockResolvedValueOnce({ ok: true, value: { kind: 'unknown' } })
+    .mockRejectedValueOnce(new Error('Private request detail'))
+    .mockResolvedValueOnce({ ok: false, error: new RemoteError('gateway/internal', 'Private Remote detail', {}) })
+    .mockResolvedValueOnce({ ok: true, value: { kind: 'turn', turn: 3, outcome: 'error' } })
+  render(<DeliveryHistory id={id} {...unlinked()} latestMessageId={undefined}
+    loadHistory={loadHistory} loadDeliveryOutcome={loadDeliveryOutcome} t={makeTranslate(zh)} />)
+  const [first, second] = await screen.findAllByRole('region', { name: zh['delivery.label'] })
+  expect(loadDeliveryOutcome).not.toHaveBeenCalled()
+  const row = within(second!)
+  const lookup = row.getByRole('button', { name: zh['delivery.outcome.lookup'] })
+  fireEvent.click(lookup)
+  expect(loadDeliveryOutcome.mock.calls[0]?.[0]).toEqual({ id, messageId: records[1]!.messageId })
+  await row.findByText(zh['delivery.outcome.unknown'])
+  expect(within(first!).queryByText(zh['delivery.outcome.unknown'])).toBeNull()
+  fireEvent.click(lookup)
+  await row.findByText(zh['delivery.outcome.readError'])
+  fireEvent.click(lookup)
+  await row.findByText(zh['delivery.outcome.readError'])
+  expect(row.queryByText('Private Remote detail')).toBeNull()
+  fireEvent.click(lookup)
+  await row.findByText(makeTranslate(zh)('delivery.outcome.error', { turn: 3 }))
+})
+
+it('cancels a pending outcome request when the records are closed', async () => {
+  const loadHistory = vi.fn<DeliveryHistoryInjected['loadHistory']>().mockResolvedValue(result(0, 1))
+  const pending = Promise.withResolvers<Awaited<ReturnType<NonNullable<DeliveryHistoryInjected['loadDeliveryOutcome']>>>>()
+  const loadDeliveryOutcome = vi.fn<NonNullable<DeliveryHistoryInjected['loadDeliveryOutcome']>>().mockReturnValue(pending.promise)
+  const view = render(<DeliveryHistory id={id} {...unlinked()} latestMessageId={undefined}
+    loadHistory={loadHistory} loadDeliveryOutcome={loadDeliveryOutcome} t={makeTranslate(en)} />)
+  const lookup = await screen.findByRole('button', { name: en['delivery.outcome.lookup'] })
+  fireEvent.click(lookup)
+  expect((lookup as HTMLButtonElement).disabled).toBe(true)
+  const signal = loadDeliveryOutcome.mock.calls[0]![1]
+  view.unmount()
+  expect(signal.aborted).toBe(true)
+  await act(async () => {
+    pending.resolve({ ok: true, value: { kind: 'turn', turn: 3, outcome: 'completed' } })
+    await pending.promise
+  })
+})
+
 // A task zone whose offset at the sampled instant differs from the runner's own,
 // so a task-zone render is distinguishable from a browser-zone render on any
 // host. The zone is chosen by that offset rather than by name, because two names
