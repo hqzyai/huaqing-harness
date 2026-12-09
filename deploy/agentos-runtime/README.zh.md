@@ -70,10 +70,11 @@ Harness 监听回环地址 3080，内部认证代理为 9119，健康检查为 8
 docker run --rm --network none --cpus 2 --memory 3g \
   --mount type=bind,src="$PWD/deploy/agentos-runtime",dst=/tests,readonly \
   -e AGENTOS_HARNESS_CLI=/opt/dsh/lib/bin.js --entrypoint node \
-  hqzyai/agentos-runtime-harness:20261202-143719 --test /tests/smoke.test.mjs
+  hqzyai/agentos-runtime-harness:20261202-143719 \
+  --test /tests/catalog.test.mjs /tests/live-catalog.test.mjs /tests/smoke.test.mjs
 ```
 
-测试使用临时目录、测试凭证和回环服务，覆盖模型目录鉴权失败、Web 和 WebSocket 启动、内部会话交换、模型调用及会话登记。
+测试使用临时目录、测试凭证和回环服务，覆盖模型目录鉴权失败、Web 和 WebSocket 启动、内部会话交换、产物搜索、批量已读、模型调用及会话登记。
 
 网关声明支持图片输入的对话模型可以接收图片附件。在 AgentOS 中为对话模型组勾选「支持图片输入」，再重新打开 Harness 的模型选择器。对于已验证支持图片输入但网关缺少能力元数据的模型，可在 runtime 的 `AGENTOS_HARNESS_VISION_MODELS` 中填写模型 ID，多个 ID 用逗号分隔。
 

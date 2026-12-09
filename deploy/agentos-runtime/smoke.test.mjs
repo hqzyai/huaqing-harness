@@ -154,6 +154,10 @@ test('production employee CLI serves authenticated Web, WebSocket and the sealed
       return value.groups.find(group => group.id === 'agentos')?.models.map(model => model.id) ?? [];
     }
     assert.deepEqual(await rpc('artifacts/list', { request: {} }), { items: [] });
+    assert.deepEqual(await rpc('artifacts/list', { request: { query: 'contract-smoke' } }), { items: [] });
+    assert.deepEqual(await rpc('employeeInbox/list', { request: { limit: 20 } }), { items: [] });
+    const bulkRead = await rpc('employeeInbox/markAllRead', {});
+    assert.ok(Number.isSafeInteger(bulkRead.readAt));
     assert.deepEqual(await rpc('employeeInbox/list', { request: { limit: 20 } }), { items: [] });
     const { presets } = await rpc('agentPresets/list', {});
     for (const agentPreset of ['standard', 'ptc']) {

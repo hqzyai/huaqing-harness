@@ -19,7 +19,7 @@
 | EMP-07 | `ui-agentos-tasks` | 持久化材料和确认状态，验证 OA 草稿可对账和更正。 | 待开发 | 待验收 |
 | EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 文件封存、跨会话搜索与分页筛选、文本、栅格图片、PDF 和 Office 预览、下载已实现，OA、专家产物待联调 | 权限、Chromium 和 Runtime CLI 检查通过，待配套部署 |
 | EMP-09 | `ui-agentos-inbox` | 重连后恢复每位员工的消息及已读状态。 | 实例内产物、自动化投递、逐条及批量已读持久化已实现，组织消息待对接 | 重启和 Chromium 恢复通过，待配套部署 |
-| EMP-10 | AgentOS Runtime 装配 | 从同一制品加载各插件，验证 A 端入口和两位员工的数据隔离。 | 员工 Web 已启用完成的插件 | 构建后 CLI 和断网 Linux 镜像冒烟通过，待配套部署 |
+| EMP-10 | AgentOS Runtime 装配 | 从同一制品加载各插件，验证 A 端入口和两位员工的数据隔离。 | 员工 Web 已启用完成的插件 | 构建后 CLI、断网 Linux 镜像及本地 A 端代理联调通过，待部署环境员工验收 |
 
 ## 插件开发记录
 
@@ -94,10 +94,12 @@ PNG、JPEG、GIF 和 WebP 预览从 `api/artifacts.download` 读取同一封存�
 
 ### EMP-05 与 EMP-10 AgentOS Runtime
 
-[员工配置](../deploy/agentos-runtime/README.zh.md)在实例 ID 与 BFF 代理的实例 Web 路径匹配时启用员工壳、产物及通知。实例各自保存会话、附件和已读标记。`pnpm run build` 的 10 项检查通过，最终 Chromium 回放通过 7 个文件中的 21 项。使用构建后的 CLI 运行 Runtime 模型目录与冒烟检查，共 17 项通过，覆盖鉴权 Web、WebSocket、产物、通知及两个内置预设。较早构建的本地 Linux arm64 镜像以 `--network none` 运行相同的 17 项检查，全部通过。镜像清单摘要为 `sha256:36e1be1a2215781d43daf78fc091bac9d2c3f5f2a60b4b1b0a6545f4b3c566dd`，`org.opencontainers.image.revision` 标签记录实际构建提交。最终本机构建与 Chromium 回放还覆盖了产物搜索、栅格图片预览和全部已读。实际 A 与 DSH 配套部署仍需两名真实员工测试账号验收。
+[员工配置](../deploy/agentos-runtime/README.zh.md)在实例 ID 与 BFF 代理的实例 Web 路径匹配时启用员工壳、产物及通知。实例各自保存会话、附件和已读标记。`pnpm run build` 的 10 项检查通过，最终 Chromium 回放通过 7 个文件中的 21 项。使用构建后的 CLI 运行 Runtime 模型目录与冒烟检查，共 17 项通过，覆盖鉴权 Web、WebSocket、产物、通知及两个内置预设。本地 Linux arm64 镜像从干净的源码归档构建，清单摘要为 `sha256:9fe19aa02ed0518a9142a387c6f53d78673dfcc051fdbbbb87cbaefdf40a4c5d`。`org.opencontainers.image.revision` 标签记录实际构建提交。该镜像用 `--network none` 通过 17 项检查，包含实际打包的产物搜索和批量已读接口。Chromium 另验证了栅格图片预览。同一镜像通过 A 端本地配对验收的 54 项断言。两名隔离测试员工走实际密码登录、会话刷新、工作台 Cookie 和 HTTP、WebSocket 代理。两人只能读取本人的资料、预算、会话历史、消息和封存产物原件。跨实例访问被拒绝，一人退出后仅该员工的工作台访问失效。OpenSandbox 地址发现和预算网关使用隔离测试夹具。配套部署后仍需两名真实员工账号验收。
 
 最终合并定向覆盖率检查通过 17 个测试文件中的 188 项。V8 测得三项新增插件、共用 PDF 阅读器及两个新增 Schedule 读取模块的语句、分支、函数和行覆盖率均为 100%。用例覆盖访问授权、取消读取、分页及已读状态持久化。
 
 ## 联调依赖
 
 A 端 `rbac-dev` 的 `e88adbc2` 及其工作区已暂存改动中的 `docs/employee-client-integration.md` 提供员工工作台接入文档。带工作台 Cookie 的 `GET /agent-instances/{id}/web/api/agentos/me` 返回身份、部门和月度预算，A 端从 `/client/login` 完成登录，在 `/client` 通过 `POST /agent-instances/{id}/dashboard/session` 打开员工默认实例，再跳转到该实例的 Web 路径。配套部署需要包含这些路由的 A 端制品。工作台 Cookie 作用域限于该实例 Web 路径，A 端已有 `/me/task-runs` 任务账本，登记、列表、详情和事件均要求员工 Bearer 凭证，其中产物字段提供元数据。员工办理及补件需要工作台访问方式和可确认的 Harness 事件接口。A 端暂未为 Harness 实例配置上报，现有 Runtime 事件接口接收 Hermes 事件。OA 草稿需要经授权的 OA 操作者绑定及对账来源。组织通知需要员工专属的消息和已读接口。专家入口、技能和发起操作等待同事交付的专家插件及配套目录配置。
+
+A 端当前工作区还验证了个人访问令牌的 `tasks:read` 权限可以读取本人任务账本。个人访问令牌用于个人 API 客户端，员工工作台入口仅提供实例 Cookie，任务账本目前不接受该 Cookie。A 端隔离回归通过 15 项，跳过 1 项数据库后端用例，覆盖员工工作台、任务账本及令牌的本人权限。
