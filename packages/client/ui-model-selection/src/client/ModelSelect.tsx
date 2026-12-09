@@ -155,13 +155,12 @@ export function ModelSelect(
   const currentChoice = choices[selectedIndex]
   const reasoning = modelOnly ? undefined : currentChoice?.model.reasoning
   const effectiveEffort = state.current?.reasoningEffort ?? reasoning?.defaultEffort
-  const effortLabel = modelOnly || currentChoice === undefined
-    ? undefined
-    : reasoning === undefined
-      ? state.retainedEffort
-      : effectiveEffort === undefined
-        ? t('effort.providerDefault')
-        : reasoning.efforts.find(level => level.id === effectiveEffort)?.name ?? effectiveEffort
+  let effortLabel: string | undefined
+  if (!modelOnly && currentChoice !== undefined) {
+    if (reasoning === undefined) effortLabel = state.retainedEffort
+    else if (effectiveEffort === undefined) effortLabel = t('effort.providerDefault')
+    else effortLabel = reasoning.efforts.find(level => level.id === effectiveEffort)?.name ?? effectiveEffort
+  }
   const hidesOff = currentChoice !== undefined && OFF_HIDDEN_PROVIDERS.has(currentChoice.selection.provider)
   const effortChoices = useMemo<readonly EffortChoice[]>(() => {
     if (reasoning === undefined) return []
@@ -179,6 +178,7 @@ export function ModelSelect(
       })),
     ]
   }, [reasoning, hidesOff, t])
+  const menuLabelKey = modelOnly ? 'menu.model' : 'menu.aria'
   const { pending } = state
   const busy = pending !== null
 
@@ -566,7 +566,7 @@ export function ModelSelect(
           style={anchorStyle}
           // A detail pane holds plugin controls and prose, not menu items.
           role={pane.kind === 'model' || pane.kind === 'detail' ? 'group' : 'menu'}
-          aria-label={pane.kind === 'detail' ? pane.pane.title : t(modelOnly ? 'menu.model' : 'menu.aria')}
+          aria-label={pane.kind === 'detail' ? pane.pane.title : t(menuLabelKey)}
           aria-busy={state.status === 'loading' || busy}
         >
           {pane.kind === 'root' && (

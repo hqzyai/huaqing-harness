@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/client/ui-agentos-inbox/README.md
+/:
+  en: 60b15201861223b4
+  zh: c036344c31f3cd5d
+/deepseek-ai-dsh-client-ui-agentos-inbox:
+  en: 2a7f5bf26fa04c23
+  zh: 7dcf4021fa51564f
+/deepseek-ai-dsh-client-ui-agentos-inbox/summary:
+  en: 6211d4e2523c3f5c
+  zh: eb7ade3b8483fa68
+/deepseek-ai-dsh-client-ui-agentos-inbox/table-of-contents:
+  en: 7d1fcea122001e0e
+  zh: 9a26715c91406050
+/deepseek-ai-dsh-client-ui-agentos-inbox/use-this-package:
+  en: c58a223afc0cd0f6
+  zh: 88c7caf651e84a21
+/deepseek-ai-dsh-client-ui-agentos-inbox/understand-the-implementation:
+  en: a51b8ce086e89a1f
+  zh: 662f03645f3a4f8b
+/deepseek-ai-dsh-client-ui-agentos-inbox/model-experience:
+  en: 065ea6adc3d6ccd2
+  zh: 48e5b4fd08aa2fd1
+/deepseek-ai-dsh-client-ui-agentos-inbox/model-experience/kv-cache-effect:
+  en: 2f595a61d49e62b0
+  zh: d3fb8ebfa0588259

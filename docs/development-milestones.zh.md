@@ -14,12 +14,12 @@
 | EMP-02 | `ui-workspace` | 按日期分组员工会话历史，保留现有会话操作和搜索。 | 日期分组和 Runtime 正文搜索已实现 | 601 项定向测试和 Chromium 历史、搜索检查通过，待员工联调 |
 | EMP-03 | `ui-model-selection` 与 `ui-settings-models` | 读取网关的授权模型，落实员工侧展示和选择规则。 | 托管选择器及模型设置入口已实现，办理锁定和服务端权限待接入 | 选择器及配置检查通过，待员工联调 |
 | EMP-04 | `ui-schedule` 与 `dsh-schedule` | 根据真实记录展示投递与执行结果，验证重启和休眠后的行为。 | 投递时间、触发来源和已保存的会话轮次结果已实现 | Chromium 回放和 Schedule 测试通过，待员工联调 |
-| EMP-05 | `agentos-employee-runtime` | 核验员工权限及资源归属，保留可恢复的办理和交付操作记录。 | 待开发 | 待验收 |
+| EMP-05 | `agentos-employee-runtime` | 核验员工权限及资源归属，保留可恢复的办理和交付操作记录。 | 已装配员工实例入口与 owner 校验，A 端办理和操作记录待对接 | 本机构建 CLI 已验证，待 A 端联调 |
 | EMP-06 | `ui-agentos-employee-shell` | 接入 A 端员工及用量数据，挂载员工首页、授权导航和设置。 | 个人中心和首页问候已实现，业务导航按服务授权接入 | Cookie 协议与本地 Chromium 通过，待配套部署 |
 | EMP-07 | `ui-agentos-tasks` | 持久化材料和确认状态，验证 OA 草稿可对账和更正。 | 待开发 | 待验收 |
-| EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 文件封存、跨会话分页筛选、文本预览和下载已实现，OA、专家产物待联调 | 权限、Chromium 和 Runtime CLI 检查通过，待配套部署 |
-| EMP-09 | `ui-agentos-inbox` | 重连后恢复每位员工的消息及已读状态。 | 待开发 | 待验收 |
-| EMP-10 | AgentOS Runtime 装配 | 从同一制品加载各插件，验证 A 端入口和两位员工的数据隔离。 | 待开发 | 待验收 |
+| EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 文件封存、跨会话分页筛选、文本、PDF 和 Office 预览、下载已实现，OA、专家产物待联调 | 权限、Chromium 和 Runtime CLI 检查通过，待配套部署 |
+| EMP-09 | `ui-agentos-inbox` | 重连后恢复每位员工的消息及已读状态。 | 实例内产物、自动化投递和已读持久化已实现，组织消息待对接 | 重启和 Chromium 恢复通过，待配套部署 |
+| EMP-10 | AgentOS Runtime 装配 | 从同一制品加载各插件，验证 A 端入口和两位员工的数据隔离。 | 员工 Web 已启用完成的插件 | 构建后 CLI 冒烟通过，待配套部署 |
 
 ## 插件开发记录
 
@@ -74,9 +74,21 @@ v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite �
 
 ### EMP-08 dsh-client-ui-artifacts
 
-[产物插件](../packages/client/ui-artifacts/README.zh.md)从实例各会话持久保存的文件发布记录重建分页索引。仅 owner 可调用 `artifacts.list` 获取文件名、大小、发布时间和来源会话凭据。实例路径下的 `api/artifacts.download` 为下载和受支持的文本预览读取同一封存版本。列表按文件类型和发布时间筛选后再分页，可刷新首屏。员工 Runtime 只在已识别的实例 Web 路径启用插件。发布限于实例工作区，单次默认最多封存 16 MiB。专家归属及 OA 草稿记录仍依赖各自的发布服务。
+[产物插件](../packages/client/ui-artifacts/README.zh.md)从实例各会话持久保存的文件发布记录重建分页索引。仅 owner 可调用 `artifacts.list` 获取文件名、大小、发布时间和来源会话凭据。实例路径下的 `api/artifacts.download` 为下载、文本和 PDF 预览读取同一封存版本。PDF 复用文档预览的 Worker，每次渲染一页。列表按文件类型和发布时间筛选后再分页，可刷新首屏。员工 Runtime 只在已识别的实例 Web 路径启用插件。发布限于实例工作区，单次默认最多封存 16 MiB。专家归属及 OA 草稿记录仍依赖各自的发布服务。
 
 `pnpm exec vitest run packages/client/ui-artifacts/tests packages/client/ui-workspace/tests/config.host.spec.ts` 的 18 项通过，覆盖 owner、访客权限和附件校验。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-artifacts.e2e.ts` 验证工作区文件改写后，预览和下载仍取得发布时的文件名与内容。使用已构建的 CLI 运行 `node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs deploy/agentos-runtime/smoke.test.mjs`，17 项通过，覆盖员工 Web、WebSocket 及产物列表。Chromium 复跑也验证了按文件类型和发布时间筛选后能读取同一封存版本。
+
+仅 owner 可调用 `api/artifacts.officePreview`。接口把封存的 Office 原件送入已安装的 Office Kit，再呈现 PDF。输入和预览均限制为 16 MiB，默认在 A 端 12 秒代理时限内给转换留 10 秒。原件下载读取封存的 Office 文件。最终定向包测试 800 项通过，7 个文件中的 20 项 Chromium 回放通过，包括工作区 DOCX 被覆盖后仍能预览封存版本。
+
+### EMP-09 ui-agentos-inbox
+
+[通知插件](../packages/client/ui-agentos-inbox/README.zh.md)从仍保留的产物发布和自动化投递回执生成通知。多项自动化共用一次投递时只显示一条。仅 owner 可读取通知或标记已读，写入持久存储后返回确认。插件通过连接通知客户端重新读取，实例重启后可由同一来源记录与已读标记恢复。删除自动化任务会同时移除其中的投递通知。可在通知中打开来源会话。
+
+`pnpm exec vitest run packages/client/ui-agentos-inbox/tests packages/client/ui-artifacts/tests packages/client/ui-sidebar-documentpreview/tests/pdf-body.client.spec.tsx packages/client/ui-sidebar-documentpreview/tests/pdf-registration.client.spec.ts packages/schedule/schedule/tests/delivery-history.spec.ts packages/experimental/liveshare/tests/endpoint-classification.client.spec.ts` 通过 72 项。Host 用例覆盖重启、owner 权限、同一时刻的分页和并发标记。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-artifacts.e2e.ts apps/web/tests/agentos-inbox.e2e.ts` 的两项 Chromium 用例通过，覆盖 PDF 翻页与 Worker 释放、键盘标记已读和新浏览器上下文恢复。
+
+### EMP-05 与 EMP-10 AgentOS Runtime
+
+[员工配置](../deploy/agentos-runtime/README.zh.md)在实例 ID 与 BFF 代理的实例 Web 路径匹配时启用员工壳、产物及通知。实例各自保存会话、附件和已读标记。`pnpm run build` 的 10 项检查通过。使用构建后的 CLI 运行 Runtime 模型目录与冒烟检查，共 17 项通过，覆盖鉴权 Web、WebSocket、产物、通知及两个内置预设。实际 A 与 DSH 配套部署仍需两名真实员工测试账号验收。
 
 ## 联调依赖
 

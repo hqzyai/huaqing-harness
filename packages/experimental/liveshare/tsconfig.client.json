@@ -76,6 +76,12 @@
       "path": "../../client/store/tsconfig.json"
     },
     {
+      "path": "../../client/ui-agentos-inbox/tsconfig.client.json"
+    },
+    {
+      "path": "../../client/ui-artifacts/tsconfig.client.json"
+    },
+    {
       "path": "../../client/ui-chat/tsconfig.client.json"
     },
     {

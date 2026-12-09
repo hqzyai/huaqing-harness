@@ -451,6 +451,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'sealed file metadata and the cursor for any remaining results.',
       },
       {
+        signature: 'listPublished( request: ArtifactListRequest, signal: AbortSignal, allows: (id: SessionId) => boolean, publishedBefore?: number, ): Promise<ArtifactListPage>',
+        description: 'Read a bounded catalogue page for a Host operation that already authenticated its caller.',
+        parameters: [{ name: 'request', description: 'page size and optional exclusive cursor.' }, { name: 'signal', description: 'caller cancellation for the page read.' }, { name: 'allows', description: 'caller\'s access to the Session behind each publication.' }, { name: 'publishedBefore', description: 'exclusive upper time bound when no catalogue cursor is supplied.' }],
+        returns: 'sealed file metadata with the next catalogue cursor.',
+      },
+      {
         signature: 'resolve(receipt: ArtifactReceipt, signal: AbortSignal): Promise<FileAttachmentRef | undefined>',
         description: 'Look up an exact sealed file version for an already-authorized Runtime owner.',
         parameters: [{ name: 'receipt', description: 'scoped Session event and file index claimed by the caller.' }, { name: 'signal', description: 'caller cancellation for the lookup.' }],
@@ -1426,6 +1432,31 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Create one child directory for a Remote caller\'s in-app browser.',
         parameters: [{ name: 'path', description: 'absolute existing parent directory.' }, { name: 'name', description: 'single non-blank path segment.' }],
         returns: 'the created directory\'s absolute path.',
+      },
+    ],
+  },
+  {
+    key: 'employeeInbox',
+    summary: 'List and mark retained notifications for the authenticated owner of this Runtime.',
+    description: 'List and mark retained notifications for the authenticated owner of this Runtime.',
+    methods: [
+      {
+        signature: '@Remote async list(request: EmployeeInboxListRequest, signal: AbortSignal): Promise<EmployeeInboxPage>',
+        description: 'Read retained publications and acknowledged Schedule deliveries.',
+        parameters: [{ name: 'request', description: 'bounded page size and optional exclusive cursor.' }, { name: 'signal', description: 'caller cancellation.' }],
+        returns: 'the next page with the owner\'s recorded read flags.',
+      },
+      {
+        signature: '@Remote async markRead(id: EmployeeInboxMessageId, signal: AbortSignal): Promise<EmployeeInboxReadReceipt>',
+        description: 'Persist the owner\'s first read time for one retained message.',
+        parameters: [{ name: 'id', description: 'identity from a previously listed message.' }, { name: 'signal', description: 'caller cancellation before the durable write starts.' }],
+        returns: 'the first acknowledged read timestamp, including on retries.',
+      },
+      {
+        signature: '@Remote({ mode: \'stream\' }) async *follow(signal: AbortSignal): AsyncIterable<true>',
+        description: 'Revalidate the page on connection and when a retained source or read flag changes.',
+        parameters: [{ name: 'signal', description: 'caller cancellation for this stream.' }],
+        returns: 'invalidations coalesced to one pending signal.',
       },
     ],
   },
@@ -4021,6 +4052,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Read one task without activating its target Sessions.',
         parameters: [{ name: 'request', description: 'Task identity.' }],
         returns: 'The task, or a non-mutating miss.',
+      },
+      {
+        signature: 'async inboxDeliveries( request: ScheduleInboxRequest, allows: (id: SessionId) => boolean, ): Promise<readonly ScheduleInboxDelivery[]>',
+        description: 'Read a bounded Host-wide page from the retained delivery receipts.',
+        parameters: [{ name: 'request', description: 'page size and optional sort position or upper time bound.' }, { name: 'allows', description: 'caller\'s access to a delivery destination.' }],
+        returns: 'distinct acknowledged messages without opening their target Sessions.',
+      },
+      {
+        signature: 'async hasInboxDelivery(sessionId: SessionId, messageId: ScheduleInboxDelivery[\'messageId\']): Promise<boolean>',
+        description: 'Check whether the task store retains the acknowledgment for one delivered message.',
+        parameters: [{ name: 'sessionId', description: 'receipt\'s destination Session.' }, { name: 'messageId', description: 'receipt\'s delivered message identity.' }],
+        returns: 'whether an acknowledgment with both coordinates exists.',
       },
       {
         signature: 'async history(request: ScheduleDeliveryHistoryRequest): Promise<ScheduleDeliveryHistoryResult>',
@@ -8541,6 +8584,46 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface EditGoalRequest {\n    readonly objective?: string;\n    readonly maxGoalRounds?: number;\n}',
   },
   {
+    name: 'EmployeeInboxArtifact',
+    declaration: 'export interface EmployeeInboxArtifact extends EmployeeInboxTimedItem {\n    readonly kind: \'artifact\';\n    readonly id: EmployeeInboxArtifactId;\n    readonly name: string;\n    readonly bytes: number;\n}',
+  },
+  {
+    name: 'EmployeeInboxArtifactId',
+    declaration: 'export interface EmployeeInboxArtifactId {\n    readonly kind: \'artifact\';\n    readonly sessionId: SessionId;\n    readonly eventSeq: SessionSeq;\n    readonly fileIndex: number;\n}',
+  },
+  {
+    name: 'EmployeeInboxCursor',
+    declaration: 'export interface EmployeeInboxCursor {\n    readonly id: EmployeeInboxMessageId;\n    readonly occurredAt: number;\n}',
+  },
+  {
+    name: 'EmployeeInboxItem',
+    declaration: 'export type EmployeeInboxItem = EmployeeInboxArtifact | EmployeeInboxSchedule;',
+  },
+  {
+    name: 'EmployeeInboxListRequest',
+    declaration: 'export interface EmployeeInboxListRequest {\n    readonly limit: number;\n    readonly before?: EmployeeInboxCursor;\n}',
+  },
+  {
+    name: 'EmployeeInboxMessageId',
+    declaration: 'export type EmployeeInboxMessageId = EmployeeInboxArtifactId | EmployeeInboxScheduleId;',
+  },
+  {
+    name: 'EmployeeInboxPage',
+    declaration: 'export interface EmployeeInboxPage {\n    readonly items: readonly EmployeeInboxItem[];\n    readonly nextBefore?: EmployeeInboxCursor;\n}',
+  },
+  {
+    name: 'EmployeeInboxReadReceipt',
+    declaration: 'export interface EmployeeInboxReadReceipt {\n    readonly readAt: number;\n}',
+  },
+  {
+    name: 'EmployeeInboxSchedule',
+    declaration: 'export interface EmployeeInboxSchedule extends EmployeeInboxTimedItem {\n    readonly kind: \'schedule\';\n    readonly id: EmployeeInboxScheduleId;\n    readonly trigger?: \'scheduled\' | \'manual\' | \'source\';\n}',
+  },
+  {
+    name: 'EmployeeInboxScheduleId',
+    declaration: 'export interface EmployeeInboxScheduleId {\n    readonly kind: \'schedule\';\n    readonly sessionId: SessionId;\n    readonly messageId: MessageId;\n}',
+  },
+  {
     name: 'EncodedFileAttachment',
     declaration: 'export interface EncodedFileAttachment {\n    data: string;\n    name?: string;\n}',
   },
@@ -11351,6 +11434,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ScheduleId',
     declaration: 'export type ScheduleId = Branded<\'ScheduleId\'>;',
+  },
+  {
+    name: 'ScheduleInboxCursor',
+    declaration: 'export interface ScheduleInboxCursor {\n    readonly occurredAt: number;\n    readonly sessionId: SessionId;\n    readonly messageId: MessageId;\n}',
+  },
+  {
+    name: 'ScheduleInboxDelivery',
+    declaration: 'export interface ScheduleInboxDelivery extends ScheduleInboxCursor {\n    readonly trigger?: ScheduleDeliveryReceipt[\'trigger\'];\n}',
+  },
+  {
+    name: 'ScheduleInboxRequest',
+    declaration: 'export interface ScheduleInboxRequest {\n    readonly limit: number;\n    readonly before?: ScheduleInboxCursor;\n    readonly through?: number;\n}',
   },
   {
     name: 'ScheduleListRequest',

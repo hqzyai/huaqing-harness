@@ -15,7 +15,7 @@ vi.mock('../src/client/pdf/runtime.ts', () => ({ openPdf: vi.fn() }))
 const renderedPdf = vi.hoisted(() => vi.fn(() => null))
 vi.mock('../src/client/pdf/pdf.tsx', () => ({ PdfBody: renderedPdf }))
 import { apply, PDF_BODY_ID } from '../src/client/pdf/index.ts'
-import { LazyPdfBody } from '../src/client/pdf/LazyPdfBody.tsx'
+import { LazyInlinePdf, LazyPdfBody } from '../src/client/pdf/LazyPdfBody.tsx'
 import { en, ja, zh, es, fr, de, ru, pt } from '../src/client/pdf/locales.ts'
 
 afterEach(() => { cleanup(); renderedPdf.mockClear() })
@@ -43,13 +43,15 @@ describe('PDF registration', () => {
       entries.push(options)
       return () => { entries.splice(entries.indexOf(options), 1) }
     })
+    const disposeFactory = vi.fn()
+    const registerFactory = vi.fn(() => disposeFactory)
     ctx.provide('documentPreviews', previews)
     ctx.provide('locale', {
       register: (name: string, value: unknown) => { dictionaries.set(name, value); return () => { dictionaries.delete(name) } },
       bind: () => makeTranslate(en),
     } as never)
     ctx.provide('slots', {
-      inject: (_name: string, callback: () => () => void) => callback(), register,
+      inject: (_name: string, callback: () => () => void) => callback(), register, registerFactory,
     } as never)
     const fiber = ctx.plugin({ apply })
     try {
@@ -60,6 +62,9 @@ describe('PDF registration', () => {
       expect(previews.candidates('report.pdf')[0]!.title()).toBe('PDF')
       expect(dictionaries.get('sidebarPdf')).toEqual({ zh, en, ja, es, fr, de, ru, pt })
       expect(entries[0]).toMatchObject({ name: 'sidebar.right.tab.document', key: PDF_BODY_ID, locale: 'sidebarPdf' })
+      expect(registerFactory).toHaveBeenCalledExactlyOnceWith(
+        { name: 'document.pdf.inline', scope: 'root', locale: 'sidebarPdf' }, LazyInlinePdf,
+      )
       const instance = entries[0]!.store.create()
       const face = entries[0]!.inject('s1' as SessionId, instance.actions)
       const controller = new AbortController()
@@ -84,6 +89,7 @@ describe('PDF registration', () => {
       expect(instance.getSnapshot().byTab).toEqual({})
       expect(previews.getSnapshot()).toEqual([])
       expect(entries).toEqual([])
+      expect(disposeFactory).toHaveBeenCalledOnce()
       expect(dictionaries.size).toBe(0)
     } finally {
       await fiber.dispose()

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Workspace notifications",
+    "description": "Shows file publications and task deliveries in the AgentOS employee workspace and records which notifications have been read."
+  }
+}

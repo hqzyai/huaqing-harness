@@ -1,5 +1,5 @@
 /** The catalogue reads only durable publications and keeps one index across pages. */
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
@@ -9,6 +9,7 @@ import LocalAttachmentStore from '@deepseek-ai/dsh-attachment-local'
 import type { AttachmentId } from '@deepseek-ai/dsh-attachment/types'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import * as Connection from '@deepseek-ai/dsh-client-connection'
+import OfficeKit, { Config as OfficeKitConfig } from '@deepseek-ai/dsh-office-kit'
 import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
 import { SESSION_FORMAT_VERSION, SessionLogOffset, SessionSeq, type SessionEvent, type SessionId } from '@deepseek-ai/dsh-session'
 import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
@@ -18,7 +19,7 @@ import type { Principal, RemoteInvocation } from '@deepseek-ai/dsh-typert-protoc
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { ArtifactCatalogue } from '../src/catalogue.ts'
 import Artifacts from '../src/index.ts'
-import { ARTIFACT_DOWNLOAD_PATH } from '../src/types.ts'
+import { ARTIFACT_DOWNLOAD_PATH, ARTIFACT_OFFICE_PREVIEW_PATH } from '../src/types.ts'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface PrincipalMap {
@@ -210,3 +211,45 @@ it('coalesces a concurrent cold read and indexes a publication once after a call
     proceed.resolve(undefined)
   }
 })
+
+it('converts the sealed DOCX through the native provider for the owner', async ({ skip }) => {
+  const { ctx, store, root } = await fixture()
+  await ctx.plugin(Connection, { trustedHosts: [] })
+  await ctx.plugin(RemoteAccess)
+  await ctx.plugin(LocalAttachmentStore, { dshHome: root })
+  await ctx.plugin(OfficeKit, OfficeKitConfig({ outputDirectory: join(root, 'outputs') }))
+  const engine = await ctx.officeKit.discoverRuntime()
+  if (engine?.backend !== 'native') return skip('Native LibreOffice Kit is not installed on this host')
+  await ctx.plugin(Artifacts)
+
+  const name = 'published.docx'
+  const original = await readFile(new URL('../../../bundle/web-app/tests/fixtures/document-conversion.docx', import.meta.url))
+  const workspacePath = join(root, name)
+  await writeFile(workspacePath, original)
+  const snapshot = await ctx.attachments.saveFile({ name, data: await readFile(workspacePath) })
+  const event = presentation(name, 0, 100)
+  await store(sessionId('office'), [{ ...event, data: { ...event.data, files: [{ path: workspacePath }], snapshots: [snapshot] } }])
+  const overwritten = 'This mutable path no longer contains an Office document.'
+  await writeFile(workspacePath, overwritten)
+
+  const owner = ctx.connection.createPeer({ principal: { kind: 'owner' } })
+  const guest = ctx.connection.createPeer({ principal: { kind: 'artifacts-test-guest' } })
+  const handler = ctx.connection.createSharedFetchHandler('/api')
+  const url = (path: string) => new Request(`http://localhost${path}?sessionId=office&eventSeq=0&fileIndex=0`)
+  const read = vi.spyOn(ctx.attachments, 'readFileStream')
+  expect((await handler.fetch(url(ARTIFACT_OFFICE_PREVIEW_PATH), guest)).status).toBe(403)
+  expect(read).not.toHaveBeenCalled()
+
+  const response = await handler.fetch(url(ARTIFACT_OFFICE_PREVIEW_PATH), owner)
+  expect(response.status).toBe(200)
+  expect(response.headers.get('content-type')).toBe('application/pdf')
+  expect(response.headers.get('cache-control')).toBe('private, no-store')
+  const pdf = Buffer.from(await response.arrayBuffer())
+  expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
+  expect(response.headers.get('content-length')).toBe(String(pdf.length))
+  expect(read).toHaveBeenCalledExactlyOnceWith(snapshot, expect.any(AbortSignal))
+
+  const source = await handler.fetch(url(ARTIFACT_DOWNLOAD_PATH), owner)
+  expect(Buffer.from(await source.arrayBuffer())).toEqual(original)
+  expect(await readFile(workspacePath, 'utf8')).toBe(overwritten)
+}, 30_000)

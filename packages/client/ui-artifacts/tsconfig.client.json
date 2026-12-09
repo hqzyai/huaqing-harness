@@ -45,6 +45,9 @@
       "path": "../ui-sidebar"
     },
     {
+      "path": "../ui-sidebar-documentpreview/tsconfig.client.json"
+    },
+    {
       "path": "../ui-slots"
     },
     {

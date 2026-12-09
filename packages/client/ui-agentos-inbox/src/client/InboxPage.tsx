@@ -1,0 +1,146 @@
+/** Open a workspace notification and acknowledge it from the owner inbox. */
+import { useCallback, useId, useMemo, useRef } from 'react'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { Button, IconAlarmClockOutlineRegular, IconArchiveOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { EmployeeInboxItem } from '@deepseek-ai/dsh-client-ui-agentos-inbox/types'
+import type {} from './locales.ts'
+import { inboxKey, useInbox, type InboxOperations } from './use-inbox.ts'
+import css from './InboxPage.module.css'
+
+/** Source navigation, notification operations, and the current locale. */
+export interface InboxInjected extends InboxOperations {
+  /** Open the existing Conversation that owns this notification. */
+  readonly openSource: (id: SessionId) => void
+  readonly hooks: {
+    readonly language: {
+      getSnapshot(): string
+      subscribe(listener: () => void): () => void
+    }
+  }
+}
+
+/** The authorized main panel's localized inputs and operations. */
+export type InboxPageProps = PropsLocale<'employeeInbox'> & InjectFace<InboxInjected>
+
+function InboxRow({ item, t, formats, busy, marking, failed, openSource, acknowledge }: {
+  item: EmployeeInboxItem
+  t: InboxPageProps['t']
+  formats: { time: Intl.DateTimeFormat; bytes: Intl.NumberFormat }
+  busy: boolean
+  marking: boolean
+  failed: boolean
+  openSource: InboxInjected['openSource']
+  acknowledge: ReturnType<typeof useInbox>['acknowledge']
+}) {
+  const titleId = useId()
+  const openSourceButton = useRef<HTMLButtonElement>(null)
+  const markButton = useCallback((button: HTMLButtonElement | null) => {
+    if (button === null) return
+    return () => {
+      if (button.ownerDocument.activeElement === button) openSourceButton.current?.focus()
+    }
+  }, [])
+  const open = useCallback(() => { openSource(item.id.sessionId) }, [item, openSource])
+  const mark = useCallback(() => { if (!busy) void acknowledge(item.id) }, [acknowledge, busy, item])
+  const unread = item.readAt === undefined
+  const occurred = new Date(item.occurredAt)
+  const title = item.kind === 'artifact' ? item.name : t('task')
+  const trigger = item.kind === 'schedule' ? item.trigger : undefined
+  const detail = item.kind === 'artifact'
+    ? <>{t('artifact')} · {formats.bytes.format(item.bytes)}</>
+    : trigger && t(trigger)
+
+  return (
+    <li className={css.row} aria-busy={marking || undefined}>
+      <div className={css.details}>
+        {item.kind === 'artifact' ? <IconArchiveOutlineRegular size={24} /> : <IconAlarmClockOutlineRegular size={24} />}
+        <div>
+          <h2 id={titleId}>{title}</h2>
+          <div className={css.metadata}>
+            {detail !== undefined && <span>{detail}</span>}
+            <time dateTime={occurred.toISOString()}>{formats.time.format(occurred)}</time>
+            <span className={unread ? css.unread : undefined}>{t(unread ? 'unread' : 'read')}</span>
+          </div>
+          {failed && unread && <p className={css.error} role="alert">{t('markFailed')}</p>}
+        </div>
+      </div>
+      <div className={css.actions}>
+        <Button ref={openSourceButton} size="sm" variant="outline" aria-describedby={titleId} onClick={open}>
+          {t('openSource')}
+        </Button>
+        {unread && (
+          <Button ref={markButton} size="sm" variant="outline" aria-describedby={titleId} aria-disabled={busy || undefined}
+            onClick={mark}>
+            {t('markRead')}
+          </Button>
+        )}
+      </div>
+    </li>
+  )
+}
+
+/**
+ * Render the current employee workspace's notification receipts.
+ * @param props - owner-authorized operations and localized text.
+ * @returns the notifications panel.
+ */
+export function InboxPage({ readPage, follow, markRead, openSource, useLanguage, t }: InboxPageProps) {
+  const title = useId()
+  const language = useLanguage(value => value)
+  const formats = useMemo(() => ({
+    time: new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }),
+    bytes: new Intl.NumberFormat(language, { style: 'unit', unit: 'byte', unitDisplay: 'long' }),
+  }), [language])
+  const { state, load, liveFailed, restartFollow, marking, markFailure, acknowledge } = useInbox({ readPage, follow, markRead })
+  const items = state.page?.items
+  const before = state.page?.nextBefore
+  const retry = useCallback(() => { if (state.status === 'failed') void load(state.request) }, [load, state])
+  const loadMore = useCallback(() => {
+    if (before !== undefined) void load({ kind: 'more', before })
+  }, [before, load])
+
+  return (
+    <section className={css.panel} aria-labelledby={title}>
+      <div className={css.content}>
+        <header>
+          <h1 id={title}>{t('title')}</h1>
+          <p>{t('summary')}</p>
+        </header>
+        {liveFailed && (
+          <div className={css.notice}>
+            <p role="alert">{t('liveFailed')}</p>
+            <Button size="sm" variant="outline" onClick={restartFollow}>{t('retryLive')}</Button>
+          </div>
+        )}
+        {items !== undefined && items.length > 0 && (
+          <ul className={css.list} aria-label={t('list')} aria-busy={state.status === 'loading'}>
+            {items.map((item) => {
+              const key = inboxKey(item.id)
+              return <InboxRow key={key} item={item} t={t} formats={formats} busy={marking !== undefined}
+                marking={marking === key} failed={markFailure === key} openSource={openSource} acknowledge={acknowledge} />
+            })}
+          </ul>
+        )}
+        {state.status === 'ready' && items?.length === 0 && <p className={css.notice} role="status">{t('empty')}</p>}
+        {state.status === 'loading' && items === undefined && (
+          <div className={css.skeleton} role="status" aria-label={t('loading')} aria-busy="true">
+            <span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" />
+          </div>
+        )}
+        {state.status === 'failed' && (
+          <div className={css.notice}>
+            <p role="alert">{t('loadFailed')}</p>
+            <Button size="sm" variant="outline" onClick={retry}>{t('retry')}</Button>
+          </div>
+        )}
+        {before !== undefined && state.status !== 'failed' && (
+          <div className={css.notice}>
+            <Button size="sm" variant="outline" disabled={state.status === 'loading'}
+              onClick={loadMore}>{t('loadMore')}</Button>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}

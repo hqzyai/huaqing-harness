@@ -15,7 +15,7 @@ const overlay = vi.hoisted(() => ({ create: vi.fn(), render: vi.fn(), cancel: vi
 vi.mock('../src/client/pdf/text.ts', () => ({ pdfTextRenderer: (host: HTMLDivElement) => { overlay.create(host); return overlay.render } }))
 vi.mock('../src/client/pdf/runtime.ts', () => ({ openPdf: engine.open }))
 vi.mock('../src/client/pdf/document.ts', () => ({ renderPdfPage: engine.render }))
-import { PdfBody, type PdfBodyProps } from '../src/client/pdf/pdf.tsx'
+import { InlinePdf, PdfBody, type PdfBodyProps } from '../src/client/pdf/pdf.tsx'
 import { createPdfStore, type PdfState } from '../src/client/pdf/store.ts'
 import { en } from '../src/client/pdf/locales.ts'
 import { LoadingIndicator } from '../src/client/LoadingIndicator.tsx'
@@ -454,5 +454,43 @@ describe('PDF body', () => {
     await act(async () => { h.instance.actions.zoom(h.tabId, { kind: 'fixed', scale: 2 }) })
     expect(screen.queryByRole('alert')).toBeNull()
     expect(canvas.width).toBe(200)
+  })
+})
+
+describe('inline PDF', () => {
+  it('renders only the selected page, reuses the canvas, and releases the document on close', async () => {
+    const input = new TextEncoder().encode('published version')
+    const view = render(<InlinePdf data={input} t={makeTranslate(en)} loading={<LoadingIndicator label={en.loading} />} />)
+    const document = documentOf(2)
+    await act(async () => { loads[0]!.deferred.resolve(document) })
+    const first = await screen.findByRole('img', { name: 'PDF page 1' })
+    expect(engine.open.mock.calls[0]?.[0]).toBe(input)
+    expect(engine.render.mock.calls.map(([, page]) => page)).toEqual([1])
+    expect(screen.getByText('Page 1 of 2')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.nextPage }))
+    const second = await screen.findByRole('img', { name: 'PDF page 2' })
+    expect(first).toBe(second)
+    expect(screen.getByText('Page 2 of 2')).toBeTruthy()
+    expect(engine.render.mock.calls.map(([, page]) => page)).toEqual([1, 2])
+    expect(view.container.querySelectorAll('canvas')).toHaveLength(1)
+    view.unmount()
+    await act(async () => {})
+    expect((second as HTMLCanvasElement).width).toBe(0)
+    expect(engine.open.mock.calls[0]?.[1].aborted).toBe(true)
+    expect(loads[0]!.dispose).toHaveBeenCalledOnce()
+  })
+
+  it('cancels the previous page and waits for its work before drawing the next one', async () => {
+    const pending = Promise.withResolvers<{ width: number; height: number }>()
+    engine.render.mockReturnValueOnce(pending.promise)
+    render(<InlinePdf data={new Uint8Array(1)} t={makeTranslate(en)} loading={null} />)
+    await act(async () => { loads[0]!.deferred.resolve(documentOf(2)) })
+    fireEvent.click(screen.getByRole('button', { name: en.nextPage }))
+    await act(async () => {})
+    expect(engine.render.mock.calls[0]?.[3].aborted).toBe(true)
+    expect(engine.render).toHaveBeenCalledTimes(1)
+    await act(async () => { pending.resolve({ width: 100, height: 100 }) })
+    expect(await screen.findByRole('img', { name: 'PDF page 2' })).toBeTruthy()
+    expect(engine.render.mock.calls.map(([, page]) => page)).toEqual([1, 2])
   })
 })

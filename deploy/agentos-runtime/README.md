@@ -49,6 +49,8 @@ When the BFF supplies `AGENTOS_AGENT_INSTANCE_ID` and an `AGENTOS_HARNESS_PUBLIC
 
 The employee instance also enables [Artifacts](../../packages/client/ui-artifacts/README.md). The standard and PTC presets seal files published with `present` from the instance workspace and list the saved versions in Artifacts. Set `AGENTOS_HARNESS_PRESENT_MAX_TOTAL_BYTES` on the Runtime to limit the combined file bytes per `present` call. The default is 16 MiB and accepted values are decimal integers from 1 to 67108864. An invalid limit prevents employee Runtime startup.
 
+The employee instance also enables [Notifications](../../packages/client/ui-agentos-inbox/README.md). Published files, acknowledged Schedule deliveries, and saved read status are available after the Runtime restarts from the same employee data volume.
+
 When the BFF supplies its runtime event endpoint and instance credential, the managed runtime registers completed Harness sessions and title updates with AgentOS. The observability plugin continues to write traces directly to Langfuse. Enable Langfuse export on the managed profile to see the traces in the agent's session details.
 
 ## Runtime behavior

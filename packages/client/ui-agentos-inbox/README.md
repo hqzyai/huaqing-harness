@@ -1,0 +1,39 @@
+---
+description: "Review updates from sealed publications and acknowledged Schedule deliveries in an AgentOS employee workspace."
+kind: "package-reference"
+---
+
+# @deepseek-ai/dsh-client-ui-agentos-inbox
+
+English | [中文](README.zh.md)
+
+## Summary
+
+Track new file publications and Schedule deliveries for the owner of one employee Runtime. Read marks follow the employee across browsers.
+
+## Table of Contents
+
+- [Use this package](#use-this-package)
+- [Understand the implementation](#understand-the-implementation)
+- [Model Experience](#model-experience)
+
+<a id="use-this-package"></a>
+## Use this package
+
+Open **Notifications** in the [AgentOS employee Runtime](../../../deploy/agentos-runtime/README.md). Each explicitly sealed file version and each acknowledged Schedule message counts as one update. A scheduled message delivered on behalf of several tasks appears once. Open the source conversation from an update. Schedule notices show delivery time. The source conversation shows subsequent Agent activity.
+
+Mark an update as read to save its read status in your employee instance. Reopening the page, reconnecting, restarting the Runtime, or opening the same instance in another browser preserves the saved status. The inbox shows records still retained by [Artifacts](../ui-artifacts/README.md) and [Schedule](../../schedule/schedule/README.md). Deleting a Schedule task removes its saved history. The configured Schedule retention also limits which deliveries appear.
+
+<a id="understand-the-implementation"></a>
+## Understand the implementation
+
+The Host merges bounded pages from the sealed publication catalogue and saved Schedule deliveries. Only the authenticated owner may access the service. Every row and read acknowledgment applies the owner's access to its source Session. The inbox stores read timestamps in the private Runtime storage domain `employee_inbox`. An acknowledgment returns after persistence. The source Session and Schedule stores supply the notification content after restart.
+
+<a id="model-experience"></a>
+## Model Experience
+
+None, as the inbox projects records for the employee and records read times without adding model inputs.
+
+#### KV Cache effect
+
+Opening the inbox and marking updates read leave model requests and Session events unchanged.

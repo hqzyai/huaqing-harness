@@ -165,6 +165,16 @@ List the published files in one employee's dedicated AgentOS Runtime.
 @Remote async list(request: ArtifactListRequest, signal: AbortSignal): Promise<ArtifactListPage>
 
 /**
+ * Read a bounded catalogue page for a Host operation that already authenticated its caller.
+ * @param request - page size and optional exclusive cursor.
+ * @param signal - caller cancellation for the page read.
+ * @param allows - caller's access to the Session behind each publication.
+ * @param publishedBefore - exclusive upper time bound when no catalogue cursor is supplied.
+ * @returns sealed file metadata with the next catalogue cursor.
+ */
+listPublished( request: ArtifactListRequest, signal: AbortSignal, allows: (id: SessionId) => boolean, publishedBefore?: number, ): Promise<ArtifactListPage>
+
+/**
  * Look up an exact sealed file version for an already-authorized Runtime owner.
  * @param receipt - scoped Session event and file index claimed by the caller.
  * @param signal - caller cancellation for the lookup.
@@ -173,7 +183,7 @@ List the published files in one employee's dedicated AgentOS Runtime.
 resolve(receipt: ArtifactReceipt, signal: AbortSignal): Promise<FileAttachmentRef | undefined>
 ```
 
-Types: [ArtifactListPage](../../packages/client/ui-artifacts/README.md#understand-the-implementation) · [ArtifactListRequest](../../packages/client/ui-artifacts/README.md#understand-the-implementation) · [ArtifactReceipt](../../packages/client/ui-artifacts/README.md#understand-the-implementation) · [FileAttachmentRef](attachment.md)
+Types: [ArtifactListPage](../../packages/client/ui-artifacts/README.md#understand-the-implementation) · [ArtifactListRequest](../../packages/client/ui-artifacts/README.md#understand-the-implementation) · [ArtifactReceipt](../../packages/client/ui-artifacts/README.md#understand-the-implementation) · [FileAttachmentRef](attachment.md) · [SessionId](core.md)
 
 Source: [`packages/client/ui-artifacts/src/index.ts`](../../packages/client/ui-artifacts/src/index.ts)
 

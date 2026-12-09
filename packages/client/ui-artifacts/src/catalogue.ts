@@ -46,15 +46,18 @@ function cursorOf(item: ArtifactListItem): ArtifactListCursor {
   return { ...item.receipt, publishedAt: item.publishedAt }
 }
 
-function pageStart(rows: readonly ArtifactListItem[], cursor: ArtifactListCursor | undefined): number {
-  if (cursor === undefined) return 0
+function pageStart(
+  rows: readonly ArtifactListItem[], cursor: ArtifactListCursor | undefined, publishedBefore: number | undefined,
+): number {
+  if (cursor === undefined && publishedBefore === undefined) return 0
   let lower = 0
   let upper = rows.length
   while (lower < upper) {
     const middle = lower + Math.floor((upper - lower) / 2)
     const item = rows[middle]
     if (item === undefined) break
-    if (compare(cursorOf(item), cursor) <= 0) lower = middle + 1
+    if (cursor !== undefined ? compare(cursorOf(item), cursor) <= 0
+      : publishedBefore !== undefined && item.publishedAt >= publishedBefore) lower = middle + 1
     else upper = middle
   }
   return lower
@@ -142,9 +145,12 @@ export class ArtifactCatalogue {
    * @param request - bounded page size and optional exclusive cursor.
    * @param signal - caller cancellation for the page read.
    * @param allows - caller's access to the Session behind a receipt.
+   * @param publishedBefore - exclusive upper time bound when paginating across sources.
    * @returns the selected receipts and their next cursor.
    */
-  async page(request: ArtifactListRequest, signal: AbortSignal, allows: (id: SessionId) => boolean): Promise<ArtifactListPage> {
+  async page(
+    request: ArtifactListRequest, signal: AbortSignal, allows: (id: SessionId) => boolean, publishedBefore?: number,
+  ): Promise<ArtifactListPage> {
     const limit = checkedLimit(request)
     await this.readCurrent(signal)
     if (this.needsSort) {
@@ -152,7 +158,7 @@ export class ArtifactCatalogue {
         .sort((left, right) => compare(cursorOf(left), cursorOf(right)))
       this.needsSort = false
     }
-    const start = pageStart(this.sorted, request.before)
+    const start = pageStart(this.sorted, request.before, publishedBefore)
     const items: ArtifactListItem[] = []
     let last: ArtifactListItem | undefined
     for (let i = start; i < this.sorted.length; i++) {

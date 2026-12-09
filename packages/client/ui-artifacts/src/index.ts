@@ -1,9 +1,12 @@
 /** Employee Runtime Host endpoint for the owner-only published file catalogue. */
+import z from '@deepseek-ai/schemastery'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remote-access'
 import type { FileAttachmentRef } from '@deepseek-ai/dsh-attachment/types'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { ArtifactCatalogue } from './catalogue.ts'
+import { registerArtifactOfficePreview } from './office-preview.ts'
 import { registerArtifactDownload } from './download.ts'
 import type { ArtifactListPage, ArtifactListRequest, ArtifactReceipt } from './types.ts'
 
@@ -14,17 +17,34 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
+/** Resolved limits for published file operations. */
+export interface Config {
+  /** Deadline for an Office preview including provider queue waiting time. */
+  readonly officePreviewTimeoutMs: number
+}
+
+/** Defaults for the employee Runtime's artifact catalogue. */
+const Config: z<Partial<Config>, Config> = z.object({
+  officePreviewTimeoutMs: z.natural().min(1).max(2_147_483_647).default(10_000),
+})
+
 /** List the published files in one employee's dedicated AgentOS Runtime. */
 export class Artifacts extends TypertRemoteService {
+  static Config = Config
   static inject = ['remoteAccess', 'sessionPersistence', 'sessions', 'connection', 'attachments']
 
   private readonly catalogue: ArtifactCatalogue
 
-  /** @param ctx - Host context with the employee Runtime's isolated Session storage. */
-  constructor(ctx: Context) {
+  /**
+   * @param ctx - Host context with the employee Runtime's isolated Session storage.
+   * @param config - resolved deadline for the Office preview route.
+   */
+  constructor(ctx: Context, config: Config) {
     super(ctx, 'artifacts')
     this.catalogue = new ArtifactCatalogue(ctx)
-    registerArtifactDownload(ctx, (receipt, signal) => this.catalogue.resolve(receipt, signal))
+    const resolve = (receipt: ArtifactReceipt, signal: AbortSignal) => this.catalogue.resolve(receipt, signal)
+    registerArtifactDownload(ctx, resolve)
+    ctx.inject(['officeKit'], scope => registerArtifactOfficePreview(scope, resolve, config.officePreviewTimeoutMs))
   }
 
   /**
@@ -38,7 +58,21 @@ export class Artifacts extends TypertRemoteService {
     if (this.ctx.invocation?.peer.principal.kind !== 'owner') {
       throw new RemoteError('artifacts/owner-required', 'The owner of this Runtime can list its published files.', {})
     }
-    return this.catalogue.page(request, signal, id => this.ctx.remoteAccess.allows({ kind: 'session', id }))
+    return this.listPublished(request, signal, id => this.ctx.remoteAccess.allows({ kind: 'session', id }))
+  }
+
+  /**
+   * Read a bounded catalogue page for a Host operation that already authenticated its caller.
+   * @param request - page size and optional exclusive cursor.
+   * @param signal - caller cancellation for the page read.
+   * @param allows - caller's access to the Session behind each publication.
+   * @param publishedBefore - exclusive upper time bound when no catalogue cursor is supplied.
+   * @returns sealed file metadata with the next catalogue cursor.
+   */
+  listPublished(
+    request: ArtifactListRequest, signal: AbortSignal, allows: (id: SessionId) => boolean, publishedBefore?: number,
+  ): Promise<ArtifactListPage> {
+    return this.catalogue.page(request, signal, allows, publishedBefore)
   }
 
   /**

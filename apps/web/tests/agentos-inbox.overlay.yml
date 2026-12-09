@@ -1,0 +1,4 @@
+- id: ui-artifacts
+  disabled: false
+- id: ui-agentos-inbox
+  disabled: false

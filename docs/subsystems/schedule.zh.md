@@ -230,6 +230,22 @@ async list(request: ScheduleListRequest = {}): Promise<ScheduleListResult>
 @Remote('view') async view(request: ScheduleViewRequest): Promise<ScheduleViewResult>
 
 /**
+ * Read a bounded Host-wide page from the retained delivery receipts.
+ * @param request - page size and optional sort position or upper time bound.
+ * @param allows - caller's access to a delivery destination.
+ * @returns distinct acknowledged messages without opening their target Sessions.
+ */
+async inboxDeliveries( request: ScheduleInboxRequest, allows: (id: SessionId) => boolean, ): Promise<readonly ScheduleInboxDelivery[]>
+
+/**
+ * Check whether the task store retains the acknowledgment for one delivered message.
+ * @param sessionId - receipt's destination Session.
+ * @param messageId - receipt's delivered message identity.
+ * @returns whether an acknowledgment with both coordinates exists.
+ */
+async hasInboxDelivery(sessionId: SessionId, messageId: ScheduleInboxDelivery['messageId']): Promise<boolean>
+
+/**
  * Read one page of saved deliveries without activating or reading a target Session.
  * @param request - Task identity, explicit page size, and optional exclusive cursor.
  * @returns Newest-first saved deliveries, or a task/cursor lookup failure.
@@ -301,7 +317,7 @@ async history(request: ScheduleDeliveryHistoryRequest): Promise<ScheduleDelivery
 async edit( request: ScheduleEditRequest, actorSessionId?: SessionId, signal?: AbortSignal, ): Promise<ScheduleEditResult>
 ```
 
-Types: [SessionId](core.zh.md)
+Types: [ScheduleInboxDelivery](../../packages/schedule/schedule/README.zh.md) · [ScheduleInboxRequest](../../packages/schedule/schedule/README.zh.md) · [SessionId](core.zh.md)
 
 Source: [`packages/schedule/schedule/src/index.ts`](../../packages/schedule/schedule/src/index.ts)
 

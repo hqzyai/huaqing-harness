@@ -38,6 +38,7 @@ import { apply as registerMarkdown } from './markdown/index.ts'
 import { apply as registerHtml } from './html/index.ts'
 import { apply as registerImage } from './image/index.ts'
 import { apply as registerPdf } from './pdf/index.ts'
+import type { InlinePdfOwner } from './pdf/pdf.tsx'
 import { apply as registerCode } from './code/index.ts'
 import { apply as registerOffice } from './office/index.ts'
 import { apply as registerExcel } from './excel/index.ts'
@@ -82,6 +83,17 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Text-preview progress, paging, change, control, and failure lines. */
     sidebarDocumentPreview: import('./locales.ts').SidebarDocumentPreviewKey
+  }
+}
+
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+  interface SlotFactoryMap {
+    /** Page preview for complete authorized PDF bytes already read by a root panel. */
+    'document.pdf.inline': {
+      scope: 'root'
+      locale: 'sidebarPdf'
+      props: InlinePdfOwner
+    }
   }
 }
 

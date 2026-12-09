@@ -31,6 +31,7 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
   'packages/ssh/sandbox-ssh': { category: 'optional', reason: 'Remote confinement provider selected in an SSH composition.' },
   'packages/ssh/subprocess-ssh': { category: 'optional', reason: 'Remote process provider selected in an SSH composition.' },
   'packages/client/ui-agentos-employee-shell': { category: 'optional', reason: 'Personal center enabled by the AgentOS employee Dashboard runtime.' },
+  'packages/client/ui-agentos-inbox': { category: 'optional', reason: 'Durable read flags and notifications for dedicated AgentOS employee Runtimes.' },
   'packages/client/ui-artifacts': { category: 'optional', reason: 'Sealed file catalogue for the dedicated AgentOS employee Runtime.' },
   'packages/session/tool-session-control': { category: 'optional', reason: 'Cross-Session messaging enabled explicitly on the disabled dsh-web-app row.' },
   'packages/storage/storage-sqlite': { category: 'optional', reason: 'Persistent storage requires an explicit database path and backend selection.' },

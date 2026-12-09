@@ -30,7 +30,7 @@ const t: ArtifactPanelProps['t'] = (key, args) => (messages[key] ?? key).replace
 
 function panel(readPage: ArtifactPanelProps['readPage'], openSource = vi.fn<ArtifactPanelProps['openSource']>()) {
   return <ArtifactPanel readPage={readPage} openSource={openSource}
-    download={vi.fn()} readFile={vi.fn()}
+    download={vi.fn()} readFile={vi.fn()} renderFactorySlot={vi.fn()}
     useLanguage={select => select('en-US')} t={t} />
 }
 
@@ -128,4 +128,25 @@ it('clears the preceding cursor on filter changes and refreshes the matching lis
   fireEvent.click(screen.getByRole('button', { name: en.refresh }))
   await screen.findByText(workbook.name)
   expect(readPage).toHaveBeenNthCalledWith(3, { limit: 20, kind: 'spreadsheet' }, expect.any(AbortSignal))
+})
+
+it('offers preview for a bounded PDF and retains download for a larger one', async () => {
+  const oversized = { ...report, name: 'oversized.pdf', bytes: 16 * 1024 * 1024 + 1, receipt: { ...report.receipt, fileIndex: 2 } }
+  render(panel(vi.fn<ArtifactPanelProps['readPage']>().mockResolvedValue({ items: [report, oversized] })))
+  expect(await screen.findByRole('button', { name: 'Preview report.pdf' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Preview oversized.pdf' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Download oversized.pdf' })).toBeTruthy()
+})
+
+it('offers inline preview for sealed Office families without treating unsupported extensions as Office', async () => {
+  const extensions = ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'xlsm']
+  const items = extensions.map((extension, index) => ({
+    ...report, receipt: { ...report.receipt, fileIndex: index }, name: `published.${extension}`,
+  }))
+  render(panel(vi.fn<ArtifactPanelProps['readPage']>().mockResolvedValue({ items })))
+  await screen.findByRole('button', { name: 'Preview published.docx' })
+  for (const extension of extensions.slice(0, -1)) {
+    expect(screen.getByRole('button', { name: `Preview published.${extension}` })).toBeTruthy()
+  }
+  expect(screen.queryByRole('button', { name: 'Preview published.xlsm' })).toBeNull()
 })

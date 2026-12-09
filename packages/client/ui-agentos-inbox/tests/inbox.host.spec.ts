@@ -1,0 +1,174 @@
+/** Exercise both durable sources, Runtime owner authorization and persisted acknowledgments. */
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { Context } from '@deepseek-ai/cordis'
+import AgentRegistry from '@deepseek-ai/dsh-agent'
+import { createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
+import RemoteAccess from '@deepseek-ai/dsh-api-remote-access'
+import LocalAttachmentStore from '@deepseek-ai/dsh-attachment-local'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import * as Connection from '@deepseek-ai/dsh-client-connection'
+import Artifacts from '@deepseek-ai/dsh-client-ui-artifacts'
+import type { MessageId, ToolCallId } from '@deepseek-ai/dsh-llm/types'
+import Schedule, { ScheduleId, scheduleDomain } from '@deepseek-ai/dsh-schedule'
+import { SESSION_FORMAT_VERSION, SessionSeq, type SessionEvent, type SessionId } from '@deepseek-ai/dsh-session'
+import SessionData from '@deepseek-ai/dsh-session-data-persisted'
+import * as SessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
+import SessionProjection from '@deepseek-ai/dsh-session-projection'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import Storage from '@deepseek-ai/dsh-storage'
+import * as Domain from '@deepseek-ai/dsh-storage-domain'
+import * as JsonStorage from '@deepseek-ai/dsh-storage-json'
+import type { Principal, RemoteInvocation } from '@deepseek-ai/dsh-typert-protocol'
+import { expect, it, onTestFinished, vi } from 'vitest'
+import EmployeeInbox from '../src/index.ts'
+import type { EmployeeInboxArtifactId } from '../src/types.ts'
+
+declare module '@deepseek-ai/dsh-typert-protocol' {
+  interface PrincipalMap {
+    /** Untrusted peer used to verify that employee Remotes admit owners only. */
+    'employee-inbox-test-guest': { readonly kind: 'employee-inbox-test-guest' }
+  }
+}
+
+const session = brandString<SessionId>('employee:session')
+const deniedSession = brandString<SessionId>('another-session')
+const oldMessage = brandString<MessageId>('older')
+const batchMessage = brandString<MessageId>('batch')
+const instant = '2026-11-12T10:00:00.000Z'
+const now = Date.parse(instant)
+const old = '2026-11-12T09:00:00.000Z'
+const sealedId: EmployeeInboxArtifactId = { kind: 'artifact', sessionId: session, eventSeq: SessionSeq(0), fileIndex: 0 }
+
+async function directory(): Promise<string> {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-inbox-'))
+  onTestFinished(() => rm(root, { recursive: true, force: true }))
+  return root
+}
+
+async function boot(root: string, seed = false) {
+  const ctx = new Context()
+  onTestFinished(() => ctx.fiber.dispose())
+  await ctx.plugin(Storage)
+  await ctx.plugin(JsonStorage, { root: join(root, 'storage') })
+  await ctx.plugin(Domain, { backend: 'json' })
+  await ctx.plugin(SessionStore)
+  await ctx.plugin(SessionPersistence, { root: join(root, 'sessions'), compression: 'none' })
+  await ctx.plugin(SessionData)
+  await ctx.plugin(SessionProjection)
+  await ctx.plugin(AgentRegistry)
+  await ctx.plugin(Connection, { trustedHosts: [] })
+  await ctx.plugin(RemoteAccess)
+  await ctx.plugin(LocalAttachmentStore, { dshHome: root })
+  if (seed) {
+    const domain = await ctx.storageDomain.open(scheduleDomain)
+    const records = [
+      { messageId: oldMessage, targetSessionId: session, scheduledAt: old, deliveredAt: old },
+      { messageId: batchMessage, targetSessionId: session, scheduledAt: old, deliveredAt: instant, trigger: 'scheduled' as const },
+    ]
+    for (const key of ['schedule-a', 'schedule-b']) {
+      const id = ScheduleId(key)
+      await domain.table('tasks').put(id, {
+        record: { id, kind: 'after', title: key, prompt: 'Private instruction', afterSeconds: 1, scheduledAt: old },
+        target: { kind: 'session', sessionId: session },
+        status: 'ended', involvedSessionIds: [session],
+        lastDelivery: { messageId: batchMessage, targetSessionId: session, scheduledAt: old, deliveredAt: instant, trigger: 'scheduled' },
+        deliveryHistory: { records, earlierRecordsUnavailable: false, earlierRecordsPruned: false },
+      })
+    }
+    await domain.close()
+    const data = new Uint8Array([12, 34, 56])
+    const snapshot = await ctx.attachments.saveFile({ name: 'owned.txt', data })
+    const publication: SessionEvent<'deliverables/presented'> = {
+      type: 'deliverables/presented', seq: SessionSeq(0), time: now,
+      data: { turn: 1, callId: brandString<ToolCallId>('call'), files: [{ path: '/private/owned.txt' }], snapshots: [snapshot] },
+    }
+    for (const id of [session, deniedSession]) {
+      await using writer = await ctx.sessionPersistence.create({ id, version: SESSION_FORMAT_VERSION, isSeeded: false, createdAt: now })
+      await writer.append([
+        publication,
+        { ...publication, seq: SessionSeq(1), data: { turn: 1, callId: brandString<ToolCallId>('legacy'), files: [{ path: '/private/legacy.txt' }] } },
+      ])
+      await writer.flush()
+    }
+  }
+  await ctx.plugin(Schedule, {})
+  await ctx.plugin(Artifacts)
+  await ctx.plugin(EmployeeInbox)
+  return ctx
+}
+
+function caller(ctx: Context, principal: Principal) {
+  const peer = ctx.connection.createPeer({ principal })
+  const invocation: RemoteInvocation = {
+    request: { namespace: 'employeeInbox', method: 'list', args: {} },
+    service: 'employeeInbox', peer, signal: peer.signal, uplink: async function* () { return },
+  }
+  return { peer, inbox: ctx.extend({ invocation }).employeeInbox }
+}
+
+it('replays sealed files and distinct saved deliveries, with stable pagination and read marks across Runtime restarts', async () => {
+  const root = await directory()
+  const ctx = await boot(root, true)
+  const { inbox, peer } = caller(ctx, { kind: 'owner' })
+  vi.spyOn(ctx.remoteAccess, 'allows').mockImplementation(resource => resource.kind === 'session' && resource.id !== deniedSession)
+  const first = await inbox.list({ limit: 1 }, peer.signal)
+  expect(first.items).toEqual([{ kind: 'artifact', id: sealedId, occurredAt: now, name: 'owned.txt', bytes: 3 }])
+  expect(first.nextBefore).toEqual({ id: sealedId, occurredAt: now })
+  if (first.nextBefore === undefined) throw new Error('Expected a cursor after the publication')
+  const second = await inbox.list({ limit: 1, before: first.nextBefore }, peer.signal)
+  expect(second.items).toEqual([{
+    kind: 'schedule', id: { kind: 'schedule', sessionId: session, messageId: batchMessage }, occurredAt: now, trigger: 'scheduled',
+  }])
+  if (second.nextBefore === undefined) throw new Error('Expected a cursor after the delivery')
+  const third = await inbox.list({ limit: 1, before: second.nextBefore }, peer.signal)
+  expect(third).toEqual({ items: [{
+    kind: 'schedule', id: { kind: 'schedule', sessionId: session, messageId: oldMessage }, occurredAt: Date.parse(old),
+  }] })
+  await expect(inbox.markRead({ ...sealedId, sessionId: deniedSession }, peer.signal))
+    .rejects.toMatchObject({ code: 'employee-inbox/not-found' })
+  await expect(inbox.markRead({ ...sealedId, fileIndex: 1 }, peer.signal))
+    .rejects.toMatchObject({ code: 'employee-inbox/not-found' })
+  const [firstMark, sameMark] = await Promise.all([inbox.markRead(sealedId, peer.signal), inbox.markRead(sealedId, peer.signal)])
+  expect(firstMark).toEqual(sameMark)
+  await ctx.fiber.dispose()
+
+  const restarted = await boot(root)
+  const owner = caller(restarted, { kind: 'owner' })
+  const restored = await owner.inbox.list({ limit: 10 }, owner.peer.signal)
+  expect(restored.items).toHaveLength(4)
+  expect(restored.items.find(item => item.id.sessionId === session && item.kind === 'artifact')).toMatchObject(firstMark)
+  expect(restored.items.filter(item => item.kind === 'schedule')).toEqual([...second.items, ...third.items])
+  await expect(owner.inbox.markRead(sealedId, owner.peer.signal)).resolves.toEqual(firstMark)
+})
+
+it('admits no guests and signals a fresh read on follow, publication and committed marks', async () => {
+  const root = await directory()
+  const ctx = await boot(root, true)
+  const guest = caller(ctx, { kind: 'employee-inbox-test-guest' })
+  await expect(guest.inbox.list({ limit: 1 }, guest.peer.signal)).rejects.toMatchObject({ code: 'employee-inbox/owner-required' })
+  await expect(guest.inbox.markRead(sealedId, guest.peer.signal)).rejects.toMatchObject({ code: 'employee-inbox/owner-required' })
+  await expect(guest.inbox.follow(guest.peer.signal)[Symbol.asyncIterator]().next())
+    .rejects.toMatchObject({ code: 'employee-inbox/owner-required' })
+  const { inbox, peer } = caller(ctx, { kind: 'owner' })
+  await expect(inbox.list({ limit: 101 }, peer.signal)).rejects.toMatchObject({ code: 'gateway/bad-request' })
+  const disconnect = new AbortController()
+  const updates = inbox.follow(disconnect.signal)[Symbol.asyncIterator]()
+  try {
+    await expect(updates.next()).resolves.toEqual({ value: true, done: false })
+    const next = updates.next()
+    const live = await createLiveSession(ctx, { id: brandString<SessionId>('new-session') })
+    const ref = await ctx.attachments.saveFile({ name: 'new.txt', data: new Uint8Array([68]) })
+    live.append('deliverables/presented', { turn: 1, callId: brandString<ToolCallId>('new-call'), files: [{ path: '/private/new.txt' }], snapshots: [ref] })
+    await expect(next).resolves.toEqual({ value: true, done: false })
+    expect((await inbox.list({ limit: 10 }, peer.signal)).items).toContainEqual(expect.objectContaining({ name: 'new.txt' }))
+    const afterMark = updates.next()
+    const mark = await inbox.markRead(sealedId, peer.signal)
+    await expect(afterMark).resolves.toEqual({ value: true, done: false })
+    expect((await inbox.list({ limit: 10 }, peer.signal)).items.find(row => row.id.sessionId === session && row.kind === 'artifact')).toMatchObject(mark)
+  } finally {
+    disconnect.abort()
+    await updates.return?.()
+  }
+})

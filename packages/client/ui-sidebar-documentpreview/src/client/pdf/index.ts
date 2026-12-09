@@ -4,7 +4,7 @@ import { retainDocumentTabs } from '../document/tab-lifetime.ts'
 import type {} from '../index.ts'
 import type { DocumentPreviewDefinition } from '../document/registry.ts'
 import type { PdfBodyInjected } from './pdf.tsx'
-import { LazyPdfBody } from './LazyPdfBody.tsx'
+import { LazyInlinePdf, LazyPdfBody } from './LazyPdfBody.tsx'
 import type { BoundActions } from '@deepseek-ai/dsh-client-store'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { createPdfStore, type PdfStore } from './store.ts'
@@ -26,6 +26,9 @@ export function pdfBodyDefinition(title: () => string): DocumentPreviewDefinitio
 /** @param ctx - context carrying the locale, document registry, and slot registry. */
 export function apply(ctx: Context): void {
   ctx.effect(() => ctx.locale.register('sidebarPdf', { zh, en, ja, es, fr, de, ru, pt }))
+  ctx.effect(() => ctx.slots.registerFactory({
+    name: 'document.pdf.inline', scope: 'root', locale: 'sidebarPdf',
+  }, LazyInlinePdf))
   const t = ctx.locale.bind('sidebarPdf')
   ctx.effect(() => ctx.documentPreviews.register(pdfBodyDefinition(() => t('title'))))
   const presentation = pdfBodyRegistration(ctx)

@@ -67,6 +67,7 @@ test('only an employee Runtime passes its workspace and publication cap to the c
       await once(child, 'exit');
       const childState = JSON.parse(await readFile(statePath, 'utf8'));
       assert.equal(childState.rows.find(row => row.id === 'ui-artifacts')?.disabled, employee ? false : undefined);
+      assert.equal(childState.rows.find(row => row.id === 'ui-agentos-inbox')?.disabled, employee ? false : undefined);
       const workspace = await realpath(path.join(home, 'workspace'));
       assert.equal(await realpath(childState.cwd), workspace);
       if (employee) {
@@ -153,6 +154,7 @@ test('production employee CLI serves authenticated Web, WebSocket and the sealed
       return value.groups.find(group => group.id === 'agentos')?.models.map(model => model.id) ?? [];
     }
     assert.deepEqual(await rpc('artifacts/list', { request: {} }), { items: [] });
+    assert.deepEqual(await rpc('employeeInbox/list', { request: { limit: 20 } }), { items: [] });
     const { presets } = await rpc('agentPresets/list', {});
     for (const agentPreset of ['standard', 'ptc']) {
       const preset = presets.find(item => item.id === agentPreset);

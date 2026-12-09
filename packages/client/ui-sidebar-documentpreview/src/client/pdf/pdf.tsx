@@ -46,8 +46,8 @@ export function PdfBody(props: PdfBodyProps & { readonly loading: ReactNode }): 
   const { tab } = props.useTabInfo()
   const view = props.useStore(state => state.byTab[tab.id] ?? DEFAULT_PDF_VIEW)
   const data = props.content.kind === 'bytes' ? props.content.data : undefined
-  const [load, setLoad] = useState<LoadState>()
   const [attempt, setAttempt] = useState(0)
+  const load = usePdfLoad(data, attempt, tab.signal)
   const [pageWidth, setPageWidth] = useState<number>()
   const [renderZoom, setRenderZoom] = useState(1)
   const { retainTab, actions, t, ZoomViewport, zoomSurfaceClass } = props
@@ -65,23 +65,6 @@ export function PdfBody(props: PdfBodyProps & { readonly loading: ReactNode }): 
   const retry = useCallback(() => { setAttempt(value => value + 1) }, [])
 
   useEffect(() => { retainTab(tab.id, tab.signal) }, [retainTab, tab.id, tab.signal])
-  useEffect(() => {
-    if (data === undefined || tab.signal.aborted) return
-    const lifetime = new AbortController()
-    const signal = AbortSignal.any([lifetime.signal, tab.signal])
-    setLoad(undefined)
-    const session = openPdf(data, signal, (error) => {
-      if (!signal.aborted) setLoad({ kind: 'failed', data, error })
-    })
-    void session.document.then(
-      (document) => { if (!signal.aborted) setLoad({ kind: 'loaded', data, document }) },
-      (error: unknown) => { if (!signal.aborted) setLoad({ kind: 'failed', data, error }) },
-    )
-    return () => {
-      lifetime.abort()
-      void session.dispose()
-    }
-  }, [data, tab.signal, attempt])
   if (data === undefined) return <p className={css.status} role="alert">{t('unsupported')}</p>
   if (load?.data !== data) return props.loading
   if (load.kind === 'failed') {
@@ -101,6 +84,116 @@ export function PdfBody(props: PdfBodyProps & { readonly loading: ReactNode }): 
     signal={tab.signal} scrollportRef={props.scrollportRef} onPreference={setPreference} onRenderZoom={setRenderZoom}>
     {pages}
   </ZoomViewport>
+}
+
+function usePdfLoad(data: Uint8Array<ArrayBuffer> | undefined, attempt: number, ownerSignal?: AbortSignal): LoadState | undefined {
+  const [load, setLoad] = useState<LoadState>()
+  useEffect(() => {
+    if (data === undefined || ownerSignal?.aborted) return
+    const lifetime = new AbortController()
+    const signal = ownerSignal === undefined ? lifetime.signal : AbortSignal.any([lifetime.signal, ownerSignal])
+    setLoad(undefined)
+    const session = openPdf(data, signal, (error) => {
+      if (!signal.aborted) setLoad({ kind: 'failed', data, error })
+    })
+    void session.document.then(
+      (document) => { if (!signal.aborted) setLoad({ kind: 'loaded', data, document }) },
+      (error: unknown) => { if (!signal.aborted) setLoad({ kind: 'failed', data, error }) },
+    )
+    return () => {
+      lifetime.abort()
+      void session.dispose()
+    }
+  }, [data, ownerSignal, attempt])
+  return load?.data === data ? load : undefined
+}
+
+/** Complete authorized bytes supplied by the caller of the inline PDF factory. */
+export interface InlinePdfOwner {
+  readonly data: Uint8Array<ArrayBuffer>
+}
+
+/**
+ * Render one page of an in-memory PDF and release its resources when the preview closes.
+ * @param props - complete authorized bytes, copy, and PDF loading feedback.
+ * @returns inline PDF pagination and one page canvas.
+ */
+export function InlinePdf({ data, t, loading }: InlinePdfOwner & PropsLocale<'sidebarPdf'> & { loading: ReactNode }) {
+  const [selection, setSelection] = useState({ page: 1 })
+  const [attempt, setAttempt] = useState(0)
+  const load = usePdfLoad(data, attempt)
+  const total = load?.kind === 'loaded' ? load.document.numPages : 0
+  const retry = useCallback(() => { setAttempt(value => value + 1) }, [])
+  const previous = useCallback(() => { setSelection(value => ({ page: Math.max(1, value.page - 1) })) }, [])
+  const next = useCallback(() => { setSelection(value => ({ page: Math.min(total, value.page + 1) })) }, [total])
+  if (load === undefined) return loading
+  if (load.kind === 'failed') return <div className={css.status} role="alert">
+    <span>{inlineFailure(load.error, t)}</span>
+    <Button size="sm" onClick={retry}>{t('retry')}</Button>
+  </div>
+
+  const page = selection.page
+  return <div className={css.inline}>
+    <div className={css.pagination}>
+      <Button size="sm" variant="outline" disabled={page <= 1}
+        onClick={previous}>{t('previousPage')}</Button>
+      <span role="status">{t('pagePosition', { page, total })}</span>
+      <Button size="sm" variant="outline" disabled={page >= total}
+        onClick={next}>{t('nextPage')}</Button>
+    </div>
+    <InlinePdfPage document={load.document} selection={selection} t={t} />
+  </div>
+}
+
+function InlinePdfPage({ document, selection, t }: PropsLocale<'sidebarPdf'> & {
+  readonly document: PdfDocument
+  readonly selection: { readonly page: number }
+}) {
+  const { page } = selection
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const queue = useRef(Promise.resolve())
+  const [settled, setSettled] = useState<{ document: PdfDocument; selection: typeof selection; attempt: number; ok: boolean }>()
+  const [attempt, setAttempt] = useState(0)
+  const retry = useCallback(() => { setAttempt(value => value + 1) }, [])
+
+  useEffect(() => {
+    const node = canvas.current
+    if (node === null) return
+    return () => {
+      queue.current = queue.current.then(() => { node.width = node.height = 0 })
+    }
+  }, [])
+  useEffect(() => {
+    const node = canvas.current
+    if (node === null) return
+    const lifetime = new AbortController()
+    const signal = lifetime.signal
+    queue.current = queue.current.then(async () => {
+      try {
+        await renderPdfPage(document, page, node, signal, window.devicePixelRatio)
+        if (!signal.aborted) setSettled({ document, selection, attempt, ok: true })
+      } catch (_error: unknown) {
+        if (!signal.aborted) setSettled({ document, selection, attempt, ok: false })
+      }
+    })
+    return () => { lifetime.abort() }
+  }, [document, selection, page, attempt])
+
+  const result = settled?.document === document && settled.selection === selection && settled.attempt === attempt ? settled : undefined
+  return <div className={css.inlinePage}>
+    {result === undefined && <div className={css.status} role="status">{t('rendering')}</div>}
+    {result?.ok === false && <div className={css.status} role="alert">
+      <span>{t('inlineFailed')}</span>
+      <Button size="sm" onClick={retry}>{t('retry')}</Button>
+    </div>}
+    <canvas ref={canvas} hidden={result?.ok !== true} role="img" aria-label={t('pageImage', { page })} />
+  </div>
+}
+
+function inlineFailure(error: unknown, t: PropsLocale<'sidebarPdf'>['t']): string {
+  if (error instanceof PdfWorkerFailure) return t('workerFailed')
+  if (error instanceof Error && error.name === 'PasswordException') return t('password')
+  return t('inlineFailed')
 }
 
 function PdfPage({ document, page, requested: initiallyRequested, onVisible, signal, onWidth, zoom, zoomSurfaceClass, t }: {

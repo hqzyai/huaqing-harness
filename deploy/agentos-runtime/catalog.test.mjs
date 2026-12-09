@@ -59,6 +59,7 @@ test('only an identified AgentOS instance Web mount enables employee features', 
   assert.deepEqual(employeeProfileRows(environment), [
     { id: 'ui-agentos-employee-shell', disabled: false },
     { id: 'ui-artifacts', disabled: false },
+    { id: 'ui-agentos-inbox', disabled: false },
   ]);
   assert.throws(() => employeeProfileRows({ ...environment, AGENTOS_AGENT_INSTANCE_ID: 'other-instance' }), /configured instance Web mount/);
 });

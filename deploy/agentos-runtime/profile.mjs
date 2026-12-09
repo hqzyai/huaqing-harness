@@ -45,6 +45,7 @@ export function employeeProfileRows(environment) {
   return [
     { id: 'ui-agentos-employee-shell', disabled: false },
     { id: 'ui-artifacts', disabled: false },
+    { id: 'ui-agentos-inbox', disabled: false },
   ];
 }
 

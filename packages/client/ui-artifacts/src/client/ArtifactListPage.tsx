@@ -1,15 +1,20 @@
 /** Render the employee Artifact catalog and link to its publishing Sessions. */
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { Button, FileTypeIcon, IconArchiveOutlineRegular, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type {} from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
+import type { InjectFace, PropsLocale, PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { artifactKinds, type ArtifactKind, type ArtifactListItem, type ArtifactReceipt } from '../types.ts'
 import type { namespace } from './locales.ts'
 import { artifactRowKey, useArtifactList, type ReadArtifactPage } from './use-artifact-list.ts'
-import { canPreviewText } from './published-file.ts'
+import { artifactPreviewKind } from './published-file.ts'
 import css from './ArtifactListPage.module.css'
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
 type RecentDays = '' | '7' | '30'
+type PreviewContent =
+  | { readonly kind: 'text'; readonly text: string }
+  | { readonly kind: 'pdf'; readonly data: Uint8Array<ArrayBuffer> }
+type Preview = PreviewContent & { readonly key: string; readonly name: string }
 
 function startOfWindow(days: RecentDays): number | undefined {
   if (days !== '') return Date.now() - (Number(days) * MILLISECONDS_PER_DAY)
@@ -23,7 +28,7 @@ export interface ArtifactPanelInjected {
   readonly openSource: (sessionId: ArtifactReceipt['sessionId']) => void
   /** Request a browser download of the verified publication. */
   readonly download: (item: ArtifactListItem, signal: AbortSignal) => Promise<void>
-  /** Read the same publication version for the preview. */
+  /** Read the same publication version or its derived PDF for the preview. */
   readonly readFile: (item: ArtifactListItem, signal: AbortSignal) => Promise<Blob>
   readonly hooks: {
     readonly language: {
@@ -34,14 +39,14 @@ export interface ArtifactPanelInjected {
 }
 
 /** Props read by the Artifact catalog panel. */
-export type ArtifactPanelProps = PropsLocale<typeof namespace> & InjectFace<ArtifactPanelInjected>
+export type ArtifactPanelProps = PropsLocale<typeof namespace> & InjectFace<ArtifactPanelInjected> & PropsRenderFactories
 
 /**
  * Render the paged published artifact catalog.
  * @param props - authorized read and navigation actions and locale.
  * @returns the artifact list with loading, empty, and retry feedback.
  */
-export function ArtifactPanel({ readPage, openSource, download, readFile, useLanguage, t }: ArtifactPanelProps) {
+export function ArtifactPanel({ readPage, openSource, download, readFile, renderFactorySlot, useLanguage, t }: ArtifactPanelProps) {
   const titleId = useId()
   const previewId = useId()
   const previewHeading = useRef<HTMLHeadingElement>(null)
@@ -50,7 +55,7 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, useLan
   const [date, setDate] = useState<{ days: RecentDays; since: number | undefined }>({ days: '', since: undefined })
   const [fileBusy, setFileBusy] = useState(false)
   const [fileError, setFileError] = useState<'downloadFailed' | 'previewFailed' | undefined>()
-  const [preview, setPreview] = useState<{ name: string; text: string } | undefined>()
+  const [preview, setPreview] = useState<Preview>()
   useEffect(() => () => { active.current?.abort() }, [])
   useEffect(() => {
     if (preview !== undefined) previewHeading.current?.focus()
@@ -65,9 +70,14 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, useLan
     try {
       if (mode === 'download') await download(item, request.signal)
       else {
-        const text = await (await readFile(item, request.signal)).text()
+        const kind = artifactPreviewKind(item)
+        if (kind === undefined) return
+        const file = await readFile(item, request.signal)
+        const content: PreviewContent = kind === 'pdf'
+          ? { kind, data: new Uint8Array(await file.arrayBuffer()) }
+          : { kind, text: await file.text() }
         request.signal.throwIfAborted()
-        setPreview({ name: item.name, text })
+        setPreview({ ...content, key: artifactRowKey(item), name: item.name })
       }
     } catch (_error: unknown) {
       if (!request.signal.aborted) setFileError(mode === 'download' ? 'downloadFailed' : 'previewFailed')
@@ -130,12 +140,15 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, useLan
         {fileBusy && <div className={css.status} role="status" aria-label={t('readingFile')}><StateDot state="ongoing" /></div>}
         {fileError !== undefined && <p className={css.fileError} role="alert">{t(fileError)}</p>}
         {preview !== undefined && (
-          <section className={css.preview} aria-labelledby={previewId}>
+          <section key={preview.key} className={css.preview} aria-labelledby={previewId}>
             <header>
               <h2 id={previewId} ref={previewHeading} tabIndex={-1}>{preview.name}</h2>
               <Button size="sm" variant="outline" onClick={closePreview}>{t('closePreview')}</Button>
             </header>
-            <pre>{preview.text}</pre>
+            {preview.kind === 'text' ? <pre>{preview.text}</pre> : renderFactorySlot(
+              'document.pdf.inline', { data: preview.data },
+              { fallback: <p className={css.fileError} role="alert">{t('previewFailed')}</p> },
+            )}
           </section>
         )}
         {hasItems && <ul className={css.list} aria-label={t('list')}>
@@ -188,7 +201,7 @@ function ArtifactRow({ item, fileBusy, openFile, openSource, byteFormat, timeFor
         </div>
       </div>
       <div className={css.actions}>
-        {canPreviewText(item) && (
+        {artifactPreviewKind(item) !== undefined && (
           <Button size="sm" variant="outline" disabled={fileBusy}
             aria-label={t('previewNamed', { name: item.name })} onClick={preview}>
             {t('preview')}

@@ -22,6 +22,12 @@
       "path": "../../deliverables/tool-present"
     },
     {
+      "path": "../../document/office-kit"
+    },
+    {
+      "path": "../../../vendor/schemastery"
+    },
+    {
       "path": "../../session/session-persistence"
     },
     {

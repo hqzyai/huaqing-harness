@@ -14,7 +14,7 @@ import artifactsRemote from '@deepseek-ai/dsh-client-ui-artifacts/remote'
 import { createElement } from 'react'
 import { ArtifactPanel, type ArtifactPanelInjected } from './ArtifactListPage.tsx'
 import { en, namespace, zh } from './locales.ts'
-import { artifactDownloadUrl, readPublishedFile } from './published-file.ts'
+import { artifactDownloadUrl, readArtifactPreview, readPublishedFile } from './published-file.ts'
 
 const PANEL_ID = 'artifacts' as MainPanelId
 
@@ -49,7 +49,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
           read: async lifetime => (await readPublishedFile(item, AbortSignal.any([signal, lifetime]))).slice(),
         }, 'download')
       },
-      readFile: readPublishedFile,
+      readFile: readArtifactPreview,
       hooks: {
         language: {
           getSnapshot: () => scope.locale.getLocale().active,

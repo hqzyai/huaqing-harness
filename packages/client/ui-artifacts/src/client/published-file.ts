@@ -1,6 +1,8 @@
 /** Read the precise file version the Host listed for download or preview. */
 import type { ArtifactListItem, ArtifactReceipt } from '@deepseek-ai/dsh-client-ui-artifacts/types'
-import { ARTIFACT_DOWNLOAD_PATH } from '../types.ts'
+import {
+  ARTIFACT_DOWNLOAD_PATH, ARTIFACT_OFFICE_PREVIEW_PATH, MAX_ARTIFACT_PDF_PREVIEW_BYTES, artifactOfficeExtension,
+} from '../types.ts'
 
 const MAX_TEXT_PREVIEW_BYTES = 1024 * 1024
 const TEXT_FORMAT = /\.(?:txt|md|csv|tsv|log|json)$/iu
@@ -11,7 +13,11 @@ const TEXT_FORMAT = /\.(?:txt|md|csv|tsv|log|json)$/iu
  * @returns the same-origin download URL with this receipt's coordinates.
  */
 export function artifactDownloadUrl(receipt: ArtifactReceipt): URL {
-  const url = new URL(ARTIFACT_DOWNLOAD_PATH.slice(1), document.baseURI)
+  return artifactFileUrl(ARTIFACT_DOWNLOAD_PATH, receipt)
+}
+
+function artifactFileUrl(path: string, receipt: ArtifactReceipt): URL {
+  const url = new URL(path.slice(1), document.baseURI)
   if (url.origin !== window.location.origin) throw new Error('Published file route must be same-origin')
   url.search = new URLSearchParams({
     sessionId: receipt.sessionId,
@@ -28,9 +34,7 @@ export function artifactDownloadUrl(receipt: ArtifactReceipt): URL {
  * @returns the exact published file as a browser Blob.
  */
 export async function readPublishedFile(item: ArtifactListItem, signal: AbortSignal): Promise<Blob> {
-  const response = await fetch(artifactDownloadUrl(item.receipt), {
-    credentials: 'same-origin', mode: 'same-origin', redirect: 'error', cache: 'no-store', signal,
-  })
+  const response = await fetchArtifact(artifactDownloadUrl(item.receipt), signal)
   if (!response.ok || response.headers.get('content-length') !== String(item.bytes)) {
     throw new Error('Published file is unavailable')
   }
@@ -39,11 +43,36 @@ export async function readPublishedFile(item: ArtifactListItem, signal: AbortSig
   return file
 }
 
+function fetchArtifact(url: URL, signal: AbortSignal): Promise<Response> {
+  return fetch(url, { credentials: 'same-origin', mode: 'same-origin', redirect: 'error', cache: 'no-store', signal })
+}
+
 /**
- * Decide whether the panel can render a bounded plain-text preview.
- * @param item - sealed file metadata from the catalogue.
- * @returns whether the name and size fit the text preview.
+ * Load a sealed file's bounded preview, with Office converted to PDF by the Host.
+ * @param item - the file version requested by the owner.
+ * @param signal - cancels reading and conversion when this preview closes.
+ * @returns original text or PDF bytes, or the server's derived Office PDF.
  */
-export function canPreviewText(item: ArtifactListItem): boolean {
-  return item.bytes <= MAX_TEXT_PREVIEW_BYTES && TEXT_FORMAT.test(item.name)
+export async function readArtifactPreview(item: ArtifactListItem, signal: AbortSignal): Promise<Blob> {
+  if (artifactOfficeExtension(item.name) === undefined) return readPublishedFile(item, signal)
+  const response = await fetchArtifact(artifactFileUrl(ARTIFACT_OFFICE_PREVIEW_PATH, item.receipt), signal)
+  const size = Number(response.headers.get('content-length'))
+  if (!response.ok || response.headers.get('content-type') !== 'application/pdf'
+    || !Number.isSafeInteger(size) || size <= 0 || size > MAX_ARTIFACT_PDF_PREVIEW_BYTES) {
+    throw new Error('Published PDF preview is unavailable')
+  }
+  const file = await response.blob()
+  if (file.size !== size) throw new Error('Published PDF preview is incomplete')
+  return file
+}
+
+/**
+ * Select the bounded inline preview supported for a published file.
+ * @param item - sealed file metadata from the catalogue.
+ * @returns the preview to open, or undefined when the artifact can only be downloaded.
+ */
+export function artifactPreviewKind(item: ArtifactListItem): 'text' | 'pdf' | undefined {
+  if (item.bytes <= MAX_TEXT_PREVIEW_BYTES && TEXT_FORMAT.test(item.name)) return 'text'
+  if (item.bytes > 0 && item.bytes <= MAX_ARTIFACT_PDF_PREVIEW_BYTES
+    && (/\.pdf$/iu.test(item.name) || artifactOfficeExtension(item.name) !== undefined)) return 'pdf'
 }

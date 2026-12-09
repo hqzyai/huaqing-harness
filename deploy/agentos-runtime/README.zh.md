@@ -44,6 +44,8 @@ BFF 传入 `AGENTOS_AGENT_INSTANCE_ID` 和以对应实例 `/web/` 路径结尾�
 
 员工实例还启用[成果物](../../packages/client/ui-artifacts/README.zh.md)。标准和 PTC 预设中的 `present` 会封存从实例工作区发布的文件，并在成果物页面列出已保存的版本。Runtime 的 `AGENTOS_HARNESS_PRESENT_MAX_TOTAL_BYTES` 限制单次 `present` 发布文件的总字节数，默认 16 MiB，可配置为 1 至 67108864 的十进制整数。无效值会阻止员工 Runtime 启动。
 
+员工实例还启用[通知](../../packages/client/ui-agentos-inbox/README.zh.md)。使用同一员工数据卷重启 Runtime 后，仍可查看发布的文件、已确认的日程投递和保存的已读状态。
+
 打开模型选择器时，Runtime 会查询实例可见的模型目录，合并并发请求，默认复用 10 秒内的成功结果，可用 `AGENTOS_HARNESS_MODEL_CACHE_MS` 调整。目录加载失败后重试，或在 API 请求中传入 `force: true`，可跳过缓存。查询成功但目录为空时，AgentOS 提供方暂停展示，直到有模型可用。查询失败时保留当前提供方并报告错误。对话选择器只列出网关元数据确认属于 chat 的模型。托管配置中的选择器隐藏推理强度控件，确认唯一模型后以只读方式展示。只读状态下可通过 `/model` 刷新目录。托管配置关闭模型设置页及供应商配置引导。首次打开会话历史时按日期分组，员工切换后以所选视图为准。
 
 会话搜索也匹配当前实例中有权查看的消息正文。首次正文搜索时打开内存 SQLite 索引。搜索数据来自持久化会话日志。

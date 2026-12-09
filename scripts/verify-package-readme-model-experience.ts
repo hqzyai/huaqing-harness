@@ -133,6 +133,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/core/agent-tool-presentation': { kind: 'indirect', reason: 'The row only selects between the two projections dsh-tools owns; it registers no prompt, schema, or result of its own.' },
   'packages/ptc-runtime/ptc-runtime-node': { kind: 'indirect', reason: 'The Node process backend delegates model rendering to PTC mode in dsh-tools.' },
   'packages/client/ui-artifacts': { kind: 'none', reason: 'The published file catalogue reads sealed Session events for the Runtime owner and adds no model input.' },
+  'packages/client/ui-agentos-inbox': { kind: 'none', reason: 'Owner notifications and read state contribute no model input.' },
   'packages/client/ui-agentos-employee-shell': { kind: 'none', reason: 'Employee Dashboard profile and budget display contributes no model-facing data.' },
   'packages/client/ui-agent-preset': { kind: 'indirect', reason: 'Browser-side settings row; the preset it selects owns every model-facing effect.' },
   'packages/util/text-search': { kind: 'none', reason: 'Filters caller-owned in-memory lists for UI search boxes; registers nothing model-facing.' },

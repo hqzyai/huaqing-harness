@@ -83,6 +83,7 @@
     "@deepseek-ai/dsh-client-shortcuts": "workspace:*",
     "@deepseek-ai/dsh-client-ui-account-notifications": "workspace:*",
     "@deepseek-ai/dsh-client-ui-agentos-employee-shell": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-agentos-inbox": "workspace:*",
     "@deepseek-ai/dsh-client-ui-artifacts": "workspace:*",
     "@deepseek-ai/dsh-client-ui-agent-preset": "workspace:*",
     "@deepseek-ai/dsh-client-ui-agent-team": "workspace:*",

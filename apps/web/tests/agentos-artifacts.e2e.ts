@@ -9,6 +9,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { createUserMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
 import { SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-tool-present/types'
+import { pdfFixture } from '../../../packages/client/ui-sidebar-documentpreview/tests/pdf-fixture.ts'
 import { launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
 import { newEnglishPage, saveFailureShot } from './support.ts'
 import { openSyntheticSession } from './synthetic-session.ts'
@@ -17,14 +18,24 @@ const OVERLAY = fileURLToPath(new URL('./agentos-artifacts.overlay.yml', import.
 const MOUNT = '/api/agent-instances/employee-instance/web/'
 const SESSION_ID = brandString<SessionId>('employee-artifact-web-e2e')
 const FILE = 'published-report.txt'
+const PDF = 'published-pages.pdf'
+const OFFICE = 'published-report.docx'
+const OFFICE_FIXTURE = new URL('../../../packages/bundle/web-app/tests/fixtures/document-conversion.docx', import.meta.url)
+const PUBLISHED_PDF = pdfFixture()
 const PUBLISHED = 'published text:\nhello\n'
 const REWRITTEN = 'workspace text:\nwrong\n'
 
 /** Save the publication through the shipped attachment store and close the durable Session. */
 async function seedPublication(scaffold: WebScaffold) {
   const sourcePath = join(scaffold.workspaceCwd, FILE)
+  const pdfPath = join(scaffold.workspaceCwd, PDF)
+  const officePath = join(scaffold.workspaceCwd, OFFICE)
   await writeFile(sourcePath, PUBLISHED)
+  await writeFile(pdfPath, PUBLISHED_PDF)
+  await writeFile(officePath, await readFile(OFFICE_FIXTURE))
   const attachment = await scaffold.ctx.attachments.saveFile({ name: FILE, data: await readFile(sourcePath) })
+  const pdf = await scaffold.ctx.attachments.saveFile({ name: PDF, data: await readFile(pdfPath) })
+  const office = await scaffold.ctx.attachments.saveFile({ name: OFFICE, data: await readFile(officePath) })
 
   await using fixture = await openSyntheticSession(SESSION_ID)
   const { session } = fixture
@@ -36,8 +47,8 @@ async function seedPublication(scaffold: WebScaffold) {
   const publication = session.append('deliverables/presented', {
     turn: 1,
     callId: brandString<ToolCallId>('publish-report'),
-    files: [{ path: sourcePath }],
-    snapshots: [attachment],
+    files: [{ path: sourcePath }, { path: pdfPath }, { path: officePath }],
+    snapshots: [attachment, pdf, office],
   })
   session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
 
@@ -55,6 +66,8 @@ async function seedPublication(scaffold: WebScaffold) {
     await writer.close()
   }
   await writeFile(sourcePath, REWRITTEN)
+  await writeFile(pdfPath, REWRITTEN)
+  await writeFile(officePath, REWRITTEN)
   return publication.seq
 }
 
@@ -104,5 +117,50 @@ it.skipIf(webSnapshotMode() === 'record')('previews and downloads the published 
   expect(download.suggestedFilename()).toBe(FILE)
   expect(await readFile(await download.path(), 'utf8')).toBe(PUBLISHED)
   expect(await readFile(join(scaffold.workspaceCwd, FILE), 'utf8')).toBe(REWRITTEN)
+
+  const [pdfResponse, worker] = await Promise.all([
+    page.waitForResponse(candidate => new URL(candidate.url()).pathname === endpoint, { timeout: 15_000 }),
+    page.waitForEvent('worker', { predicate: candidate => candidate.url().startsWith('blob:'), timeout: 15_000 }),
+    list.getByRole('button', { name: `Preview ${PDF}`, exact: true }).click(),
+  ])
+  expect(Object.fromEntries(new URL(pdfResponse.url()).searchParams)).toEqual({
+    sessionId: SESSION_ID, eventSeq: String(eventSeq), fileIndex: '1',
+  })
+  expect(await pdfResponse.body()).toEqual(Buffer.from(PUBLISHED_PDF))
+  const pdfPanel = artifacts.getByRole('region', { name: PDF, exact: true })
+  const first = pdfPanel.getByRole('img', { name: 'PDF page 1', exact: true })
+  await first.waitFor({ timeout: 15_000 })
+  const firstPixel = await first.evaluate((canvas: HTMLCanvasElement) =>
+    Array.from(canvas.getContext('2d')!.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data))
+  expect(firstPixel[0]).toBeGreaterThan(firstPixel[2]!)
+  expect(await pdfPanel.getByText('Page 1 of 2', { exact: true }).count()).toBe(1)
+  await pdfPanel.getByRole('button', { name: 'Next page', exact: true }).click()
+  const second = pdfPanel.getByRole('img', { name: 'PDF page 2', exact: true })
+  await second.waitFor({ timeout: 15_000 })
+  const secondPixel = await second.evaluate((canvas: HTMLCanvasElement) =>
+    Array.from(canvas.getContext('2d')!.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data))
+  expect(secondPixel[2]).toBeGreaterThan(secondPixel[0]!)
+  expect(await pdfPanel.locator('canvas').count()).toBe(1)
+  expect(await pdfPanel.locator('iframe').count()).toBe(0)
+  await Promise.all([
+    worker.waitForEvent('close', { timeout: 15_000 }),
+    pdfPanel.getByRole('button', { name: 'Close preview', exact: true }).click(),
+  ])
+  expect(await readFile(join(scaffold.workspaceCwd, PDF), 'utf8')).toBe(REWRITTEN)
+
+  const officeEndpoint = `${MOUNT}api/artifacts.officePreview`
+  const [officeResponse] = await Promise.all([
+    page.waitForResponse(candidate => new URL(candidate.url()).pathname === officeEndpoint, { timeout: 30_000 }),
+    list.getByRole('button', { name: `Preview ${OFFICE}`, exact: true }).click(),
+  ])
+  expect(officeResponse.status()).toBe(200)
+  expect(Object.fromEntries(new URL(officeResponse.url()).searchParams)).toEqual({
+    sessionId: SESSION_ID, eventSeq: String(eventSeq), fileIndex: '2',
+  })
+  expect((await officeResponse.body()).subarray(0, 5).toString()).toBe('%PDF-')
+  const officePanel = artifacts.getByRole('region', { name: OFFICE, exact: true })
+  await officePanel.getByRole('img', { name: 'PDF page 1', exact: true }).waitFor({ timeout: 15_000 })
+  await officePanel.getByRole('button', { name: 'Close preview', exact: true }).click()
+  expect(await readFile(join(scaffold.workspaceCwd, OFFICE), 'utf8')).toBe(REWRITTEN)
   expect(tripwire.pageErrors).toEqual([])
 }, 120_000)

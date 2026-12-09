@@ -145,3 +145,32 @@
 .body .status {
   color: var(--dsw-alias-label-document-preview);
 }
+
+.inline {
+  min-width: 0;
+  background: var(--dsw-alias-bg-document-preview);
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  font-size: 13px;
+}
+
+.inlinePage {
+  max-height: min(68vh, 720px);
+  overflow: auto;
+  padding: 12px;
+}
+
+.inlinePage canvas:not([hidden]) {
+  display: block;
+  width: min(100%, var(--pdf-page-width));
+  height: auto;
+  margin-inline: auto;
+  box-shadow: var(--dsw-elevation-prominent);
+}

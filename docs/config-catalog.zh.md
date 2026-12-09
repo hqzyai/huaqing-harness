@@ -697,6 +697,23 @@ export interface AccountNotificationsConfig {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-client-ui-account-notifications -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-client-ui-artifacts -->
+<a id="deepseek-aidsh-client-ui-artifacts"></a>
+
+## `@deepseek-ai/dsh-client-ui-artifacts`
+
+- `inject`: `remoteAccess` · `sessionPersistence` · `sessions` · `connection` · `attachments`
+- `source`: [`packages/client/ui-artifacts/src/index.ts:21`](../packages/client/ui-artifacts/src/index.ts)
+
+```ts config-catalog
+/** Resolved limits for published file operations. */
+export interface Config {
+  /** Deadline for an Office preview including provider queue waiting time. */
+  readonly officePreviewTimeoutMs: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-client-ui-artifacts -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-client-ui-context-menu -->
 <a id="deepseek-aidsh-client-ui-context-menu"></a>
 
@@ -4014,7 +4031,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-schedule`
 
 - `inject`: `agents` · `sessions` · `storageDomain` · `sessionPersistence`
-- `source`: [`packages/schedule/schedule/src/index.ts:87`](../packages/schedule/schedule/src/index.ts)
+- `source`: [`packages/schedule/schedule/src/index.ts:91`](../packages/schedule/schedule/src/index.ts)
 
 ```ts config-catalog
 /** Configuration for the Host Schedule domain. */
@@ -6396,8 +6413,8 @@ export interface Config {
 | `@deepseek-ai/dsh-client-ui-agent-preset` | — | [`packages/client/ui-agent-preset/src/index.ts`](../packages/client/ui-agent-preset/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-agent-team` | — | [`packages/client/ui-agent-team/src/index.ts`](../packages/client/ui-agent-team/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-agentos-employee-shell` | — | [`packages/client/ui-agentos-employee-shell/src/index.ts`](../packages/client/ui-agentos-employee-shell/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-agentos-inbox` | `remoteAccess` · `artifacts` · `schedule` · `storageDomain` | [`packages/client/ui-agentos-inbox/src/index.ts`](../packages/client/ui-agentos-inbox/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-approval` | — | [`packages/client/ui-approval/src/index.ts`](../packages/client/ui-approval/src/index.ts) |
-| `@deepseek-ai/dsh-client-ui-artifacts` | `remoteAccess` · `sessionPersistence` · `sessions` · `connection` · `attachments` | [`packages/client/ui-artifacts/src/index.ts`](../packages/client/ui-artifacts/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-attachment` | — | [`packages/client/ui-attachment/src/index.ts`](../packages/client/ui-attachment/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-brand-official` | — | [`packages/client/ui-brand-official/src/index.ts`](../packages/client/ui-brand-official/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-chat` | — | [`packages/client/ui-chat/src/index.ts`](../packages/client/ui-chat/src/index.ts) |

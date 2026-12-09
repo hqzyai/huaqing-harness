@@ -20,6 +20,7 @@ import type {} from '@deepseek-ai/dsh-api-session-controller'
 import { ScheduleRuntime, type ScheduleRuntimeLimits } from './runtime.ts'
 import { scheduleDomain, scheduleTaskSchema, type ScheduleTask } from './storage.ts'
 import { deliveryHistoryPage } from './delivery-history.ts'
+import { listInboxDeliveries, type ScheduleInboxDelivery, type ScheduleInboxRequest } from './inbox-deliveries.ts'
 import { readDeliveryOutcome } from './delivery-outcome.ts'
 import { createScheduleRecord, updateScheduleRecord } from './update.ts'
 import {
@@ -497,6 +498,35 @@ export class ScheduleService extends TypertRemoteService {
   async view(request: ScheduleViewRequest): Promise<ScheduleViewResult> {
     const task = (await this.getDomain()).table('tasks').get(request.id)
     return task === undefined ? { id: request.id, code: 'schedule_not_found' } : this.entry(task)
+  }
+
+  /**
+   * Read a bounded Host-wide page from the retained delivery receipts.
+   * @param request - page size and optional sort position or upper time bound.
+   * @param allows - caller's access to a delivery destination.
+   * @returns distinct acknowledged messages without opening their target Sessions.
+   */
+  async inboxDeliveries(
+    request: ScheduleInboxRequest, allows: (id: SessionId) => boolean,
+  ): Promise<readonly ScheduleInboxDelivery[]> {
+    const tasks = (await this.getDomain()).table('tasks').entries()
+    return listInboxDeliveries(tasks, request, allows)
+  }
+
+  /**
+   * Check whether the task store retains the acknowledgment for one delivered message.
+   * @param sessionId - receipt's destination Session.
+   * @param messageId - receipt's delivered message identity.
+   * @returns whether an acknowledgment with both coordinates exists.
+   */
+  async hasInboxDelivery(sessionId: SessionId, messageId: ScheduleInboxDelivery['messageId']): Promise<boolean> {
+    const tasks = (await this.getDomain()).table('tasks').entries()
+    for (const [, task] of tasks) {
+      if (task.deliveryHistory.records.some(receipt => receipt.targetSessionId === sessionId && receipt.messageId === messageId)) {
+        return true
+      }
+    }
+    return false
   }
 
   /**

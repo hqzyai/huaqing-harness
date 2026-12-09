@@ -12,6 +12,10 @@ export const zh = {
   workerFailed: 'PDF 渲染进程无法继续，请重试',
   unsupported: 'PDF 预览需要完整文件内容',
   retry: '重试',
+  previousPage: '上一页',
+  nextPage: '下一页',
+  pagePosition: '第 {page} 页，共 {total} 页',
+  inlineFailed: '暂时无法显示 PDF',
 } satisfies Record<string, string>
 
 /** PDF translation keys shared by both dictionaries. */
@@ -29,6 +33,10 @@ export const en = {
   workerFailed: 'The PDF rendering process could not continue. Please retry.',
   unsupported: 'PDF preview requires the complete file contents.',
   retry: 'Retry',
+  previousPage: 'Previous page',
+  nextPage: 'Next page',
+  pagePosition: 'Page {page} of {total}',
+  inlineFailed: 'Could not display this PDF.',
 } satisfies Record<PdfLocaleKey, string>
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
@@ -50,6 +58,10 @@ export const ja = {
   'workerFailed': 'PDFのレンダリング処理を続行できませんでした。再試行してください。',
   'unsupported': 'PDFのプレビューには完全なファイル内容が必要です。',
   'retry': '再試行',
+  previousPage: '前のページ',
+  nextPage: '次のページ',
+  pagePosition: '{total} ページ中 {page} ページ目',
+  inlineFailed: 'PDF を表示できませんでした。',
 } satisfies Record<keyof typeof en, string>
 
 /** Spanish dictionary, checked against the English keys. */
@@ -64,6 +76,10 @@ export const es = {
   workerFailed: 'El proceso de renderizado de PDF no pudo continuar. Vuelva a intentarlo.',
   unsupported: 'La vista previa de PDF requiere el contenido completo del archivo.',
   retry: 'Reintentar',
+  previousPage: 'Página anterior',
+  nextPage: 'Página siguiente',
+  pagePosition: 'Página {page} de {total}',
+  inlineFailed: 'No se pudo mostrar este PDF.',
 } satisfies Record<keyof typeof en, string>
 
 /** French dictionary, checked against the English keys. */
@@ -78,6 +94,10 @@ export const fr = {
   workerFailed: "Le processus de rendu PDF n'a pas pu continuer. Veuillez réessayer.",
   unsupported: "L'aperçu PDF nécessite le contenu complet du fichier.",
   retry: 'Réessayer',
+  previousPage: 'Page précédente',
+  nextPage: 'Page suivante',
+  pagePosition: 'Page {page} sur {total}',
+  inlineFailed: 'Impossible d’afficher ce PDF.',
 } satisfies Record<keyof typeof en, string>
 
 /** German dictionary, checked against the English keys. */
@@ -92,6 +112,10 @@ export const de = {
   workerFailed: 'Der PDF-Rendering-Prozess konnte nicht fortgesetzt werden. Bitte versuchen Sie es erneut.',
   unsupported: 'Für die PDF-Vorschau ist der vollständige Dateiinhalt erforderlich.',
   retry: 'Erneut versuchen',
+  previousPage: 'Vorherige Seite',
+  nextPage: 'Nächste Seite',
+  pagePosition: 'Seite {page} von {total}',
+  inlineFailed: 'Diese PDF-Datei konnte nicht angezeigt werden.',
 } satisfies Record<keyof typeof en, string>
 
 /** Russian dictionary, checked against the English keys. */
@@ -106,6 +130,10 @@ export const ru = {
   workerFailed: 'Процесс рендеринга PDF не может быть продолжен. Пожалуйста, повторите попытку.',
   unsupported: 'Для предварительного просмотра PDF требуется полное содержимое файла.',
   retry: 'Повторить',
+  previousPage: 'Предыдущая страница',
+  nextPage: 'Следующая страница',
+  pagePosition: 'Страница {page} из {total}',
+  inlineFailed: 'Не удалось отобразить этот PDF.',
 } satisfies Record<keyof typeof en, string>
 
 /** Portuguese dictionary, checked against the English keys. */
@@ -120,4 +148,8 @@ export const pt = {
   workerFailed: 'O processo de renderização do PDF não pôde continuar. Por favor, tente novamente.',
   unsupported: 'A visualização do PDF requer o conteúdo completo do arquivo.',
   retry: 'Tentar novamente',
+  previousPage: 'Página anterior',
+  nextPage: 'Próxima página',
+  pagePosition: 'Página {page} de {total}',
+  inlineFailed: 'Não foi possível exibir este PDF.',
 } satisfies Record<keyof typeof en, string>

@@ -157,6 +157,41 @@ HTTP 提供方不限制目的地址：`web_fetch` 会像访问其他主机一样
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.zh.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
 
+<a id="ctxemployeeinbox--employeeinbox"></a>
+
+### `ctx.employeeInbox` — `EmployeeInbox`
+
+List and mark retained notifications for the authenticated owner of this Runtime.
+
+```ts cordis-catalog
+/**
+ * Read retained publications and acknowledged Schedule deliveries.
+ * @param request - bounded page size and optional exclusive cursor.
+ * @param signal - caller cancellation.
+ * @returns the next page with the owner's recorded read flags.
+ */
+@Remote async list(request: EmployeeInboxListRequest, signal: AbortSignal): Promise<EmployeeInboxPage>
+
+/**
+ * Persist the owner's first read time for one retained message.
+ * @param id - identity from a previously listed message.
+ * @param signal - caller cancellation before the durable write starts.
+ * @returns the first acknowledged read timestamp, including on retries.
+ */
+@Remote async markRead(id: EmployeeInboxMessageId, signal: AbortSignal): Promise<EmployeeInboxReadReceipt>
+
+/**
+ * Revalidate the page on connection and when a retained source or read flag changes.
+ * @param signal - caller cancellation for this stream.
+ * @returns invalidations coalesced to one pending signal.
+ */
+@Remote({ mode: 'stream' }) async *follow(signal: AbortSignal): AsyncIterable<true>
+```
+
+Types: [EmployeeInboxListRequest](../../packages/client/ui-agentos-inbox/README.zh.md#understand-the-implementation) · [EmployeeInboxMessageId](../../packages/client/ui-agentos-inbox/README.zh.md#understand-the-implementation) · [EmployeeInboxPage](../../packages/client/ui-agentos-inbox/README.zh.md#understand-the-implementation) · [EmployeeInboxReadReceipt](../../packages/client/ui-agentos-inbox/README.zh.md#understand-the-implementation)
+
+Source: [`packages/client/ui-agentos-inbox/src/index.ts`](../../packages/client/ui-agentos-inbox/src/index.ts)
+
 <a id="ctxweb--webruntime"></a>
 
 ### `ctx.web` — `WebRuntime`

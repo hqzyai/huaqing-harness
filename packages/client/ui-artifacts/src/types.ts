@@ -4,6 +4,26 @@ import type { SessionId, SessionSeq } from '@deepseek-ai/dsh-session/types'
 /** The owner-only Fetch route serving one sealed artifact. */
 export const ARTIFACT_DOWNLOAD_PATH = '/api/artifacts.download'
 
+/** Owner-only conversion of an exact Office publication to preview PDF. */
+export const ARTIFACT_OFFICE_PREVIEW_PATH = '/api/artifacts.officePreview'
+
+/** Complete binary preview memory limit shared by the Host and browser. */
+export const MAX_ARTIFACT_PDF_PREVIEW_BYTES = 16 * 1024 * 1024
+
+const OFFICE_EXTENSIONS = ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'] as const
+
+/**
+ * Identify the Office format from its sealed display filename.
+ * @param name - sanitized name recorded at publication.
+ * @returns the supported Office format, or undefined.
+ */
+export function artifactOfficeExtension(name: string): typeof OFFICE_EXTENSIONS[number] | undefined {
+  const dot = name.lastIndexOf('.')
+  if (dot <= 0) return
+  const suffix = name.slice(dot + 1).toLowerCase()
+  return OFFICE_EXTENSIONS.find(extension => extension === suffix)
+}
+
 /** Position of one file in a durable presentation event. */
 export interface ArtifactReceipt {
   /** Session that published the file. */
