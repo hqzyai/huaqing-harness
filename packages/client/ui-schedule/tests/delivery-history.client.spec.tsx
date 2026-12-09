@@ -12,6 +12,8 @@ import { zoneDifferingFrom, zoneOffsetMinutes } from './zone-fixture.ts'
 import { en, zh } from '../src/client/task-manager-locales.ts'
 import css from '../src/client/TaskManagerPage.module.css'
 
+const OCCURRENCE_TIME = `.${css.deliveryMetadata} time`
+
 type Result = Awaited<ReturnType<DeliveryHistoryInjected['loadHistory']>>
 const id = 'saved-task' as ScheduleId
 const sessionId = 'saved-session' as SessionId
@@ -51,7 +53,7 @@ async function reject(pending: ReturnType<typeof Promise.withResolvers<Result>>)
 }
 function occurrences(dictionary: typeof en | typeof zh = en): string[] {
   return screen.queryAllByRole('region', { name: dictionary['delivery.label'] })
-    .map(region => region.querySelector('time')?.dateTime ?? '')
+    .map(region => region.querySelector<HTMLTimeElement>(OCCURRENCE_TIME)?.dateTime ?? '')
 }
 /** Whether `later` follows `earlier` in document order. */
 function follows(earlier: Element, later: Element): boolean {
@@ -87,8 +89,15 @@ describe.each([en, zh])('saved delivery records', (dictionary) => {
     for (const [index, region] of regions.entries()) {
       expect(region.querySelector<HTMLElement>(`.${css.savedPrompt}`)!.textContent).toBe(records[index]!.prompt)
       const times = region.querySelectorAll('time')
-      expect(Array.from(times, time => time.dateTime)).toEqual([records[index]!.scheduledAt])
-      expect(times[0]!.textContent).toBe(formatScheduleNextRun(records[index]!.scheduledAt, dictionary['time.locale']))
+      const record = records[index]!
+      expect(Array.from(times, time => time.dateTime)).toEqual([record.deliveredAt, record.scheduledAt])
+      expect(times[0]!.parentElement?.textContent).toBe(
+        dictionary['delivery.deliveredAt'] + ' ' + formatScheduleNextRun(record.deliveredAt, dictionary['time.locale'], undefined, 'second'),
+      )
+      expect(times[1]!.parentElement?.textContent).toBe(
+        dictionary['delivery.scheduledOrRequestedAt'] + ' ' + formatScheduleNextRun(record.scheduledAt, dictionary['time.locale'], undefined, 'second'),
+      )
+      expect(times[0]!.textContent).not.toBe(times[1]!.textContent)
       expect(region.querySelector('img')).toBeNull()
       const open = within(region).getByRole('button')
       expect(open.textContent).toBe(dictionary['host.openDeliverySession'])
@@ -109,20 +118,20 @@ describe.each([en, zh])('saved delivery records', (dictionary) => {
     const body = region.querySelector<HTMLElement>(`.${css.deliveryBody}`)!
     expect(body.previousElementSibling).toBe(glyph)
     expect(body.parentElement).toBe(region)
-    const occurrence = body.querySelector<HTMLTimeElement>(`.${css.deliveryTime}`)!
-    expect(occurrence.textContent).toBe(formatScheduleNextRun(records[0]!.scheduledAt, en['time.locale']))
+    const deliveredAt = body.querySelector<HTMLTimeElement>(`.${css.deliveryTime} time`)!
+    expect(deliveredAt.textContent).toBe(formatScheduleNextRun(records[0]!.deliveredAt, en['time.locale'], undefined, 'second'))
     // The row's time is the locale-owned month name plus the clock field pair,
     // never the retired zero-padded `MM-DD` pair.
-    expect(occurrence.textContent).toMatch(/^[A-Za-z]{3,}\s\d{1,2}[, ]/)
-    expect(occurrence.textContent).toMatch(/\d{1,2}:\d{2}/)
-    expect(occurrence.textContent).not.toMatch(/\d{2}-\d{2}/)
+    expect(deliveredAt.textContent).toMatch(/^[A-Za-z]{3,}\s\d{1,2}[, ]/)
+    expect(deliveredAt.textContent).toMatch(/\d{1,2}:\d{2}:\d{2}/)
+    expect(deliveredAt.textContent).not.toMatch(/\d{2}-\d{2}/)
     const prompt = body.querySelector<HTMLElement>(`.${css.savedPrompt}`)!
     expect(prompt.textContent).toBe(records[0]!.prompt)
     expect(prompt.parentElement).toBe(body)
     const head = body.querySelector<HTMLElement>(`.${css.deliveryHead}`)!
-    expect(occurrence.parentElement).toBe(head)
+    expect(head.contains(deliveredAt)).toBe(true)
     expect(prompt.previousElementSibling).toBe(head)
-    expect(follows(occurrence, prompt)).toBe(true)
+    expect(follows(deliveredAt, prompt)).toBe(true)
     const stylesheet = readFileSync(resolvePath(import.meta.dirname, '../src/client/TaskManagerPage.module.css'), 'utf8')
     // The mock's `.history-row` plus `.automation-detail .history-row`: the
     // glyph column's 12px gap, the 14px/8px row box, and the 14px body step
@@ -149,7 +158,7 @@ describe.each([en, zh])('saved delivery records', (dictionary) => {
     const glyphRule = ruleBlock(stylesheet, 'deliveryGlyph')
     expect(glyphRule).toMatch(/margin-top:\s*6px;/)
     expect(glyphRule).toMatch(/color:\s*var\(--dsw-alias-label-tertiary\);/)
-    // The mock's `.delivery-record-title`: the compact occurrence time.
+    // The mock's `.delivery-record-title` treatment follows the delivery time.
     const occurrenceRule = ruleBlock(stylesheet, 'deliveryTime')
     expect(occurrenceRule).toMatch(/font-size:\s*14px;/)
     expect(occurrenceRule).toMatch(/line-height:\s*22px;/)
@@ -208,7 +217,7 @@ describe.each([en, zh])('saved delivery records', (dictionary) => {
     }
   })
 
-  it('reads legacy unavailability without inventing a prompt or a notice', async () => {
+  it('shows an unrecorded source for older receipts without inventing a prompt or pruning notice', async () => {
     const pending = Promise.withResolvers<Result>()
     const loadHistory = vi.fn<DeliveryHistoryInjected['loadHistory']>(() => pending.promise)
     render(<DeliveryHistory
@@ -221,7 +230,7 @@ describe.each([en, zh])('saved delivery records', (dictionary) => {
     } })
     const region = screen.getByRole('region', { name: dictionary['delivery.label'] })
     expect(region.querySelector(`.${css.savedPrompt}`)).toBeNull()
-    expect(region.querySelectorAll('p')).toHaveLength(0)
+    expect(screen.getAllByText(dictionary['delivery.triggerUnrecorded'])).toHaveLength(1)
     expect(occurrences(dictionary)).toEqual([receipt.scheduledAt])
     expect(screen.queryByRole('button', { name: dictionary['delivery.loadMore'] })).toBeNull()
     expect(screen.queryByText(dictionary['delivery.pruned'])).toBeNull()
@@ -319,15 +328,17 @@ describe.each([en, zh])('saved delivery records', (dictionary) => {
       timeZone={TASK_ZONE} loadHistory={loadHistory} t={makeTranslate(dictionary)}
     />)
     const region = (await screen.findAllByRole('region', { name: dictionary['delivery.label'] }))[0]!
-    const occurrence = region.querySelector<HTMLTimeElement>(`.${css.deliveryTime}`)!
+    const occurrence = region.querySelector<HTMLTimeElement>(OCCURRENCE_TIME)!
+    const deliveredAt = region.querySelector<HTMLTimeElement>(`.${css.deliveryTime} time`)!
     // Precondition: the two zones hold different offsets at this instant, so the
     // task-zone render cannot coincide with the browser-zone render.
     expect(zoneOffsetMinutes(TASK_ZONE, SAMPLED_INSTANT))
       .not.toBe(zoneOffsetMinutes(RUNNER_ZONE, SAMPLED_INSTANT))
-    const taskZone = formatScheduleNextRun(SAMPLED_INSTANT, dictionary['time.locale'], TASK_ZONE)
+    const taskZone = formatScheduleNextRun(SAMPLED_INSTANT, dictionary['time.locale'], TASK_ZONE, 'second')
     expect(occurrence.textContent).toBe(taskZone)
+    expect(deliveredAt.textContent).toBe(formatScheduleNextRun(records[0]!.deliveredAt, dictionary['time.locale'], TASK_ZONE, 'second'))
     // The runner's own zone formats this instant differently.
-    expect(taskZone).not.toBe(formatScheduleNextRun(SAMPLED_INSTANT, dictionary['time.locale']))
+    expect(taskZone).not.toBe(formatScheduleNextRun(SAMPLED_INSTANT, dictionary['time.locale'], undefined, 'second'))
   })
 })
 
@@ -417,7 +428,7 @@ it('offers the instruction toggle only while the collapsed instruction overflows
 
 it('appends real-sized pages stably without duplicate IDs and contains overlapping older-page requests', async () => {
   const h = mount()
-  await screen.findByText(formatScheduleNextRun(records[0]!.scheduledAt, en['time.locale']))
+  await screen.findByText(formatScheduleNextRun(records[0]!.scheduledAt, en['time.locale'], undefined, 'second'), { selector: OCCURRENCE_TIME })
   const pending = Promise.withResolvers<Result>()
   h.loadHistory.mockReturnValueOnce(pending.promise)
   const more = screen.getByRole('button', { name: en['delivery.loadMore'] })
@@ -430,14 +441,14 @@ it('appends real-sized pages stably without duplicate IDs and contains overlappi
   expect(occurrences()).toEqual(records.slice(0, 39).map(record => record.scheduledAt))
   h.loadHistory.mockResolvedValueOnce(result(39, 45))
   fireEvent.click(screen.getByRole('button', { name: en['delivery.loadMore'] }))
-  await screen.findByText(formatScheduleNextRun(records[44]!.scheduledAt, en['time.locale']))
+  await screen.findByText(formatScheduleNextRun(records[44]!.scheduledAt, en['time.locale'], undefined, 'second'), { selector: OCCURRENCE_TIME })
   expect(occurrences()).toEqual(records.map(record => record.scheduledAt))
   expect(screen.queryByRole('button', { name: en['delivery.loadMore'] })).toBeNull()
 })
 
 it.each(['remote', 'reject', 'cursor', 'missing'] as const)('preserves records on an older-page %s failure with the correct retry cursor', async (mode) => {
   const h = mount()
-  await screen.findByText(formatScheduleNextRun(records[0]!.scheduledAt, en['time.locale']))
+  await screen.findByText(formatScheduleNextRun(records[0]!.scheduledAt, en['time.locale'], undefined, 'second'), { selector: OCCURRENCE_TIME })
   const pending = Promise.withResolvers<Result>()
   h.loadHistory.mockReturnValueOnce(pending.promise)
   fireEvent.click(screen.getByRole('button', { name: en['delivery.loadMore'] }))
@@ -456,7 +467,7 @@ it.each(['remote', 'reject', 'cursor', 'missing'] as const)('preserves records o
 
 it.each(['success', 'rejection'] as const)('refreshes the newest page while ignoring an older-page late %s', async (outcome) => {
   const h = mount()
-  await screen.findByText(formatScheduleNextRun(records[0]!.scheduledAt, en['time.locale']))
+  await screen.findByText(formatScheduleNextRun(records[0]!.scheduledAt, en['time.locale'], undefined, 'second'), { selector: OCCURRENCE_TIME })
   const older = Promise.withResolvers<Result>()
   const newest = Promise.withResolvers<Result>()
   h.loadHistory.mockReturnValueOnce(older.promise).mockReturnValueOnce(newest.promise)
@@ -478,14 +489,14 @@ it.each(['success', 'rejection'] as const)('refreshes the newest page while igno
 
 it('preserves loaded records on failed receipt refresh and retries newest rather than the old cursor', async () => {
   const h = mount()
-  await screen.findByText(formatScheduleNextRun(records[0]!.scheduledAt, en['time.locale']))
+  await screen.findByText(formatScheduleNextRun(records[0]!.scheduledAt, en['time.locale'], undefined, 'second'), { selector: OCCURRENCE_TIME })
   h.loadHistory.mockResolvedValueOnce(transportFailure)
   h.view.rerender(<DeliveryHistory {...h.props} latestMessageId={'new-receipt' as ScheduleDeliveryRecord['messageId']} />)
   await screen.findByRole('alert')
   expect(occurrences()).toHaveLength(20)
   h.loadHistory.mockResolvedValueOnce(result(40, 45))
   fireEvent.click(screen.getByRole('button', { name: en['delivery.retry'] }))
-  await screen.findByText(formatScheduleNextRun(records[44]!.scheduledAt, en['time.locale']))
+  await screen.findByText(formatScheduleNextRun(records[44]!.scheduledAt, en['time.locale'], undefined, 'second'), { selector: OCCURRENCE_TIME })
   expect(h.loadHistory).toHaveBeenLastCalledWith({ id, limit: 20 })
   expect(occurrences()).toHaveLength(5)
 })

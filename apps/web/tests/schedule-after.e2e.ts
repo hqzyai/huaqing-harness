@@ -666,9 +666,12 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
     expect(saved.records).toHaveLength(2)
     expect(saved.records[1]).toEqual(latest)
     expect(saved.records[0]?.messageId).not.toBe(latest.messageId)
-    for (const record of saved.records) {
-      // Each saved occurrence renders its own scheduled instant.
-      expect(await recordsPanel.locator(`time[datetime="${record.scheduledAt}"]`).count()).toBe(1)
+    expect(await recordsPanel.getByText('The trigger source was not recorded.', { exact: true }).count()).toBe(1)
+    for (const [index, record] of saved.records.entries()) {
+      const receipt = receipts.nth(index)
+      expect(await receipt.locator('time').evaluateAll(times => times.map(time => time.getAttribute('datetime'))))
+        .toEqual([record.deliveredAt, record.scheduledAt])
+      expect(await receipt.getByRole('button', { name: 'Fixed-rate reminder batch' }).isEnabled()).toBe(true)
     }
     expect(await detail.getByRole('tab', { name: 'Records', exact: true }).getAttribute('aria-selected')).toBe('true')
     await detail.getByRole('tab', { name: 'Rules', exact: true }).click()

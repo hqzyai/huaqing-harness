@@ -13,7 +13,7 @@
 | EMP-01 | `ui-conversation` | 独立首页在创建 Session 前即可展示插件内容。进入会话时保留输入框。员工入口的提供方就绪后接入对应动作。 | 首页插槽已实现，员工入口待对接 | 77 项定向测试和 Chromium 启动检查通过，待员工联调 |
 | EMP-02 | `ui-workspace` | 按日期分组员工会话历史，保留现有会话操作和搜索。 | 日期分组和 Runtime 正文搜索已实现 | 597 项定向测试和 Chromium 历史、搜索检查通过，待员工联调 |
 | EMP-03 | `ui-model-selection` 与 `ui-settings-models` | 读取网关的授权模型，落实员工侧展示和选择规则。 | 托管选择器及模型设置入口已实现，办理锁定和服务端权限待接入 | 选择器及配置检查通过，待员工联调 |
-| EMP-04 | `ui-schedule` 与 `dsh-schedule` | 根据真实记录展示投递与执行结果，验证重启和休眠后的行为。 | 待开发 | 待验收 |
+| EMP-04 | `ui-schedule` 与 `dsh-schedule` | 根据真实记录展示投递与执行结果，验证重启和休眠后的行为。 | 投递时间和原会话跳转已实现，触发来源与执行结果待记录 | Chromium 回放和 Schedule 测试通过，待员工联调 |
 | EMP-05 | `agentos-employee-runtime` | 核验员工权限及资源归属，保留可恢复的办理和交付操作记录。 | 待开发 | 待验收 |
 | EMP-06 | `ui-agentos-employee-shell` | 接入 A 端员工及用量数据，挂载员工首页、授权导航和设置。 | 待开发 | 待验收 |
 | EMP-07 | `ui-agentos-tasks` | 持久化材料和确认状态，验证 OA 草稿可对账和更正。 | 待开发 | 待验收 |
@@ -49,6 +49,12 @@
 [模型选择插件](../packages/client/ui-model-selection/README.zh.md)通过 [AgentOS Runtime 配置](../deploy/agentos-runtime/README.zh.md)启用 `presentation: model-only`。唯一可用且已选中的模型以只读方式展示；目录有其他模型或需要恢复时，选择器仍可打开。`/model` 可刷新同一模型目录。托管配置停用 `ui-settings-models`，关闭模型设置页和供应商配置引导。办理中的模型锁定和服务端权限需随员工接入验收。
 
 `pnpm exec vitest run packages/client/ui-model-selection/tests` 的 115 项测试通过。`node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` 的 9 项测试通过。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/model-only.e2e.ts` 在 Chromium 通过，覆盖目录变化和选择第二个模型。插件源码与制品构建通过。
+
+### EMP-04 ui-schedule
+
+[自动化插件](../packages/client/ui-schedule/README.zh.md)在**投递记录**中分别显示会话收件箱确认的实际投递时间、计划或请求时间，并保留打开目标会话的入口。历史记录沿用现有存储格式。触发来源与每条记录的执行结果仍需可恢复的依据。
+
+`pnpm exec vitest run packages/client/ui-schedule/tests packages/schedule/schedule/tests` 的 1,614 项测试通过，覆盖重启恢复同一已排队投递、时钟行为和回执分页。重建客户端后执行 `DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/schedule-after.e2e.ts -t 'batches one latest occurrence'`，使用 Runtime 保存的回执及生成的会话完成浏览器回放。
 
 ## 联调依赖
 

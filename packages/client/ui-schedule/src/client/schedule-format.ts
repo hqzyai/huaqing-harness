@@ -351,10 +351,13 @@ export function formatScheduleFrequency(
  * @param scheduledAt - durable UTC target.
  * @param locale - BCP-47 locale owning the month name, day order, and clock.
  * @param timeZone - IANA zone of the task's own rule, or undefined for the browser zone.
+ * @param precision - Clock precision, defaulting to minutes. Use seconds to distinguish delivery times.
  * @returns the localized month, day, and time, with the year when it is not the
  * current one, or the raw instant when the value cannot be parsed.
  */
-export function formatScheduleNextRun(scheduledAt: string, locale: string, timeZone?: string): string {
+export function formatScheduleNextRun(
+  scheduledAt: string, locale: string, timeZone?: string, precision: 'minute' | 'second' = 'minute',
+): string {
   const at = Date.parse(scheduledAt)
   if (Number.isNaN(at)) return scheduledAt
   const zone = timeZone === undefined ? {} : { timeZone }
@@ -365,6 +368,7 @@ export function formatScheduleNextRun(scheduledAt: string, locale: string, timeZ
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
+    ...(precision === 'second' ? { second: '2-digit' as const } : {}),
     ...zone,
   }).format(at)
 }

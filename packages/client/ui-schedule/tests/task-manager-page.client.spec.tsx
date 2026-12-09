@@ -26,6 +26,8 @@ import modalCss from '../../ui-primitives/src/client/Modal.module.css'
 import pluginsCss from '../../ui-plugin-manager/src/client/PluginManagerPage.module.css'
 import { pinSystemZone } from './zone-fixture.ts'
 
+const OCCURRENCE_TIME = `.${css.deliveryMetadata} time`
+
 /** The Modal layer's own padding, which the delete dialog's cap has to clear. */
 const MODAL_LAYER_PADDING = 24
 
@@ -225,8 +227,8 @@ function detailViewLabels(dictionary: Dictionary) {
       empty: 'No delivery record available',
     }
     : {
-      tablist: '任务详情视图', rules: '规则', records: '任务运行记录',
-      empty: '暂无任务运行记录',
+      tablist: '任务详情视图', rules: '规则', records: '投递记录',
+      empty: '暂无投递记录',
     }
 }
 
@@ -303,7 +305,7 @@ function frequencyText(record: Entry, dictionary: Dictionary): string {
 
 /** The occurrence text a saved delivery states, in the UTC zone the fixtures' rules name. */
 function deliveryText(scheduledAt: string, dictionary: Dictionary): string {
-  return formatScheduleNextRun(scheduledAt, dictionary['time.locale'], 'UTC')
+  return formatScheduleNextRun(scheduledAt, dictionary['time.locale'], 'UTC', 'second')
 }
 
 /** The editor's instruction text, or undefined while delivery records are shown. */
@@ -1190,7 +1192,7 @@ describe.each([['English', en], ['Chinese', zh]] as const)('task detail views in
     const receipt = await within(recordPanel).findByRole('region', { name: dictionary['delivery.label'] })
     expect(h.props.loadHistory).toHaveBeenCalledExactlyOnceWith({ id: at.id, limit: 20 })
     expect(within(recordPanel).getAllByRole('region', { name: dictionary['delivery.label'] })).toHaveLength(1)
-    expect(receipt.querySelector<HTMLTimeElement>(`.${css.deliveryTime}`)?.dateTime).toBe(delivery.scheduledAt)
+    expect(receipt.querySelector<HTMLTimeElement>(OCCURRENCE_TIME)?.dateTime).toBe(delivery.scheduledAt)
     expect(receipt.querySelector('details')).toBeNull()
     // The saved delivery opens the Session that accepted it.
     expect(within(receipt).getAllByRole('button').map(button => button.textContent)).toEqual([alpha])
@@ -1204,7 +1206,8 @@ describe.each([['English', en], ['Chinese', zh]] as const)('task detail views in
     expect(detail.querySelector(`.${css.nextRun}`)).toBeNull()
     expect(editorPrompt(detail)).toBeUndefined()
     expect(recordPanel.textContent).not.toContain(at.prompt)
-    expect(recordPanel.querySelectorAll('time')).toHaveLength(1)
+    expect(Array.from(recordPanel.querySelectorAll('time'), time => time.dateTime))
+      .toEqual([delivery.deliveredAt, delivery.scheduledAt])
     // The linked-Session footer stays under both views.
     expect(recordPanel.contains(footer())).toBe(false)
     expect(within(footer()).getByRole('button', { name: dictionary['detail.openSession'] })).toBeDefined()
@@ -1418,7 +1421,6 @@ describe('saved-history task binding', () => {
     const record = await screen.findByRole('region', { name: dictionary['delivery.label'] })
     expect(record.textContent).not.toContain(at.prompt)
     expect(record.querySelector(`.${css.savedPrompt}`)).toBeNull()
-    expect(record.querySelectorAll('p')).toHaveLength(0)
     expect(record.querySelector('details')).toBeNull()
     // The record's only control opens the Session that accepted it.
     expect(within(record).getAllByRole('button').map(button => button.textContent)).toEqual([alpha])
@@ -1440,7 +1442,7 @@ describe('saved-history task binding', () => {
     expectDetailView(en, 'rules')
     expect(loadHistory).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('tab', { name: en['detail.records'] }))
-    await screen.findByText(deliveryText(every.scheduledAt, en))
+    await screen.findByText(deliveryText(every.scheduledAt, en), { selector: OCCURRENCE_TIME })
     expect(loadHistory).toHaveBeenLastCalledWith({ id: every.id, limit: 20 })
     await act(async () => {
       if (outcome === 'success') pending.resolve({ ok: true, value: {
@@ -1451,8 +1453,8 @@ describe('saved-history task binding', () => {
       await pending.promise.catch(() => {})
     })
     const panel = expectDetailView(en, 'records')
-    expect(within(panel).getByText(deliveryText(every.scheduledAt, en))).toBeDefined()
-    expect(within(panel).queryByText(deliveryText(delivery.scheduledAt, en))).toBeNull()
+    expect(within(panel).getByText(deliveryText(every.scheduledAt, en), { selector: OCCURRENCE_TIME })).toBeDefined()
+    expect(within(panel).queryByText(deliveryText(delivery.scheduledAt, en), { selector: OCCURRENCE_TIME })).toBeNull()
     expect(within(panel).queryByRole('alert')).toBeNull()
     expect(h.props.onOpenSession).not.toHaveBeenCalled()
     openMore()
@@ -1498,7 +1500,7 @@ describe('Task manager details', () => {
     expect(h.props.onOpenSession).toHaveBeenCalledExactlyOnceWith(alpha)
     fireEvent.click(within(detail).getByRole('tab', { name: detailViewLabels(dictionary).records }))
     const receipt = await within(expectDetailView(dictionary, 'records')).findByRole('region', { name: dictionary['delivery.label'] })
-    const occurrence = receipt.querySelector<HTMLTimeElement>(`.${css.deliveryTime}`)
+    const occurrence = receipt.querySelector<HTMLTimeElement>(OCCURRENCE_TIME)
     expect(occurrence?.dateTime).toBe(delivery.scheduledAt)
     expect(occurrence?.textContent).toBe(deliveryText(delivery.scheduledAt, dictionary))
     // The occurrence names its month in the active locale and never shows the
@@ -1507,7 +1509,8 @@ describe('Task manager details', () => {
     expect(occurrence?.textContent ?? '').not.toMatch(/\d{2}-\d{2}/)
     expect(receipt.querySelector('details')).toBeNull()
     expect(within(receipt).getAllByRole('button').map(button => button.textContent)).toEqual([alpha])
-    expect(receipt.querySelectorAll('time')).toHaveLength(1)
+    expect(Array.from(receipt.querySelectorAll('time'), time => time.dateTime))
+      .toEqual([delivery.deliveredAt, delivery.scheduledAt])
     expect(within(detail).queryByRole('region', { name: /history|历史/i })).toBeNull()
     // The linked-Session footer stays under Records.
     expect(within(detail.querySelector('footer')!).getByRole('button', { name: dictionary['detail.openSession'] })).toBeDefined()
@@ -1565,11 +1568,11 @@ describe('Task manager details', () => {
     h.update({ status: 'ready', records: [{ ...every, scheduledAt: '2026-10-01T09:35:01.000Z', lastDelivery: nextDelivery }] })
     expect(screen.getByRole('complementary')).toBe(detail)
     const panel = expectDetailView(dictionary, 'records')
-    await within(panel).findByText(deliveryText(nextDelivery.scheduledAt, dictionary))
+    await within(panel).findByText(deliveryText(nextDelivery.scheduledAt, dictionary), { selector: OCCURRENCE_TIME })
     const receipt = within(panel).getByRole('region', { name: dictionary['delivery.label'] })
-    expect(within(panel).queryByText(deliveryText(delivery.scheduledAt, dictionary))).toBeNull()
+    expect(within(panel).queryByText(deliveryText(delivery.scheduledAt, dictionary), { selector: OCCURRENCE_TIME })).toBeNull()
     expect(within(panel).getAllByRole('region', { name: dictionary['delivery.label'] })).toHaveLength(1)
-    expect(receipt.querySelector<HTMLTimeElement>(`.${css.deliveryTime}`)?.dateTime).toBe(nextDelivery.scheduledAt)
+    expect(receipt.querySelector<HTMLTimeElement>(OCCURRENCE_TIME)?.dateTime).toBe(nextDelivery.scheduledAt)
     // Records shows no next-run line; the line returns with Rules.
     expect(visibleText(detail, dictionary['detail.nextRun'])).toHaveLength(0)
     expect(nextRunTime(detail)).toBeNull()

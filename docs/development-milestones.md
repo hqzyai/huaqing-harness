@@ -13,7 +13,7 @@ Deliver the employee Web plugins in `feat/add-plugin` and verify the employee pr
 | EMP-01 | `ui-conversation` | Standalone home contributions work before Session creation and leave the live composer intact. Integrate the employee entry actions once their providers are available. | Home Slots implemented; employee actions pending | 77 focused tests and Chrome startup checks passed; employee acceptance pending |
 | EMP-02 | `ui-workspace` | Group employee history by date and preserve the existing Session actions and search. | Date view and Runtime content search implemented | 597 focused tests and Chrome history/search checks passed; employee acceptance pending |
 | EMP-03 | `ui-model-selection` and `ui-settings-models` | Use verified gateway model visibility and apply the employee display and selection policy. | Managed picker and Models settings visibility implemented; task lock and service permissions pending | Picker and profile checks passed; employee acceptance pending |
-| EMP-04 | `ui-schedule` and `dsh-schedule` | Show delivery and execution outcomes from their recorded sources. Verify restart and suspension behavior. | Pending | Pending |
+| EMP-04 | `ui-schedule` and `dsh-schedule` | Show delivery and execution outcomes from their recorded sources. Verify restart and suspension behavior. | Saved delivery times and Session links implemented; trigger source and execution outcome pending | Chromium replay and Schedule tests passed; employee acceptance pending |
 | EMP-05 | `agentos-employee-runtime` | Check employee and resource ownership. Retain resumable task and delivery operation records. | Pending | Pending |
 | EMP-06 | `ui-agentos-employee-shell` | Mount employee home, authorised navigation and settings with A employee and usage data. | Pending | Pending |
 | EMP-07 | `ui-agentos-tasks` | Persist material and confirmation state and verify an OA draft can be reconciled and corrected. | Pending | Pending |
@@ -49,6 +49,12 @@ The browser Remote now accepts omitted trailing JSON arguments when their descri
 The [model selection plugin](../packages/client/ui-model-selection/README.md) accepts `presentation: model-only` from the [AgentOS Runtime overlay](../deploy/agentos-runtime/README.md). A confirmed selectable model becomes read-only when it is the only model. The picker stays available with alternatives or a catalog that needs recovery. The `/model` command refreshes the same directory. The overlay disables `ui-settings-models` to remove the self-service Models page and its setup prompt. Service permissions and the model lock during an active expert task require employee integration.
 
 `pnpm exec vitest run packages/client/ui-model-selection/tests` passed 115 tests. `node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` passed 9 tests. `DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/model-only.e2e.ts` passed in Chromium, including reacting to a catalog change and selecting a second model. The source and artifact build passed for the plugin change.
+
+### EMP-04 ui-schedule
+
+The [Schedule UI](../packages/client/ui-schedule/README.md) shows the saved inbox acknowledgement and the planned or requested time separately in **Delivery records**. Open a saved target Session to see the conversation that handled the delivery. Historical records retain their existing storage format. Trigger provenance and a per-record execution result still need durable evidence.
+
+`pnpm exec vitest run packages/client/ui-schedule/tests packages/schedule/schedule/tests` passed 1,614 tests, including recovery of the same queued delivery after restart, time-source behavior and receipt pagination. `DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/schedule-after.e2e.ts -t 'batches one latest occurrence'` passed against the rebuilt client, using the runtime's saved receipts and produced conversation.
 
 ## Integration dependencies
 
