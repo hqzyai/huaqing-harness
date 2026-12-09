@@ -3,26 +3,26 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/ui-agentos-employee-shell/README.md
 /:
-  en: d89c4facdcd26352
-  zh: 73e09ce2eb7ca50b
+  en: 0d1d2d492f40afc3
+  zh: a8d2cb9453002f81
 /deepseek-ai-dsh-client-ui-agentos-employee-shell:
   en: 5e48cf6541c52e80
   zh: 0e85c8a6d3f5e184
 /deepseek-ai-dsh-client-ui-agentos-employee-shell/summary:
-  en: e21614ceba41adc4
-  zh: c4c6c8db674ab713
+  en: c58f7fb789d7636a
+  zh: 74f020a17804ebfe
 /deepseek-ai-dsh-client-ui-agentos-employee-shell/table-of-contents:
   en: 7d1fcea122001e0e
   zh: d04eee0e25ea48a7
 /deepseek-ai-dsh-client-ui-agentos-employee-shell/use-this-package:
-  en: 858fd16d16c05388
-  zh: 624a7b35f4624761
+  en: d5c83feb6fa6766a
+  zh: a399b2fd08c9de21
 /deepseek-ai-dsh-client-ui-agentos-employee-shell/understand-the-implementation:
-  en: e17055f752a060f5
-  zh: f5eb4068b6ecc507
+  en: dc75ecd1f3131806
+  zh: fc7866e679941fce
 /deepseek-ai-dsh-client-ui-agentos-employee-shell/model-experience:
-  en: abd8554ee374bab5
-  zh: e723e2bc7e53f338
+  en: 1734a7c6eaf39405
+  zh: 792ac50381d22e3a
 /deepseek-ai-dsh-client-ui-agentos-employee-shell/model-experience/kv-cache-effect:
-  en: f54016234fedb349
-  zh: 52cf55d023e80e60
+  en: ca42d5e6bb7b64b4
+  zh: 50895b6798341315

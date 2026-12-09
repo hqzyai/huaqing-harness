@@ -1,4 +1,4 @@
-/** Register the employee personal center in the existing Settings dialog. */
+/** Register the employee home greeting and Personal center. */
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
@@ -7,13 +7,14 @@ import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { IconUserOutlineMedium } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { createElement } from 'react'
 import { EmployeeCenter, type EmployeeCenterInjected } from './EmployeeCenter.tsx'
+import { EmployeeGreeting } from './EmployeeGreeting.tsx'
 import { en, zh } from './locales.ts'
-import { loadEmployeeProfile } from './personal-center.ts'
+import { loadEmployeeProfile, type ReadEmployeeProfile } from './personal-center.ts'
 
 const NS = 'agentos.employeeCenter'
 const SECTION_ID = 'agentos-personal-center'
 
-/** Required browser services for the employee Settings contribution. */
+/** Required browser services for the employee home and Settings contributions. */
 export const inject = ['slots', 'locale']
 
 function EmployeeCenterIcon({ size }: PropsRuntime<'settings.section.icon'>) {
@@ -21,14 +22,17 @@ function EmployeeCenterIcon({ size }: PropsRuntime<'settings.section.icon'>) {
 }
 
 /**
- * Register localized personal-center content and its navigation icon.
+ * Register the localized home greeting, Personal center, and its navigation icon.
  * @param ctx - Client plugin context.
  */
 export function apply(ctx: Context): void {
   ctx.effect(() => ctx.locale.register(NS, { en, zh }), 'agentos-employee-shell: dictionaries')
   const t = ctx.locale.bind(NS)
+  const load: ReadEmployeeProfile = signal => loadEmployeeProfile({
+    baseURI: document.baseURI, origin: window.location.origin,
+  }, signal)
   const injected: EmployeeCenterInjected = {
-    load: signal => loadEmployeeProfile({ baseURI: document.baseURI, origin: window.location.origin }, signal),
+    load,
     hooks: {
       language: {
         getSnapshot: () => ctx.locale.getLocale().active,
@@ -36,6 +40,11 @@ export function apply(ctx: Context): void {
       },
     },
   }
+  ctx.slots.inject('conversation.hero.headline', () => ctx.slots.register({
+    name: 'conversation.hero.headline',
+    locale: NS,
+    inject: () => ({ load }),
+  }, EmployeeGreeting))
   ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section',
     id: SECTION_ID,

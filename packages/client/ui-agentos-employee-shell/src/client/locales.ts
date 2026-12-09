@@ -1,6 +1,8 @@
-/** Personal center labels and recovery instructions. */
+/** Employee greeting, Personal center labels, and recovery instructions. */
 
+/** English employee shell copy. */
 export const en = {
+  greeting: 'Hello, {name}',
   title: 'Personal center',
   identity: 'Employee profile',
   name: 'Name',
@@ -22,12 +24,14 @@ export const en = {
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
-    /** Employee personal center copy. */
+    /** Employee home and Personal center copy. */
     'agentos.employeeCenter': keyof typeof en
   }
 }
 
+/** Simplified Chinese employee shell copy. */
 export const zh: Record<keyof typeof en, string> = {
+  greeting: '你好，{name}',
   title: '个人中心',
   identity: '员工资料',
   name: '姓名',

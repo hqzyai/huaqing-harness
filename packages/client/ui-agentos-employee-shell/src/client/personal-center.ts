@@ -31,17 +31,20 @@ export type EmployeeProfileResult =
   | { readonly status: 'expired' }
   | { readonly status: 'unavailable' }
 
+/** Execute one Dashboard profile read for a visible employee surface. */
+export type ReadEmployeeProfile = (signal: AbortSignal) => Promise<EmployeeProfileResult>
+
 /**
  * Read the employee profile over the existing Dashboard session.
- * @param source.baseURI - document base URL supplied by the instance Web mount.
- * @param source.origin - origin of the current browser document.
- * @param signal - cancels the request and response read when the section closes or pauses.
+ * @param source - instance Web base URL and the current browser document origin.
+ * @param signal - cancels the request and response read when its consumer closes or pauses.
  * @returns the validated identity and budget or a localized-recovery discriminant.
  */
 export async function loadEmployeeProfile(
-  { baseURI, origin }: { baseURI: string; origin: string },
+  source: { baseURI: string; origin: string },
   signal: AbortSignal,
 ): Promise<EmployeeProfileResult> {
+  const { baseURI, origin } = source
   try {
     const base = new URL(baseURI)
     if (base.origin !== origin || base.username !== '' || base.password !== ''

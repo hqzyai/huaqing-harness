@@ -451,6 +451,9 @@ describe('Hero chrome', () => {
     // The occupant receives only the requested edge; it styles its own mark.
     expect(renderSlot.mock.calls[0]?.[1]).toEqual({ size: 34 })
     expect(renderSlot.mock.calls[0]?.[2]?.fallback).toBeTruthy()
+    expect(renderSlot.mock.calls[1]).toEqual([
+      'conversation.hero.headline', { defaultHeadline: 'Huaqing Harness' }, { fallback: 'Huaqing Harness' },
+    ])
   })
 
   it('shows an owner headline instead of the default headline', () => {

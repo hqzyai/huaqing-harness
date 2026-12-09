@@ -1,4 +1,4 @@
-/** The built employee settings page uses the same-origin AgentOS Dashboard endpoint. */
+/** The built employee home and Settings use the same-origin AgentOS Dashboard endpoint. */
 import { fileURLToPath } from 'node:url'
 import type { Page } from 'playwright'
 import { chromium } from 'playwright'
@@ -32,7 +32,7 @@ async function openPersonalCenter(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Personal center', exact: true }).click()
 }
 
-it.skipIf(webSnapshotMode() === 'record')('loads scoped employee data and handles an expired Dashboard session', async () => {
+it.skipIf(webSnapshotMode() === 'record')('greets the employee and handles temporary and expired Dashboard data in Settings', async () => {
   const scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, publicMount: { prefix: MOUNT } })
   onTestFinished(() => scaffold.close())
   const browser = await chromium.launch()
@@ -44,7 +44,7 @@ it.skipIf(webSnapshotMode() === 'record')('loads scoped employee data and handle
   const endpoint = new URL('api/agentos/me', scaffold.baseUrl)
   expect(endpoint.pathname).toBe(`${MOUNT}api/agentos/me`)
   let requests = 0
-  let status = 503
+  let status = 200
   await page.context().addCookies([{
     name: 'agentos_dashboard_session',
     value: 'dashboard-fixture',
@@ -61,7 +61,10 @@ it.skipIf(webSnapshotMode() === 'record')('loads scoped employee data and handle
   })
 
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-  expect(requests).toBe(0)
+  const composer = page.locator('[data-composer-seat]')
+  await composer.getByText('Hello, Test employee', { exact: true }).waitFor()
+  expect(await composer.locator('[data-composer-input]').isVisible()).toBe(true)
+  status = 503
   await openPersonalCenter(page)
   const panel = page.getByRole('region', { name: 'Personal center', exact: true })
   const retry = panel.getByRole('button', { name: 'Retry', exact: true })
@@ -73,11 +76,17 @@ it.skipIf(webSnapshotMode() === 'record')('loads scoped employee data and handle
   expect(await page.getByText(/7[.,]50/u).count()).toBeGreaterThan(0)
 
   status = 401
-  await page.reload({ waitUntil: 'load' })
+  const [expiredGreeting] = await Promise.all([
+    page.waitForResponse(response => response.url() === endpoint.href),
+    page.reload({ waitUntil: 'load' }),
+  ])
+  expect(expiredGreeting.status()).toBe(401)
+  await composer.getByText('Huaqing Harness', { exact: true }).waitFor()
+  expect(await composer.getByText('Hello, Test employee', { exact: true }).count()).toBe(0)
   await openPersonalCenter(page)
   await panel.getByRole('alert')
     .getByText('Your workspace session has expired. Reopen the workspace from the AgentOS employee portal.', { exact: true }).waitFor()
   expect(await page.getByText('employee@example.test', { exact: true }).count()).toBe(0)
-  expect(requests).toBe(3)
+  expect(requests).toBe(5)
   expect(tripwire.pageErrors).toEqual([])
 }, 60_000)

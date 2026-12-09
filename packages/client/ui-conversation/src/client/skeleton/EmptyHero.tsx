@@ -159,7 +159,7 @@ export function HeroShell({ t, renderSlot, standalone, headline, children }: Her
             {/* Own element: keeps the headline text addressable apart from the badge. */}
             <span>
               {standalone && headline === undefined
-                ? renderSlot('conversation.hero.headline', {}, { fallback: title })
+                ? renderSlot('conversation.hero.headline', { defaultHeadline: title }, { fallback: title })
                 : title}
             </span>
           </span>

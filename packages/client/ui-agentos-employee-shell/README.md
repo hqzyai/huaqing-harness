@@ -1,5 +1,5 @@
 ---
-description: "Read employee identity and the monthly monetary budget from the AgentOS Dashboard."
+description: "Greet the employee and show employee identity and the monthly monetary budget from the AgentOS Dashboard."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Open **Settings → Personal center** in an AgentOS employee Dashboard to see your name, email, department, and monthly budget. The budget shows the amount used, limit, and remaining amount in Chinese yuan, along with the reset time. An uncapped budget displays **Unlimited**.
+The New Session home greets you by your Dashboard display name when it is available. Open **Settings → Personal center** in an AgentOS employee Dashboard to see your name, email, department, and monthly budget. The budget shows the amount used, limit, and remaining amount in Chinese yuan, along with the reset time. An uncapped budget displays **Unlimited**.
 
 ## Table of Contents
 
@@ -20,18 +20,18 @@ Open **Settings → Personal center** in an AgentOS employee Dashboard to see yo
 <a id="use-this-package"></a>
 ## Use this package
 
-The AgentOS Runtime enables the section for its employee Dashboard mount. Open the workspace from the AgentOS employee portal to establish the Dashboard session. If the session expires, reopen the workspace from the same portal. Retry temporary failures from the section.
+The AgentOS Runtime enables these contributions for its employee Dashboard mount. Open the workspace from the AgentOS employee portal to establish the Dashboard session. If the session expires, reopen the workspace from the same portal. Retry temporary failures from the section.
 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-The selected section reads the version 1 personal-center response from `api/agentos/me` relative to the instance's `/web/` base. The browser authenticates with the existing same-origin Dashboard cookie. Reads forbid redirects and caching. Closing the section, hiding the page, and unloading the plugin cancel its read. Returning to the page reads again. The plugin keeps the profile only in memory for the visible section.
+The New Session headline and the selected Settings section read the version 1 personal-center response from `api/agentos/me` relative to the instance's `/web/` base. The browser authenticates with the existing same-origin Dashboard cookie. Reads forbid redirects and caching. Leaving the active view, hiding the page, and unloading the plugin cancel its read. Returning to the view reads again. The plugin keeps the profile only in the visible view's memory. The home displays its standard headline when the profile or display name is unavailable.
 
 <a id="model-experience"></a>
 ## Model Experience
 
-None, as the section reads private profile and budget data for browser presentation.
+None, as the plugin reads private profile and budget data for browser presentation.
 
 #### KV Cache effect
 
-The section leaves model inputs and Session events unchanged.
+The plugin leaves model inputs and Session events unchanged.

@@ -59,6 +59,12 @@
   min-width: 0;
 }
 
+.titleGroup > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
 /* Keep hover detection on a stationary box while the fallback mark moves
    within it. A slot occupant styles and animates its own mark. */
 .fishHitbox {

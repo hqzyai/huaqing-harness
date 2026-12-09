@@ -1514,7 +1514,9 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     summary: 'Inline heading content for the standalone New Session home.',
     doc: 'Inline heading content for the standalone New Session home.',
     registerOptions: [],
-    ownerProps: [],
+    ownerProps: [
+      '/** Headline data supplied by the standalone home. */\nexport interface HeroHeadlineOwnerProps {\n  /** Standard localized headline an occupant can display when it has no replacement. */\n  defaultHeadline: string\n}',
+    ],
     ownerPropsReferences: [],
     standardProps: [
       'useRemoteAccess: (action: RemoteEndpoint) => boolean',
@@ -1537,8 +1539,10 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     hookContext: '',
     slotInject: '',
     declaredBy: 'factory \'conversation.content\' (client-ui-conversation), so it exists while that definition is registered',
-    occupants: [],
-    replaceRisk: 'none',
+    occupants: [
+      'client-ui-agentos-employee-shell EmployeeGreeting',
+    ],
+    replaceRisk: 'shadows-shipped-ui',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.hero.headline\', () => ctx.slots.register(\n      { name: \'conversation.hero.headline\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
     source: 'packages/client/ui-conversation/src/client/contract/slots.ts:302',
   },

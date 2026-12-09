@@ -1,15 +1,16 @@
 /** Employee Settings section with a read that follows the visible page lifetime. */
-import { useEffect, useId, useReducer, useState } from 'react'
+import { useId } from 'react'
 import { Button, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from './locales.ts'
-import type { EmployeeProfile, EmployeeProfileResult } from './personal-center.ts'
+import type { EmployeeProfile, ReadEmployeeProfile } from './personal-center.ts'
+import { useEmployeeProfile } from './use-employee-profile.ts'
 import css from './EmployeeCenter.module.css'
 
 /** Employee Center dependencies supplied by its Settings registration. */
 export interface EmployeeCenterInjected {
   /** Read personal data while the current view is visible. */
-  load: (signal: AbortSignal) => Promise<EmployeeProfileResult>
+  load: ReadEmployeeProfile
   hooks: {
     language: {
       getSnapshot(): string
@@ -20,51 +21,6 @@ export interface EmployeeCenterInjected {
 
 /** Slot input for the registered Settings section. */
 export type EmployeeCenterProps = PropsLocale<'agentos.employeeCenter'> & InjectFace<EmployeeCenterInjected>
-
-type ReadState = EmployeeProfileResult | { readonly status: 'loading' }
-const LOADING: ReadState = { status: 'loading' }
-
-function useProfile(load: EmployeeCenterInjected['load']) {
-  const [state, setState] = useState<ReadState>(LOADING)
-  const [attempt, retry] = useReducer((count: number) => count + 1, 0)
-
-  useEffect(() => {
-    let request: AbortController | undefined
-
-    const pause = (): void => {
-      request?.abort()
-      request = undefined
-      setState(LOADING)
-    }
-
-    const sync = (): void => {
-      if (document.visibilityState === 'hidden') {
-        pause()
-        return
-      }
-      if (request !== undefined) return
-      const current = new AbortController()
-      request = current
-      setState(LOADING)
-      void load(current.signal).then((result) => {
-        if (!current.signal.aborted) setState(result)
-      })
-    }
-
-    document.addEventListener('visibilitychange', sync)
-    window.addEventListener('pagehide', pause)
-    window.addEventListener('pageshow', sync)
-    sync()
-    return () => {
-      request?.abort()
-      document.removeEventListener('visibilitychange', sync)
-      window.removeEventListener('pagehide', pause)
-      window.removeEventListener('pageshow', sync)
-    }
-  }, [attempt, load])
-
-  return { state, retry }
-}
 
 function ProfileDetails({ profile, language, t }: {
   profile: EmployeeProfile
@@ -109,7 +65,7 @@ function ProfileDetails({ profile, language, t }: {
 export function EmployeeCenter({ load, useLanguage, t }: EmployeeCenterProps) {
   const title = useId()
   const language = useLanguage(value => value)
-  const { state, retry } = useProfile(load)
+  const { state, retry } = useEmployeeProfile(load)
 
   return (
     <section className={css.section} aria-labelledby={title}>

@@ -299,7 +299,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     /** Brand mark shown before the blank-session headline. */
     'conversation.hero.brand.mark': { kind: 'single'; scope: 'root'; owner: HeroBrandMarkOwnerProps }
     /** Inline heading content for the standalone New Session home. */
-    'conversation.hero.headline': { kind: 'single'; scope: 'root' }
+    'conversation.hero.headline': { kind: 'single'; scope: 'root'; owner: HeroHeadlineOwnerProps }
     /** Contributions below the standalone New Session composer, including before a Session is selected. */
     'conversation.hero.suggestions': { kind: 'list'; scope: 'root' }
     /** Agent-preset control staged for a New Session. */
@@ -726,6 +726,12 @@ export interface ComposerChainProps {
 export interface HeroFrameOwnerProps {
   /** Whether the body shows the blank home of a standalone, non-embedded Conversation. */
   hero: boolean
+}
+
+/** Headline data supplied by the standalone home. */
+export interface HeroHeadlineOwnerProps {
+  /** Standard localized headline an occupant can display when it has no replacement. */
+  defaultHeadline: string
 }
 
 /** Brand-mark presentation selected by the blank home. */
