@@ -40,7 +40,8 @@ import {
   owningParentFolder, pinCurrentBlank, reconcileManualOrder, sessionMemberIds, UNGROUPED_KEY,
 } from '../tree.ts'
 import { ProjectRowItem, SearchResultItem, SessionNodeItem } from './Rows.tsx'
-import { FLAT_SESSION_ORDER_KEY, type SessionGroupBy } from '../stores.ts'
+import type { SessionGroupBy } from '../../types.ts'
+import { FLAT_SESSION_ORDER_KEY } from '../stores.ts'
 import { WorkspacePickFlow } from '../WorkspacePicker.tsx'
 import css from './WorkspaceBrowser.module.css'
 
@@ -1016,7 +1017,7 @@ export function WorkspaceBrowser({
   requestSearch,
   requestAddWorkspace,
   closeAddWorkspace,
-  setDirectoryBusy,
+  setDirectoryBusy, useDefaultGroupBy,
   renderSlot, renderFactorySlot, useContextMenuOpener, useContextMenu,
   t,
 }: WorkspaceBrowserProps) {
@@ -1045,8 +1046,10 @@ export function WorkspaceBrowser({
   // Live occupancy of this surface's directory-flow hole (the same source the
   // flow reads): a composition without a picking affordance can add nothing.
   const directoryFlowAvailable = useDirectoryFlow(occupied => occupied)
-  const groupBy = useStore(s => s.groupBy)
-  const orderBy = useStore(s => s.groupBy === 'date' ? 'updated' : s.orderBy)
+  const defaultGroupBy = useDefaultGroupBy(value => value)
+  const groupBy = useStore(s => s.groupBy) ?? defaultGroupBy
+  const savedOrder = useStore(s => s.orderBy)
+  const orderBy = groupBy === 'date' ? 'updated' : savedOrder
   const flatGroups = groupBy === 'flat' || groupBy === 'date'
   // Persisted view blobs written before the archived filter existed rehydrate
   // without the field; they read as the default hide-archived view.

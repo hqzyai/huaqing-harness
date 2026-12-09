@@ -13,6 +13,7 @@ import { newEnglishPage, saveFailureShot } from './support.ts'
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/workspace-recency', import.meta.url))
 const SEED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
 const MODE = webSnapshotMode()
+const MANAGED_VIEW = fileURLToPath(new URL('./workspace-recency.overlay.yml', import.meta.url))
 const TITLES = ['Newest conversation', 'Middle conversation', 'Oldest conversation']
 
 describe('web e2e: workspace recency', () => {
@@ -25,7 +26,7 @@ describe('web e2e: workspace recency', () => {
   let releaseWorkspace: (() => void) | undefined
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({})
+    scaffold = await launchWebScaffold({ extraOverlayPath: MANAGED_VIEW })
     const fixture = await readFile(SEED, 'utf8')
     const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd)
     const now = Date.now()
@@ -66,7 +67,7 @@ describe('web e2e: workspace recency', () => {
     await page.clock.setFixedTime(now)
     tripwire = watchConsole(page)
     await page.addInitScript(({ account, ids }) => {
-      if (localStorage.getItem('dsh.workspace.view.v5') !== null) return
+      if (sessionStorage.getItem('clear-seeded-view') !== null || localStorage.getItem('dsh.workspace.view.v5') !== null) return
       localStorage.setItem('dsh.sessions.current', JSON.stringify({ sessionId: ids[0] }))
       localStorage.setItem('dsh.workspace.view.v5', JSON.stringify({
         groupBy: 'workspace', orderBy: 'updated', groupExpansion: { [account]: true },
@@ -212,4 +213,25 @@ describe('web e2e: workspace recency', () => {
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
   })
+
+  it('uses date grouping when there is no saved view and restores a later view selection', async () => {
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-workspace-date-default'))
+    await page.evaluate(() => {
+      sessionStorage.setItem('clear-seeded-view', 'true')
+      localStorage.removeItem('dsh.workspace.view.v5')
+    })
+    await page.reload({ waitUntil: 'load' })
+    const tree = page.getByRole('tree', { name: 'Sessions' })
+    const dateHeading = tree.getByText(/^(Today|Last 7 days|Earlier)$/).first()
+    await dateHeading.waitFor({ state: 'visible', timeout: 15_000 })
+    await tree.getByText(TITLES[0]!, { exact: true }).waitFor()
+
+    await page.getByRole('button', { name: 'View options' }).click()
+    await page.getByRole('menuitem', { name: 'In one list', exact: true }).click()
+    await dateHeading.waitFor({ state: 'hidden' })
+    await page.reload({ waitUntil: 'load' })
+    await tree.getByText(TITLES[0]!, { exact: true }).waitFor()
+    expect(await dateHeading.count()).toBe(0)
+  })
+
 })

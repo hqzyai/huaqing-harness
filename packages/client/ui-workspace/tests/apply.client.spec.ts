@@ -291,11 +291,22 @@ describe('ui-workspace apply', () => {
     expect(face.hooks.toast.getSnapshot()).toBeNull()
   })
 
+  it('uses the Host grouping for the initially mounted Workspace browser', async () => {
+    const b = await bench()
+    onTestFinished(() => b.ctx.fiber.dispose())
+    declare(b.slots, 'sidebar.workspaces')
+    await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ defaultGroupBy: 'date', recentViewLimit: 10 })).await()
+    const face = faceOf(b.slots.entries('sidebar.workspaces')[0]!) as WorkspaceBrowserInjected
+    expect(face.hooks.defaultGroupBy.getSnapshot()).toBe('date')
+    expect(viewInstance(b.slots).getSnapshot().groupBy).toBeUndefined()
+  })
+
   it('registers browser and pickers for declarations arriving before or after apply', async () => {
     const before = await bench()
     declare(before.slots, 'sidebar.workspaces')
     await before.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
     expect(before.slots.entries('sidebar.workspaces')[0]!.component).toBe(WorkspaceBrowser)
+    expect(viewInstance(before.slots).getSnapshot().groupBy).toBeUndefined()
     // Copy rides the standard locale seat: the entry declares the namespace
     // and apply registered both dictionaries.
     expect(before.slots.entries('sidebar.workspaces')[0]!.locale).toBe('workspace')

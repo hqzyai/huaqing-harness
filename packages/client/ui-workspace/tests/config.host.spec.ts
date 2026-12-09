@@ -11,15 +11,22 @@ describe('ui-workspace host', () => {
     expect(() => Config({ recentViewLimit: 1.5 })).toThrow()
   })
 
+  it('accepts a supported initial grouping and defaults to Workspace grouping', () => {
+    expect(Config({}).defaultGroupBy.get()).toBe('workspace')
+    expect(Config({ defaultGroupBy: 'date' }).defaultGroupBy.get()).toBe('date')
+    expect(() => Config({ defaultGroupBy: 'week' })).toThrow()
+  })
+
   it('loads as an inert Loader entry that only declares its synced Config', async () => {
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
     let received: Config | undefined
     const fiber = ctx.plugin({
       Config,
-      apply: (_ctx: Context, config: Config) => { received = config; apply() },
-    }, { recentViewLimit: 4 })
+      apply: (_ctx: Context, config: Config) => { received = config; apply(_ctx, config) },
+    }, { recentViewLimit: 4, defaultGroupBy: 'date' })
     await expect(fiber.await()).resolves.toBeDefined()
     expect(received?.recentViewLimit.get()).toBe(4)
+    expect(received?.defaultGroupBy.get()).toBe('date')
   })
 })

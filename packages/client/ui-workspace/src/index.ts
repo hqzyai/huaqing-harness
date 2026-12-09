@@ -4,6 +4,7 @@
  * declaration. The Host behavior is this plugin's configuration: its volatile
  * fields are the live values the browser receives through its synced Config.
  */
+import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type { WorkspaceNavigationConfig } from './types.ts'
 
@@ -13,7 +14,12 @@ export type Config = WorkspaceNavigationConfig
 /** Live Workspace navigation preferences projected to the browser. */
 export const Config = z.object({
   recentViewLimit: z.natural().default(10).volatile(),
+  defaultGroupBy: z.union(['workspace', 'workspace-tree', 'flat', 'date']).default('workspace').volatile(),
 })
 
-/** Register the browser plugin without Host behavior. */
-export function apply(): void {}
+/**
+ * Publish the Workspace navigation configuration to the browser.
+ * @param _ctx - Host context supplied by the Loader.
+ * @param _config - Validated preferences that Client Modules syncs to the browser.
+ */
+export function apply(_ctx: Context, _config: Config): void {}

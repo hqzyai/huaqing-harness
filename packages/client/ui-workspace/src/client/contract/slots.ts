@@ -38,6 +38,7 @@
  * every listed Session.
  */
 import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
+import type { SessionGroupBy } from '../../types.ts'
 import type {
   FactoryComponentPropsOf, HostObservable, InjectFace, PropsHooks, PropsLocale, PropsRenderFactories, PropsRenderSlots,
   PropsRuntime, PropsStore, SlotHookFactory,
@@ -292,6 +293,8 @@ export type WorkspaceBrowserInjected = {
     hostInfo: HostObservable<RemoteHostFacts>
     workspaceShortcuts: HostObservable<WorkspaceShortcutState>
     shortcuts: HostObservable<readonly ShortcutCatalogEntry[]>
+    /** Host grouping until the browser has an explicit view preference. */
+    defaultGroupBy: HostObservable<SessionGroupBy>
   }
   /** Open the browser search and focus its input. */
   requestSearch: () => void

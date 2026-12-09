@@ -11,7 +11,7 @@
 | 任务 | 负责插件 | 验收项 | 实现状态 | 验收状态 |
 | --- | --- | --- | --- | --- |
 | EMP-01 | `ui-conversation` | 独立首页在创建 Session 前即可展示插件内容。进入会话时保留输入框。员工入口的提供方就绪后接入对应动作。 | 首页插槽已实现，员工入口待对接 | 77 项定向测试和 Chromium 启动检查通过，待员工联调 |
-| EMP-02 | `ui-workspace` | 按日期分组员工会话历史，保留现有会话操作和搜索。 | 日期分组和 Runtime 正文搜索已实现 | 597 项定向测试和 Chromium 历史、搜索检查通过，待员工联调 |
+| EMP-02 | `ui-workspace` | 按日期分组员工会话历史，保留现有会话操作和搜索。 | 日期分组和 Runtime 正文搜索已实现 | 601 项定向测试和 Chromium 历史、搜索检查通过，待员工联调 |
 | EMP-03 | `ui-model-selection` 与 `ui-settings-models` | 读取网关的授权模型，落实员工侧展示和选择规则。 | 托管选择器及模型设置入口已实现，办理锁定和服务端权限待接入 | 选择器及配置检查通过，待员工联调 |
 | EMP-04 | `ui-schedule` 与 `dsh-schedule` | 根据真实记录展示投递与执行结果，验证重启和休眠后的行为。 | 投递时间、触发来源和原会话跳转已实现，待关联执行结果 | Chromium 回放和 Schedule 测试通过，待员工联调 |
 | EMP-05 | `agentos-employee-runtime` | 核验员工权限及资源归属，保留可恢复的办理和交付操作记录。 | 待开发 | 待验收 |
@@ -34,9 +34,9 @@
 
 ### EMP-02 ui-workspace 与 Runtime 搜索
 
-[工作区插件](../packages/client/ui-workspace/README.zh.md)在**视图选项**增加**按日期**，以浏览器本地日期分组。用户可从菜单开启，其他视图仍可使用原先的排序和拖动顺序。[Runtime 配置](../deploy/agentos-runtime/README.zh.md)在首次搜正文时打开内存索引。
+[工作区插件](../packages/client/ui-workspace/README.zh.md)在**视图选项**增加**按日期**，以浏览器本地日期分组。托管 Runtime 对未保存视图偏好的员工默认使用日期分组。员工仍可在其他视图使用原先的排序和拖动顺序。[Runtime 配置](../deploy/agentos-runtime/README.zh.md)在首次搜正文时打开内存索引。
 
-`pnpm exec vitest run packages/client/ui-workspace/tests` 的 597 项测试通过，覆盖日期边界和保留原有手动顺序。`node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` 的 9 项测试通过。本地浏览器已回放未打开会话的正文搜索。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/workspace-recency.e2e.ts apps/web/tests/startup-auto-selection.e2e.ts` 的 4 项 Chromium 检查通过，覆盖切换日期分组及恢复原排序。Runtime 拒绝无效网关和通过 CLI 运行、登记会话的两项 smoke 通过。
+`pnpm exec vitest run packages/client/ui-workspace/tests` 的 601 项测试通过，覆盖日期边界、保存偏好和手动顺序。工作区插件重建后的 3 项 Chromium 历史用例通过，覆盖无保存偏好时启用默认分组。`node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` 的 9 项测试通过。本地浏览器已回放未打开会话的正文搜索。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/workspace-recency.e2e.ts apps/web/tests/startup-auto-selection.e2e.ts` 的 4 项 Chromium 检查通过，覆盖切换日期分组及恢复原排序。Runtime 拒绝无效网关和通过 CLI 运行、登记会话的两项 smoke 通过。
 
 ### EMP-03 dsh-api-gateway
 

@@ -1,0 +1,3 @@
+- id: ui-workspace
+  config:
+    defaultGroupBy: date

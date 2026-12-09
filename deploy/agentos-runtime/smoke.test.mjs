@@ -163,7 +163,7 @@ test('production profile sends inference and registers its session with AgentOS'
     DSH_OBSERVE_RUNTIME_EVENT_HEADERS: JSON.stringify({ 'X-AgentOS-Internal-Token': 'smoke-instance-token' }),
   };
   const rows = gatewayProfile([{ id: 'agentos-smoke-model', name: 'agentos-smoke-model', maxTokens: 32768 }], base)
-    .filter(row => row.id !== 'ui-settings-models' && row.id !== 'ui-model-selection');
+    .filter(row => !['ui-settings-models', 'ui-model-selection', 'ui-workspace'].includes(row.id));
   rows.push(...sessionRegistrationRows(env));
   await writeFile(patch, JSON.stringify(rows));
   const child = spawn(process.execPath, [cli, '--profile', 'headless', '--patch', patch, '--approval-policy', 'never', 'Reply HARNESS_OK. Do not call tools.'], {

@@ -2,6 +2,7 @@
 export function gatewayProfile(models, base, preferred, liveCatalog) {
   return [
   { id: 'session-query-sqlite', config: { path: ':memory:', openAt: 'first-search' } },
+  { id: 'ui-workspace', config: { defaultGroupBy: 'date' } },
   { id: 'ui-model-selection', config: { presentation: 'model-only' } },
   { id: 'ui-settings-models', disabled: true },
   { id: 'ui-settings-account', disabled: true },
