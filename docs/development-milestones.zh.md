@@ -17,7 +17,7 @@
 | EMP-05 | `agentos-employee-runtime` | 核验员工权限及资源归属，保留可恢复的办理和交付操作记录。 | 已装配员工实例入口与 owner 校验，待接入 A 端现有任务账本并实现 Runtime 内可恢复的任务操作 | 本机构建 CLI 已验证，待 A 端联调 |
 | EMP-06 | `ui-agentos-employee-shell` | 接入 A 端员工及用量数据，挂载员工首页、授权导航和设置。 | 个人中心和首页问候已实现，A 端业务权限待接入 | Cookie 协议与本地 Chromium 通过，待配套部署 |
 | EMP-07 | `ui-agentos-tasks` | 持久化材料和确认状态，验证 OA 草稿可对账和更正。 | 待开发 | 待验收 |
-| EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 文件封存、跨会话分页筛选、文本、PDF 和 Office 预览、下载已实现，OA、专家产物待联调 | 权限、Chromium 和 Runtime CLI 检查通过，待配套部署 |
+| EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 文件封存、跨会话分页筛选、文本、栅格图片、PDF 和 Office 预览、下载已实现，OA、专家产物待联调 | 权限、Chromium 和 Runtime CLI 检查通过，待配套部署 |
 | EMP-09 | `ui-agentos-inbox` | 重连后恢复每位员工的消息及已读状态。 | 实例内产物、自动化投递和已读持久化已实现，组织消息待对接 | 重启和 Chromium 恢复通过，待配套部署 |
 | EMP-10 | AgentOS Runtime 装配 | 从同一制品加载各插件，验证 A 端入口和两位员工的数据隔离。 | 员工 Web 已启用完成的插件 | 构建后 CLI 和断网 Linux 镜像冒烟通过，待配套部署 |
 
@@ -79,6 +79,8 @@ v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite �
 `pnpm exec vitest run packages/client/ui-artifacts/tests packages/client/ui-workspace/tests/config.host.spec.ts` 的 18 项通过，覆盖 owner、访客权限和附件校验。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-artifacts.e2e.ts` 验证工作区文件改写后，预览和下载仍取得发布时的文件名与内容。使用已构建的 CLI 运行 `node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs deploy/agentos-runtime/smoke.test.mjs`，17 项通过，覆盖员工 Web、WebSocket 及产物列表。Chromium 复跑也验证了按文件类型和发布时间筛选后能读取同一封存版本。
 
 仅 owner 可调用 `api/artifacts.officePreview`。接口把封存的 Office 原件送入已安装的 Office Kit，再呈现 PDF。输入和预览均限制为 16 MiB，默认在 A 端 12 秒代理时限内给转换留 10 秒。原件下载读取封存的 Office 文件。最终定向包测试 800 项通过，7 个文件中的 20 项 Chromium 回放通过，包括工作区 DOCX 被覆盖后仍能预览封存版本。
+
+PNG、JPEG、GIF 和 WebP 预览从 `api/artifacts.download` 读取同一封存版本，预览上限为 16 MiB。`pnpm exec vitest run packages/client/ui-artifacts/tests` 通过 79 项，插件源码的定向覆盖率为 100%。完整构建和产物 Chromium 场景通过，验证修改工作区 PNG 后仍可解码封存原图，以及关闭预览时释放图片 URL。
 
 ### EMP-09 ui-agentos-inbox
 

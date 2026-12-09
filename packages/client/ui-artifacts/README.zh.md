@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-打开**产物**，按类型或发布时间筛选显式发布的文件，或点击**刷新**查看新发布的文件。列表显示文件名、大小和发布时间，可以下载封存版本或打开来源 Session。可用纯文本预览不超过 1 MiB 的文本、Markdown、CSV、TSV、日志和 JSON 文件。不超过 16 MiB 的封存 PDF 可逐页预览。相同大小限制内的 DOC、DOCX、XLS、XLSX、PPT 和 PPTX 文件通过 Office Kit 转成 PDF 预览。
+打开**产物**，按类型或发布时间筛选显式发布的文件，或点击**刷新**查看新发布的文件。列表显示文件名、大小和发布时间，可以下载封存版本或打开来源 Session。可用纯文本预览不超过 1 MiB 的文本、Markdown、CSV、TSV、日志和 JSON 文件。不超过 16 MiB 的封存 PDF、PNG、JPEG、GIF 和 WebP 文件可预览，PDF 按页显示。相同大小限制内的 DOC、DOCX、XLS、XLSX、PPT 和 PPTX 文件通过 Office Kit 转成 PDF 预览。
 
 ## 目录
 

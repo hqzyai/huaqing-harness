@@ -6,7 +6,8 @@ import type { InjectFace, PropsLocale, PropsRenderFactories } from '@deepseek-ai
 import { artifactKinds, type ArtifactKind, type ArtifactListItem, type ArtifactReceipt } from '../types.ts'
 import type { namespace } from './locales.ts'
 import { artifactRowKey, useArtifactList, type ReadArtifactPage } from './use-artifact-list.ts'
-import { artifactPreviewKind } from './published-file.ts'
+import { artifactPreviewKind, type ArtifactPreviewKind } from './published-file.ts'
+import { ArtifactImage } from './ArtifactImage.tsx'
 import css from './ArtifactListPage.module.css'
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
@@ -14,7 +15,16 @@ type RecentDays = '' | '7' | '30'
 type PreviewContent =
   | { readonly kind: 'text'; readonly text: string }
   | { readonly kind: 'pdf'; readonly data: Uint8Array<ArrayBuffer> }
+  | { readonly kind: 'image'; readonly file: Blob }
 type Preview = PreviewContent & { readonly key: string; readonly name: string }
+
+async function previewContent(mode: ArtifactPreviewKind, file: Blob): Promise<PreviewContent> {
+  switch (mode) {
+    case 'text': return { kind: mode, text: await file.text() }
+    case 'pdf': return { kind: mode, data: new Uint8Array(await file.arrayBuffer()) }
+    default: return { kind: 'image', file: file.slice(0, file.size, mode) }
+  }
+}
 
 function startOfWindow(days: RecentDays): number | undefined {
   if (days !== '') return Date.now() - (Number(days) * MILLISECONDS_PER_DAY)
@@ -61,7 +71,7 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
     if (preview !== undefined) previewHeading.current?.focus()
   }, [preview])
 
-  const openFile = useCallback(async (item: ArtifactListItem, mode: 'download' | 'pdf' | 'text'): Promise<void> => {
+  const openFile = useCallback(async (item: ArtifactListItem, mode: 'download' | ArtifactPreviewKind): Promise<void> => {
     if (active.current !== undefined) return
     const request = new AbortController()
     active.current = request
@@ -71,9 +81,7 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
       if (mode === 'download') await download(item, request.signal)
       else {
         const file = await readFile(item, request.signal)
-        const content: PreviewContent = mode === 'pdf'
-          ? { kind: mode, data: new Uint8Array(await file.arrayBuffer()) }
-          : { kind: mode, text: await file.text() }
+        const content = await previewContent(mode, file)
         request.signal.throwIfAborted()
         setPreview({ ...content, key: artifactRowKey(item), name: item.name })
       }
@@ -143,10 +151,11 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
               <h2 id={previewId} ref={previewHeading} tabIndex={-1}>{preview.name}</h2>
               <Button size="sm" variant="outline" onClick={closePreview}>{t('closePreview')}</Button>
             </header>
-            {preview.kind === 'text' ? <pre>{preview.text}</pre> : renderFactorySlot(
-              'document.pdf.inline', { data: preview.data },
-              { fallback: <p className={css.fileError} role="alert">{t('previewFailed')}</p> },
-            )}
+            {preview.kind === 'text' && <pre>{preview.text}</pre>}
+            {preview.kind === 'pdf' && renderFactorySlot('document.pdf.inline', { data: preview.data }, {
+              fallback: <p className={css.fileError} role="alert">{t('previewFailed')}</p>,
+            })}
+            {preview.kind === 'image' && <ArtifactImage name={preview.name} file={preview.file} t={t} />}
           </section>
         )}
         {hasItems && <ul className={css.list} aria-label={t('list')}>
@@ -176,7 +185,7 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
 function ArtifactRow({ item, fileBusy, openFile, openSource, byteFormat, timeFormat, t }: {
   readonly item: ArtifactListItem
   readonly fileBusy: boolean
-  readonly openFile: (item: ArtifactListItem, mode: 'download' | 'pdf' | 'text') => Promise<void>
+  readonly openFile: (item: ArtifactListItem, mode: 'download' | ArtifactPreviewKind) => Promise<void>
   readonly openSource: ArtifactPanelInjected['openSource']
   readonly byteFormat: Intl.NumberFormat
   readonly timeFormat: Intl.DateTimeFormat

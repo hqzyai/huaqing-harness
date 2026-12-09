@@ -6,6 +6,13 @@ import {
 
 const MAX_TEXT_PREVIEW_BYTES = 1024 * 1024
 const TEXT_FORMAT = /\.(?:txt|md|csv|tsv|log|json)$/iu
+const MAX_IMAGE_PREVIEW_BYTES = 16 * 1024 * 1024
+const IMAGE_TYPES: Readonly<Record<string, `image/${string}` | undefined>> = {
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp',
+}
+
+/** Browser previews that can display the sealed file or its derived copy. */
+export type ArtifactPreviewKind = 'text' | 'pdf' | `image/${string}`
 
 /**
  * Resolve the receipt relative to the authenticated instance Web mount.
@@ -51,7 +58,7 @@ function fetchArtifact(url: URL, signal: AbortSignal): Promise<Response> {
  * Load a sealed file's bounded preview, with Office converted to PDF by the Host.
  * @param item - the file version requested by the owner.
  * @param signal - cancels reading and conversion when this preview closes.
- * @returns original text or PDF bytes, or the server's derived Office PDF.
+ * @returns original bytes, or the server's derived Office PDF.
  */
 export async function readArtifactPreview(item: ArtifactListItem, signal: AbortSignal): Promise<Blob> {
   if (artifactOfficeExtension(item.name) === undefined) return readPublishedFile(item, signal)
@@ -71,8 +78,11 @@ export async function readArtifactPreview(item: ArtifactListItem, signal: AbortS
  * @param item - sealed file metadata from the catalogue.
  * @returns the preview to open, or undefined when the artifact can only be downloaded.
  */
-export function artifactPreviewKind(item: ArtifactListItem): 'text' | 'pdf' | undefined {
+export function artifactPreviewKind(item: ArtifactListItem): ArtifactPreviewKind | undefined {
   if (item.bytes <= MAX_TEXT_PREVIEW_BYTES && TEXT_FORMAT.test(item.name)) return 'text'
   if (item.bytes > 0 && item.bytes <= MAX_ARTIFACT_PDF_PREVIEW_BYTES
     && (/\.pdf$/iu.test(item.name) || artifactOfficeExtension(item.name) !== undefined)) return 'pdf'
+  if (item.bytes > 0 && item.bytes <= MAX_IMAGE_PREVIEW_BYTES) {
+    return IMAGE_TYPES[item.name.slice(item.name.lastIndexOf('.')).toLowerCase()]
+  }
 }

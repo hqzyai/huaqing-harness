@@ -6,7 +6,7 @@ import type { ArtifactListCursor, ArtifactListItem, ArtifactListPage } from '@de
 import { ArtifactPanel, type ArtifactPanelProps } from '../src/client/ArtifactListPage.tsx'
 import { en } from '../src/client/locales.ts'
 
-afterEach(() => { cleanup(); vi.restoreAllMocks() })
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 const publishedAt = Date.UTC(2026, 11, 9, 9, 0)
 const report: ArtifactListItem = {
@@ -26,7 +26,10 @@ const workbook: ArtifactListItem = {
   publishedAt,
 }
 const messages: Readonly<Record<string, string>> = en
-const t: ArtifactPanelProps['t'] = (key, args) => (messages[key] ?? key).replace('{name}', String(args?.['name'] ?? ''))
+const t: ArtifactPanelProps['t'] = (key, args) => {
+  const name = args?.['name']
+  return (messages[key] ?? key).replace('{name}', typeof name === 'string' ? name : '')
+}
 
 function panel(
   readPage: ArtifactPanelProps['readPage'],
@@ -234,4 +237,27 @@ it('allows one active publication read and cancels it when the panel closes', as
   view.unmount()
   expect(readFile.mock.calls[0]?.[1].aborted).toBe(true)
   await act(async () => { result.resolve(await new Response('%PDF').blob()) })
+})
+
+it('renders a sealed raster through a typed Blob URL, reports a failed decode, and revokes the URL on close', async () => {
+  const image = { ...report, name: 'sealed.png' }
+  const objectUrl = 'blob:https://employee.test/verified-image'
+  const createObjectURL = vi.fn<(file: Blob) => string>().mockReturnValue(objectUrl)
+  const revokeObjectURL = vi.fn<(url: string) => void>()
+  vi.stubGlobal('URL', class extends URL {
+    static override createObjectURL = createObjectURL
+    static override revokeObjectURL = revokeObjectURL
+  })
+  const readFile = vi.fn<ArtifactPanelProps['readFile']>().mockResolvedValue(await new Response('image bytes').blob())
+  const readPage = vi.fn<ArtifactPanelProps['readPage']>().mockResolvedValue({ items: [image] })
+  render(panel(readPage, undefined, { readFile }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Preview sealed.png' }))
+  const rendered = await screen.findByRole('img', { name: 'Preview sealed.png' })
+  expect(rendered.getAttribute('src')).toBe(objectUrl)
+  expect(createObjectURL).toHaveBeenCalledWith(expect.objectContaining({ type: 'image/png', size: 11 }))
+  expect(readFile).toHaveBeenCalledExactlyOnceWith(image, expect.any(AbortSignal))
+  fireEvent.error(rendered)
+  expect(screen.getByRole('alert').textContent).toBe(en.previewFailed)
+  fireEvent.click(screen.getByRole('button', { name: en.closePreview }))
+  expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith(objectUrl)
 })

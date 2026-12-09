@@ -75,8 +75,8 @@ it('requests Office conversion without changing the original-download URL', asyn
   const fetch = intercept(respond('%PDF', 200, '4', 'application/pdf'))
   expect(await (await readArtifactPreview(office, signal)).text()).toBe('%PDF')
   const request = fetch.mock.calls[0]?.[0]
-  expect(request).toBeInstanceOf(URL)
-  expect(String(request)).toContain(mount + 'api/artifacts.officePreview')
+  if (!(request instanceof URL)) throw new Error('Expected an instance-relative URL')
+  expect(request.href).toContain(mount + 'api/artifacts.officePreview')
   expect(artifactDownloadUrl(office.receipt).pathname).toBe(mount + 'api/artifacts.download')
 })
 
@@ -100,4 +100,14 @@ it('limits previews by filename and bytes, including empty or oversized PDF', ()
   expect(artifactPreviewKind(office)).toBe('pdf')
   expect(artifactPreviewKind({ ...office, bytes: MAX_ARTIFACT_PDF_PREVIEW_BYTES + 1 })).toBeUndefined()
   expect(artifactPreviewKind({ ...item, name: 'file.zip' })).toBeUndefined()
+})
+
+it('selects raster preview under the image limit and leaves SVG for download', () => {
+  expect(artifactPreviewKind({ ...item, name: 'diagram.PNG' })).toBe('image/png')
+  expect(artifactPreviewKind({ ...item, name: 'diagram.jpeg' })).toBe('image/jpeg')
+  expect(artifactPreviewKind({ ...item, name: 'diagram.gif' })).toBe('image/gif')
+  expect(artifactPreviewKind({ ...item, name: 'diagram.webp' })).toBe('image/webp')
+  expect(artifactPreviewKind({ ...item, name: 'diagram.png', bytes: 16 * 1024 * 1024 + 1 })).toBeUndefined()
+  expect(artifactPreviewKind({ ...item, name: 'diagram.png', bytes: 0 })).toBeUndefined()
+  expect(artifactPreviewKind({ ...item, name: 'diagram.svg' })).toBeUndefined()
 })

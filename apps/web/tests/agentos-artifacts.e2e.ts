@@ -20,6 +20,10 @@ const SESSION_ID = brandString<SessionId>('employee-artifact-web-e2e')
 const FILE = 'published-report.txt'
 const PDF = 'published-pages.pdf'
 const OFFICE = 'published-report.docx'
+const PNG = 'published-diagram.png'
+const PUBLISHED_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64',
+)
 const OFFICE_FIXTURE = new URL('../../../packages/bundle/web-app/tests/fixtures/document-conversion.docx', import.meta.url)
 const PUBLISHED_PDF = pdfFixture()
 const PUBLISHED = 'published text:\nhello\n'
@@ -30,12 +34,15 @@ async function seedPublication(scaffold: WebScaffold) {
   const sourcePath = join(scaffold.workspaceCwd, FILE)
   const pdfPath = join(scaffold.workspaceCwd, PDF)
   const officePath = join(scaffold.workspaceCwd, OFFICE)
+  const imagePath = join(scaffold.workspaceCwd, PNG)
   await writeFile(sourcePath, PUBLISHED)
   await writeFile(pdfPath, PUBLISHED_PDF)
   await writeFile(officePath, await readFile(OFFICE_FIXTURE))
+  await writeFile(imagePath, PUBLISHED_PNG)
   const attachment = await scaffold.ctx.attachments.saveFile({ name: FILE, data: await readFile(sourcePath) })
   const pdf = await scaffold.ctx.attachments.saveFile({ name: PDF, data: await readFile(pdfPath) })
   const office = await scaffold.ctx.attachments.saveFile({ name: OFFICE, data: await readFile(officePath) })
+  const image = await scaffold.ctx.attachments.saveFile({ name: PNG, data: await readFile(imagePath) })
 
   await using fixture = await openSyntheticSession(SESSION_ID)
   const { session } = fixture
@@ -47,8 +54,8 @@ async function seedPublication(scaffold: WebScaffold) {
   const publication = session.append('deliverables/presented', {
     turn: 1,
     callId: brandString<ToolCallId>('publish-report'),
-    files: [{ path: sourcePath }, { path: pdfPath }, { path: officePath }],
-    snapshots: [attachment, pdf, office],
+    files: [{ path: sourcePath }, { path: pdfPath }, { path: officePath }, { path: imagePath }],
+    snapshots: [attachment, pdf, office, image],
   })
   session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
 
@@ -68,6 +75,7 @@ async function seedPublication(scaffold: WebScaffold) {
   await writeFile(sourcePath, REWRITTEN)
   await writeFile(pdfPath, REWRITTEN)
   await writeFile(officePath, REWRITTEN)
+  await writeFile(imagePath, REWRITTEN)
   return publication.seq
 }
 
@@ -162,5 +170,32 @@ it.skipIf(webSnapshotMode() === 'record')('previews and downloads the published 
   await officePanel.getByRole('img', { name: 'PDF page 1', exact: true }).waitFor({ timeout: 15_000 })
   await officePanel.getByRole('button', { name: 'Close preview', exact: true }).click()
   expect(await readFile(join(scaffold.workspaceCwd, OFFICE), 'utf8')).toBe(REWRITTEN)
+  await type.selectOption('image')
+  const [imageResponse] = await Promise.all([
+    page.waitForResponse(candidate => new URL(candidate.url()).pathname === endpoint, { timeout: 15_000 }),
+    list.getByRole('button', { name: `Preview ${PNG}`, exact: true }).click(),
+  ])
+  expect(Object.fromEntries(new URL(imageResponse.url()).searchParams)).toEqual({
+    sessionId: SESSION_ID, eventSeq: String(eventSeq), fileIndex: '3',
+  })
+  expect(await imageResponse.body()).toEqual(PUBLISHED_PNG)
+  const imagePanel = artifacts.getByRole('region', { name: PNG, exact: true })
+  const rendered = imagePanel.getByRole('img', { name: `Preview ${PNG}`, exact: true })
+  await rendered.evaluate(async (image: HTMLImageElement) => { await image.decode() })
+  expect(await rendered.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1)
+  const imageUrl = await rendered.getAttribute('src')
+  if (imageUrl === null || !imageUrl.startsWith('blob:')) throw new Error('Expected an image Blob URL')
+  await imagePanel.getByRole('button', { name: 'Close preview', exact: true }).click()
+  await rendered.waitFor({ state: 'detached' })
+  const connected = await page.evaluate(async (url) => {
+    try {
+      await fetch(url)
+      return true
+    } catch {
+      return false
+    }
+  }, imageUrl)
+  expect(connected).toBe(false)
+  expect(await readFile(join(scaffold.workspaceCwd, PNG), 'utf8')).toBe(REWRITTEN)
   expect(tripwire.pageErrors).toEqual([])
 }, 120_000)

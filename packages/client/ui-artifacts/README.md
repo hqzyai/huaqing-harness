@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Open **Artifacts** to filter explicitly published files by type or date, or select **Refresh** to see new publications. Each row shows its name, size, and publication time, with actions to download the sealed version or open its source Session. Preview plain text, Markdown, CSV, TSV, log, and JSON files up to 1 MiB. Sealed PDFs up to 16 MiB render page by page. DOC, DOCX, XLS, XLSX, PPT, and PPTX files within the same limit preview as PDF through Office Kit.
+Open **Artifacts** to filter explicitly published files by type or date, or select **Refresh** to see new publications. Each row shows its name, size, and publication time, with actions to download the sealed version or open its source Session. Preview plain text, Markdown, CSV, TSV, log, and JSON files up to 1 MiB. Sealed PDF, PNG, JPEG, GIF, and WebP files up to 16 MiB can be previewed. PDFs render page by page. DOC, DOCX, XLS, XLSX, PPT, and PPTX files within the same limit preview as PDF through Office Kit.
 
 ## Table of Contents
 
