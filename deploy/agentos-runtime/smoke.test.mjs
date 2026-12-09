@@ -156,6 +156,7 @@ test('production employee CLI serves authenticated Web, WebSocket and the sealed
     assert.deepEqual(await rpc('artifacts/list', { request: {} }), { items: [] });
     assert.deepEqual(await rpc('artifacts/list', { request: { query: 'contract-smoke' } }), { items: [] });
     assert.deepEqual(await rpc('employeeInbox/list', { request: { limit: 20 } }), { items: [] });
+    assert.equal(await rpc('employeeInbox/unreadCount', {}), 0);
     const bulkRead = await rpc('employeeInbox/markAllRead', {});
     assert.ok(Number.isSafeInteger(bulkRead.readAt));
     assert.deepEqual(await rpc('employeeInbox/list', { request: { limit: 20 } }), { items: [] });

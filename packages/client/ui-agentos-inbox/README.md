@@ -22,7 +22,7 @@ Track new file publications and Schedule deliveries for the owner of one employe
 <a id="use-this-package"></a>
 ## Use this package
 
-Open **Notifications** in the [AgentOS employee Runtime](../../../deploy/agentos-runtime/README.md). Each explicitly sealed file version and each acknowledged Schedule message counts as one update. A scheduled message delivered on behalf of several tasks appears once. Open the source conversation from an update. Schedule notices show delivery time. The source conversation shows subsequent Agent activity.
+Open **Notifications** in the [AgentOS employee Runtime](../../../deploy/agentos-runtime/README.md). Each explicitly sealed file version and each acknowledged Schedule message counts as one update. A scheduled message delivered on behalf of several tasks appears once. Open the source conversation from an update. Schedule notices show delivery time. The source conversation shows subsequent Agent activity. The navigation badge shows the exact number of your unread retained notifications across all pages and returns with a fresh count after reconnecting. The compact sidebar uses 99+ for larger totals and keeps the exact number in the button’s accessible description.
 
 Mark an update as read to save its status in your employee instance. Select **Mark all as read** to acknowledge the retained publications and deliveries captured by that action, including older pages. Updates added after their source is captured stay unread even if they have the same timestamp. Reopening the page, reconnecting, restarting the Runtime, or opening the same instance in another browser preserves saved read status.
 

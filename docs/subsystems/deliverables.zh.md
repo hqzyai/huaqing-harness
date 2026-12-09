@@ -175,6 +175,15 @@ List the published files in one employee's dedicated AgentOS Runtime.
 listPublished( request: ArtifactListRequest, signal: AbortSignal, allows: (id: SessionId) => boolean, publishedBefore?: number, ): Promise<ArtifactListPage>
 
 /**
+ * Evaluate an aggregate over all retained publications for an authorized Host operation.
+ * @param signal - cancellation for the catalogue read.
+ * @param allows - caller's access to the publishing Session.
+ * @param evaluate - consumes the current receipts synchronously without retaining the iterable.
+ * @returns the aggregate for the accessible receipts.
+ */
+withPublicationReceipts<T>( signal: AbortSignal, allows: (id: SessionId) => boolean, evaluate: (receipts: Iterable<ArtifactReceipt>) => T, ): Promise<T>
+
+/**
  * Capture publication sequence positions for an already-authorized Host operation.
  * @param signal - cancellation for the catalogue read.
  * @param allows - caller's access to the publishing Session.

@@ -173,6 +173,7 @@ it('admits no guests and signals a fresh read on follow, publication and committ
   const ctx = await boot(root, true)
   const guest = caller(ctx, { kind: 'employee-inbox-test-guest' })
   await expect(guest.inbox.list({ limit: 1 }, guest.peer.signal)).rejects.toMatchObject({ code: 'employee-inbox/owner-required' })
+  await expect(guest.inbox.unreadCount(guest.peer.signal)).rejects.toMatchObject({ code: 'employee-inbox/owner-required' })
   await expect(guest.inbox.markRead(sealedId, guest.peer.signal)).rejects.toMatchObject({ code: 'employee-inbox/owner-required' })
   await expect(guest.inbox.follow(guest.peer.signal)[Symbol.asyncIterator]().next())
     .rejects.toMatchObject({ code: 'employee-inbox/owner-required' })
@@ -206,6 +207,34 @@ it('admits no guests and signals a fresh read on follow, publication and committ
     disconnect.abort()
     await updates.return?.()
   }
+})
+
+it('counts every authorized unread receipt beyond one page and de-duplicates shared deliveries', async () => {
+  const ctx = await boot(await directory(), true, { moreSources: true })
+  const { inbox, peer } = caller(ctx, { kind: 'owner' })
+  await expect(inbox.unreadCount(peer.signal)).resolves.toBe(8)
+  vi.spyOn(ctx.remoteAccess, 'allows').mockImplementation(resource => resource.kind === 'session' && resource.id !== deniedSession)
+  await expect(inbox.unreadCount(peer.signal)).resolves.toBe(6)
+
+  const live = await createLiveSession(ctx, { id: brandString<SessionId>('badge-session') })
+  const snapshot = await ctx.attachments.saveFile({ name: 'badge.txt', data: new Uint8Array([42]) })
+  const snapshots = Array.from({ length: 105 }, () => snapshot)
+  const files = snapshots.map(({ name }) => ({ path: `/private/${name}` }))
+  live.append('deliverables/presented', { turn: 1, callId: brandString<ToolCallId>('badge'), files, snapshots })
+  expect(await ctx.sessions.flush(live)).toBe(true)
+  expect((await inbox.list({ limit: 100 }, peer.signal)).items).toHaveLength(100)
+  await expect(inbox.unreadCount(peer.signal)).resolves.toBe(111)
+  await inbox.markRead(sealedId, peer.signal)
+  await inbox.markRead({ kind: 'schedule', sessionId: session, messageId: batchMessage }, peer.signal)
+  await expect(inbox.unreadCount(peer.signal)).resolves.toBe(109)
+  await inbox.markAllRead(peer.signal)
+  await expect(inbox.unreadCount(peer.signal)).resolves.toBe(0)
+
+  live.append('deliverables/presented', {
+    turn: 1, callId: brandString<ToolCallId>('after-badge'), files: files.slice(0, 1), snapshots: [snapshot],
+  })
+  expect(await ctx.sessions.flush(live)).toBe(true)
+  await expect(inbox.unreadCount(peer.signal)).resolves.toBe(1)
 })
 
 it('pages all equal-time publications and delivery messages in deterministic source order', async () => {
@@ -248,6 +277,8 @@ it('rejects unusable coordinates and preserves an empty source as an empty page'
   const ctx = await boot(await directory())
   const { inbox, peer } = caller(ctx, { kind: 'owner' })
   await expect(inbox.list({ limit: 1 }, peer.signal)).resolves.toEqual({ items: [] })
+  await expect(inbox.unreadCount(peer.signal)).resolves.toBe(0)
+  await expect(inbox.unreadCount(AbortSignal.abort())).rejects.toMatchObject({ name: 'AbortError' })
   const invalidId = { ...sealedId, sessionId: brandString<SessionId>('') }
   for (const request of [
     { limit: 0 }, { limit: 1.5 }, { limit: 1, before: { id: invalidId, occurredAt: now } },
@@ -281,6 +312,8 @@ it('reports an unavailable inbox while the read store starts or a retained sourc
   }
 
   const owner = caller(ctx, { kind: 'owner' })
+  vi.spyOn(ctx.schedule, 'inboxDeliverySnapshot').mockRejectedValueOnce(new Error('task store stopped'))
+  await expect(owner.inbox.unreadCount(owner.peer.signal)).rejects.toMatchObject({ code: 'employee-inbox/unavailable' })
   vi.spyOn(ctx.schedule, 'inboxDeliveries').mockRejectedValueOnce(new Error('task store stopped'))
   await expect(owner.inbox.list({ limit: 1 }, owner.peer.signal))
     .rejects.toMatchObject({ code: 'employee-inbox/unavailable' })

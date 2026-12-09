@@ -50,10 +50,18 @@ async function seedPublication(scaffold: WebScaffold, name = FILE, id = SESSION_
   scaffold.ctx.emit('session/event', session, event)
 }
 
-async function openNotification(page: Page, url: string) {
+function notificationsButton(page: Page) {
+  return page.getByRole('navigation', { name: 'Global panels' })
+    .getByRole('button', { name: 'Notifications', exact: true })
+}
+
+async function openNotification(page: Page, url: string, unreadBefore?: number) {
   await page.goto(url, { waitUntil: 'load' })
-  const navigation = page.getByRole('navigation', { name: 'Global panels' })
-  await navigation.getByRole('button', { name: 'Notifications', exact: true }).click({ timeout: 30_000 })
+  const button = notificationsButton(page)
+  if (unreadBefore !== undefined) {
+    await button.getByText(`${unreadBefore} unread`, { exact: true }).waitFor({ state: 'attached', timeout: 15_000 })
+  }
+  await button.click({ timeout: 30_000 })
   const panel = page.getByRole('region', { name: 'Notifications', exact: true })
   const list = panel.getByRole('list', { name: 'Workspace notifications', exact: true })
   const row = (name: string) => list.getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) })
@@ -125,18 +133,21 @@ it.skipIf(webSnapshotMode() === 'record')('marks retained notifications together
   const page = await newEnglishPage(browser)
   const tripwire = watchConsole(page)
   onTestFailed(() => saveFailureShot(page, 'web-e2e-agentos-inbox-mark-all'))
-  const { panel, row } = await openNotification(page, scaffold.authenticatedUrl)
+  const { panel, row } = await openNotification(page, scaffold.authenticatedUrl, 2)
+  const badge = notificationsButton(page)
   await row(previous).getByText('Unread', { exact: true }).waitFor()
   await row(FILE).getByText('Unread', { exact: true }).waitFor()
   await panel.getByRole('button', { name: 'Mark all as read', exact: true }).click()
   await row(previous).getByText('Read', { exact: true }).waitFor()
   await row(FILE).getByText('Read', { exact: true }).waitFor()
+  await badge.getByText('2 unread', { exact: true }).waitFor({ state: 'detached' })
 
   await seedPublication(scaffold, later, brandString<SessionId>('later-employee-inbox-web-e2e'))
   await row(later).getByText('Unread', { exact: true }).waitFor()
+  await badge.getByText('1 unread', { exact: true }).waitFor({ state: 'attached' })
   const reopened = await newEnglishPage(browser)
   onTestFailed(() => saveFailureShot(reopened, 'web-e2e-agentos-inbox-mark-all-reopened'))
-  const saved = await openNotification(reopened, scaffold.authenticatedUrl)
+  const saved = await openNotification(reopened, scaffold.authenticatedUrl, 1)
   await saved.row(previous).getByText('Read', { exact: true }).waitFor()
   await saved.row(FILE).getByText('Read', { exact: true }).waitFor()
   await saved.row(later).getByText('Unread', { exact: true }).waitFor()

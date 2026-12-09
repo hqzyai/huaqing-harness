@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** Mount the source-generated inbox Remote over the Gateway's test carrier. */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Context } from '@deepseek-ai/cordis'
 import { apply as gatewayApply, inject as gatewayInject, RemoteStream } from '@deepseek-ai/dsh-api-gateway/client'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -12,6 +12,7 @@ import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { SessionSeq, type SessionId } from '@deepseek-ai/dsh-session'
 import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
+import { InboxNavigationCount } from '../src/client/InboxNavigationCount.tsx'
 import type { InboxInjected } from '../src/client/InboxPage.tsx'
 import { apply, inject } from '../src/client/index.ts'
 import { en, zh } from '../src/client/locales.ts'
@@ -26,14 +27,19 @@ const notice: EmployeeInboxArtifact = {
   name: 'publish.txt', bytes: 17, occurredAt: Date.UTC(2026, 11, 9),
 }
 
-function Root({ renderSlot }: PropsRenderSlots<'main' | 'sidebar.panellist'>) {
+function Root({ renderSlot }: PropsRenderSlots<'main' | 'sidebar.panellist' | 'sidebar.panellist.trailing'>) {
   return <>
-    <aside>{renderSlot('sidebar.panellist', { size: 24, active: true })}</aside>
+    <aside>
+      <button type="button" aria-label={en.title} aria-describedby="trailing">
+        {renderSlot('sidebar.panellist', { size: 24, active: true })}
+        <span id="trailing">{renderSlot('sidebar.panellist.trailing', { wide: true, active: true })}</span>
+      </button>
+    </aside>
     {renderSlot('main', {}, { entryKey: 'employee-inbox' })}
   </>
 }
 
-async function fixture(allowed: boolean, rpc: ConnectionHandle['rpc']) {
+async function fixture(allowed: boolean, rpc: ConnectionHandle['rpc'], allowCount = true) {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
   await ctx.plugin(TypertRegistry).await()
@@ -48,7 +54,7 @@ async function fixture(allowed: boolean, rpc: ConnectionHandle['rpc']) {
   } satisfies ConnectionHandle)
   await ctx.plugin({ inject: [...gatewayInject], apply: gatewayApply }).await()
   await ctx.plugin(SlotRegistry).await()
-  new StaticRemoteAccess(ctx, () => allowed)
+  new StaticRemoteAccess(ctx, action => allowed && (allowCount || action !== 'employeeInbox/unreadCount'))
   const openSession = vi.fn<(id: SessionId) => void>()
   ctx.provide('uiWorkspace', { openSession })
   const slots = ctx.get('slots') as SlotRegistry
@@ -69,6 +75,7 @@ async function fixture(allowed: boolean, rpc: ConnectionHandle['rpc']) {
     name: 'root', children: {
       'main': { kind: 'keyed', scope: 'root' },
       'sidebar.panellist': { kind: 'list', scope: 'root' },
+      'sidebar.panellist.trailing': { kind: 'list', scope: 'root' },
     },
   }, Root)
   onTestFinished(disposeRoot)
@@ -88,6 +95,7 @@ it('registers the real generated namespace, localized navigation, and authorized
   const closed = Promise.withResolvers<undefined>()
   const call = vi.fn<ConnectionHandle['rpc']['call']>().mockImplementation(async (_channel, endpoint) => {
     if (endpoint === 'employeeInbox/list') return { ok: true, value: { items: [notice] } }
+    if (endpoint === 'employeeInbox/unreadCount') return { ok: true, value: 153 }
     return { ok: true, value: { readAt: Date.UTC(2026, 11, 10) } }
   })
   const open = vi.fn<NonNullable<ConnectionHandle['rpc']['open']>>().mockImplementation(async function* (_channel, _endpoint, _args, signal) {
@@ -109,6 +117,8 @@ it('registers the real generated namespace, localized navigation, and authorized
   expect(label()).toBe(en.title)
   const view = render(<>{slots.renderSlot('root', {})}</>)
   await screen.findByRole('heading', { name: notice.name })
+  expect(await screen.findByRole('button', { name: en.title, description: '153 unread' })).toBeTruthy()
+  expect(call).toHaveBeenCalledWith('/api', 'employeeInbox/unreadCount', { args: {} }, expect.any(AbortSignal))
   expect(open).toHaveBeenCalledWith('/api', 'employeeInbox/follow', { args: {} }, expect.any(AbortSignal), expect.anything())
   expect(call).toHaveBeenCalledWith('/api', 'employeeInbox/list', { args: { request: { limit: 20 } } }, expect.any(AbortSignal))
   fireEvent.click(screen.getByRole('button', { name: en.openSource }))
@@ -121,11 +131,13 @@ it('registers the real generated namespace, localized navigation, and authorized
   await act(async () => { locale.setLocale('zh') })
   expect(label()).toBe(zh.title)
   expect(screen.getByRole('heading', { name: zh.title })).toBeTruthy()
+  expect(screen.getByRole('button', { name: en.title, description: '153 条未读消息' })).toBeTruthy()
   view.unmount()
   await closed.promise
   await fiber.dispose()
   expect(slots.entries('main')).toEqual([])
   expect(slots.entries('sidebar.panellist')).toEqual([])
+  expect(slots.entries('sidebar.panellist.trailing')).toEqual([])
   expect(ctx.get('remote.employeeInbox')).toBeUndefined()
 })
 
@@ -136,8 +148,107 @@ it('keeps navigation unavailable when the owner guard denies listing', async () 
   expect(ctx.get('remote.employeeInbox')).toBeDefined()
   expect(slots.entries('main')).toEqual([])
   expect(slots.entries('sidebar.panellist')).toEqual([])
+  expect(slots.entries('sidebar.panellist.trailing')).toEqual([])
   expect(call).not.toHaveBeenCalled()
   expect(open).not.toHaveBeenCalled()
+})
+
+it('does not install an unread badge when access to the count is denied', async () => {
+  const call = vi.fn<ConnectionHandle['rpc']['call']>()
+  const { slots } = await fixture(true, { call }, false)
+  expect(slots.entries('sidebar.panellist')).toHaveLength(1)
+  expect(slots.entries('sidebar.panellist.trailing')).toEqual([])
+  expect(call).not.toHaveBeenCalled()
+})
+
+it('offers the exact accessible description in the collapsed rail', async () => {
+  const changed = Promise.withResolvers<undefined>()
+  let unread = 183
+  let releases = 0
+  const view = render(<InboxNavigationCount
+    wide={false}
+    readCount={async () => unread}
+    followCount={async function* (signal) {
+      const stop = new Promise<void>((resolve) => { signal.addEventListener('abort', () => { resolve() }, { once: true }) })
+      try {
+        yield true
+        await Promise.race([changed.promise, stop])
+        yield true
+        await stop
+      } finally {
+        releases++
+      }
+    }}
+    t={(_key, variables) => `${String(variables?.count)} unread`}
+  />)
+  expect(await screen.findByText('183 unread')).toBeTruthy()
+  expect(screen.getByText('99+').getAttribute('aria-hidden')).toBe('true')
+  unread = 7
+  await act(async () => { changed.resolve(undefined) })
+  expect(await screen.findByText('7 unread')).toBeTruthy()
+  expect(screen.getByText('7').getAttribute('aria-hidden')).toBe('true')
+  view.unmount()
+  await waitFor(() => { expect(releases).toBe(1) })
+})
+
+it('never reads a count after a follow frame arrives during unmount', async () => {
+  const frame = Promise.withResolvers<IteratorResult<true>>()
+  const readCount = vi.fn()
+  const dispose = vi.fn(async (): Promise<IteratorResult<true>> => ({ done: true, value: undefined }))
+  const view = render(<InboxNavigationCount
+    wide={true}
+    readCount={readCount}
+    followCount={() => ({ [Symbol.asyncIterator]: () => ({ next: () => frame.promise, return: dispose }) })}
+    t={() => en.unreadCount}
+  />)
+  view.unmount()
+  await act(async () => { frame.resolve({ value: true }) })
+  expect(readCount).not.toHaveBeenCalled()
+  expect(dispose).toHaveBeenCalledOnce()
+})
+
+it('updates the unread description on change and reconnect, discarding obsolete results', async () => {
+  const changed = Promise.withResolvers<undefined>()
+  const drop = Promise.withResolvers<undefined>()
+  const reopened = Promise.withResolvers<undefined>()
+  const updated = Promise.withResolvers<undefined>()
+  const pending = Promise.withResolvers<{ ok: true; value: number }>()
+  let countReads = 0
+  const call = vi.fn<ConnectionHandle['rpc']['call']>().mockImplementation(async (_channel, endpoint) => {
+    if (endpoint !== 'employeeInbox/unreadCount') return { ok: true, value: { items: [] } }
+    countReads++
+    if (countReads === 2) return pending.promise
+    return { ok: true, value: countReads === 4 ? 0 : countReads === 1 ? 147 : 152 }
+  })
+  let countStreams = 0
+  const open = vi.fn<NonNullable<ConnectionHandle['rpc']['open']>>().mockImplementation(async function* (_channel, _endpoint, _args, signal) {
+    const stopped = new Promise<void>((resolve) => { signal.addEventListener('abort', () => { resolve() }, { once: true }) })
+    const stream = ++countStreams
+    if (stream > 2) await Promise.race([reopened.promise, stopped])
+    if (signal.aborted) return
+    yield true
+    const update = stream <= 2 ? changed : updated
+    await Promise.race([update.promise, stopped])
+    if (signal.aborted) return
+    yield true
+    await (stream <= 2 ? Promise.race([drop.promise, stopped]) : stopped)
+  })
+  const { slots } = await fixture(true, { call, open })
+  const view = render(<>{slots.renderSlot('root', {})}</>)
+  await screen.findByRole('button', { name: en.title, description: '147 unread' })
+  await act(async () => { changed.resolve(undefined) })
+  await waitFor(() => { expect(countReads).toBe(2) })
+  expect(screen.queryByText('147 unread')).toBeNull()
+  await act(async () => { drop.resolve(undefined) })
+  await waitFor(() => { expect(countStreams).toBe(4) })
+  await act(async () => { pending.resolve({ ok: true, value: 999 }) })
+  expect(screen.queryByText('999 unread')).toBeNull()
+  await act(async () => { reopened.resolve(undefined) })
+  await screen.findByRole('button', { name: en.title, description: '152 unread' })
+  await act(async () => { updated.resolve(undefined) })
+  await waitFor(() => { expect(countReads).toBe(4) })
+  expect(screen.queryByText('152 unread')).toBeNull()
+  view.unmount()
 })
 
 it('maps Remote refusals to unavailable operations and skips an already stopped follow call', async () => {

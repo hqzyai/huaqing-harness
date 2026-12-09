@@ -78,6 +78,19 @@ export class Artifacts extends TypertRemoteService {
   }
 
   /**
+   * Evaluate an aggregate over all retained publications for an authorized Host operation.
+   * @param signal - cancellation for the catalogue read.
+   * @param allows - caller's access to the publishing Session.
+   * @param evaluate - consumes the current receipts synchronously without retaining the iterable.
+   * @returns the aggregate for the accessible receipts.
+   */
+  withPublicationReceipts<T>(
+    signal: AbortSignal, allows: (id: SessionId) => boolean, evaluate: (receipts: Iterable<ArtifactReceipt>) => T,
+  ): Promise<T> {
+    return this.catalogue.withPublicationReceipts(signal, allows, evaluate)
+  }
+
+  /**
    * Capture publication sequence positions for an already-authorized Host operation.
    * @param signal - cancellation for the catalogue read.
    * @param allows - caller's access to the publishing Session.

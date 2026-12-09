@@ -114,6 +114,35 @@ export class EmployeeInbox extends TypertRemoteService {
   }
 
   /**
+   * Count unread retained notifications from all accessible Sessions.
+   * @param signal - caller cancellation.
+   * @returns the exact number of unread sealed receipts and distinct delivery messages.
+   */
+  @Remote
+  async unreadCount(signal: AbortSignal): Promise<number> {
+    this.requireOwner()
+    const scoped = AbortSignal.any([signal, this.lifetime.signal])
+    const allows = (id: SessionId) => this.allows(id)
+    return this.read(scoped, async () => {
+      const deliveries = await this.ctx.schedule.inboxDeliverySnapshot(allows)
+      return this.ctx.artifacts.withPublicationReceipts(scoped, allows, (publications) => {
+        const domain = this.requireDomain()
+        const captured = domain.global.get()
+        let unread = 0
+        for (const receipt of publications) {
+          if (this.savedRead({ kind: 'artifact', ...receipt }, domain, captured) === undefined) unread++
+        }
+        const unreadDeliveries = new Set<string>()
+        for (const delivery of deliveries) {
+          const id = { kind: 'schedule', ...delivery } as const
+          if (this.savedRead(id, domain, captured) === undefined) unreadDeliveries.add(inboxReadKey(id))
+        }
+        return unread + unreadDeliveries.size
+      })
+    })
+  }
+
+  /**
    * Persist the owner's first read time for one retained message.
    * @param id - identity from a previously listed message.
    * @param signal - caller cancellation before the durable write starts.

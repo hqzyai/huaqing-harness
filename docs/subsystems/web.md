@@ -173,6 +173,13 @@ List and mark retained notifications for the authenticated owner of this Runtime
 @Remote async list(request: EmployeeInboxListRequest, signal: AbortSignal): Promise<EmployeeInboxPage>
 
 /**
+ * Count unread retained notifications from all accessible Sessions.
+ * @param signal - caller cancellation.
+ * @returns the exact number of unread sealed receipts and distinct delivery messages.
+ */
+@Remote async unreadCount(signal: AbortSignal): Promise<number>
+
+/**
  * Persist the owner's first read time for one retained message.
  * @param id - identity from a previously listed message.
  * @param signal - caller cancellation before the durable write starts.

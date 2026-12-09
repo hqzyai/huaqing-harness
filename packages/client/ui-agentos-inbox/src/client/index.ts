@@ -12,6 +12,7 @@ import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import inboxRemote from '@deepseek-ai/dsh-client-ui-agentos-inbox/remote'
 import { createElement } from 'react'
+import { InboxNavigationCount, type InboxNavigationCountInjected } from './InboxNavigationCount.tsx'
 import { InboxPage, type InboxInjected } from './InboxPage.tsx'
 import { en, namespace, zh } from './locales.ts'
 
@@ -25,12 +26,15 @@ function InboxNavigationIcon({ size }: PropsRuntime<'sidebar.panellist'>) {
   return createElement(IconMailReadOutlineRegular, { size })
 }
 
-async function* followChanges(scope: Context, signal: AbortSignal): AsyncIterable<true> {
+async function* followChanges(
+  scope: Context, signal: AbortSignal, carrierFailed?: () => void,
+): AsyncIterable<true> {
   const stopped = () => signal.aborted
   if (stopped()) return
   const stream = scope.remote.$stream<true>({
     name: 'Workspace notifications',
     open: lifetime => scope.remote.employeeInbox.follow(lifetime),
+    carrierFailed: () => { carrierFailed?.() },
     ended: () => Object.assign(new Error('Workspace notification stream ended'), { code: CARRIER_LOST }),
   })
   const abort = (): void => { void stream.dispose() }
@@ -79,6 +83,13 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
         },
       },
     }
+    const navigation: InboxNavigationCountInjected = {
+      readCount: async (signal) => {
+        const result = await scope.remote.employeeInbox.unreadCount(signal)
+        return result.ok ? result.value : undefined
+      },
+      followCount: (signal, carrierFailed) => followChanges(scope, signal, carrierFailed),
+    }
     scope.remoteAccess.whenAccess('employeeInbox/list', function* () {
       yield scope.slots.inject('main', () => scope.slots.register({
         name: 'main', key: PANEL_ID, locale: namespace, inject: () => face,
@@ -86,6 +97,11 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
       yield scope.slots.inject('sidebar.panellist', () => scope.slots.register({
         name: 'sidebar.panellist', id: PANEL_ID, order: 16, label: () => t('title'),
       }, InboxNavigationIcon))
+      yield scope.remoteAccess.whenAccess('employeeInbox/unreadCount', function* () {
+        yield scope.slots.inject('sidebar.panellist.trailing', () => scope.slots.register({
+          name: 'sidebar.panellist.trailing', id: PANEL_ID, locale: namespace, inject: () => navigation,
+        }, InboxNavigationCount))
+      })
     })
   })
   return unmount

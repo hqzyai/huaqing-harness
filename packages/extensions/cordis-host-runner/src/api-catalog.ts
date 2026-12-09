@@ -457,6 +457,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'sealed file metadata with the next catalogue cursor.',
       },
       {
+        signature: 'withPublicationReceipts<T>( signal: AbortSignal, allows: (id: SessionId) => boolean, evaluate: (receipts: Iterable<ArtifactReceipt>) => T, ): Promise<T>',
+        description: 'Evaluate an aggregate over all retained publications for an authorized Host operation.',
+        parameters: [{ name: 'signal', description: 'cancellation for the catalogue read.' }, { name: 'allows', description: 'caller\'s access to the publishing Session.' }, { name: 'evaluate', description: 'consumes the current receipts synchronously without retaining the iterable.' }],
+        returns: 'the aggregate for the accessible receipts.',
+      },
+      {
         signature: 'publicationWatermarks(signal: AbortSignal, allows: (id: SessionId) => boolean): Promise<ReadonlyMap<SessionId, SessionSeq>>',
         description: 'Capture publication sequence positions for an already-authorized Host operation.',
         parameters: [{ name: 'signal', description: 'cancellation for the catalogue read.' }, { name: 'allows', description: 'caller\'s access to the publishing Session.' }],
@@ -1451,6 +1457,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Read retained publications and acknowledged Schedule deliveries.',
         parameters: [{ name: 'request', description: 'bounded page size and optional exclusive cursor.' }, { name: 'signal', description: 'caller cancellation.' }],
         returns: 'the next page with the owner\'s recorded read flags.',
+      },
+      {
+        signature: '@Remote async unreadCount(signal: AbortSignal): Promise<number>',
+        description: 'Count unread retained notifications from all accessible Sessions.',
+        parameters: [{ name: 'signal', description: 'caller cancellation.' }],
+        returns: 'the exact number of unread sealed receipts and distinct delivery messages.',
       },
       {
         signature: '@Remote async markRead(id: EmployeeInboxMessageId, signal: AbortSignal): Promise<EmployeeInboxReadReceipt>',

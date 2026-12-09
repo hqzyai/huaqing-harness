@@ -27,7 +27,7 @@ kind: "package-reference"
 <a id="understand-the-implementation"></a>
 ## 了解实现
 
-Host 在首次请求时从已持久化的 Session 事件重建目录。重建时依次分批读取各个 Session，之后仅在 Session 通报新发布的快照时补充索引。派生 Session 仅贡献自己发布的事件。索引读取失败时，当前请求返回错误，重试从最后一次成功索引的位置继续。JSONL 首次读取某个 Session 时可能在内部解码它的完整日志。目录的内存用量随实例中发布的快照和 Session 数量增长。
+Host 在首次请求时从已持久化的 Session 事件重建目录。重建时依次分批读取各个 Session，之后仅在 Session 通报新发布的快照时补充索引。派生 Session 仅贡献自己发布的事件。索引读取失败时，当前请求返回错误，重试从最后一次成功索引的位置继续。JSONL 首次读取某个 Session 时可能在内部解码它的完整日志。目录的内存用量随实例中发布的快照和 Session 数量增长。消息 Host 在索引中直接统计有权限的版本凭据，无需生成目录分页。
 
 Remote 先按文件类型、发布时间及搜索条件筛选，再按发布时间倒序返回，每页最多 100 条。文件名和会话标题搜索忽略大小写。标题通过 Session Query 批量读取有权限的来源会话，每个会话处理一次。搜索词长度上限为 128 个 UTF-16 码元。游标对应已返回的最后一条结果。发布凭据用发布文件的 Session、事件序号和文件下标标识文件版本。仅允许 owner 通过当前实例 Web 路径下的 `GET api/artifacts.download` 读取该凭据。返回前验证已封存的文件字节，响应禁止缓存。每个实例同时处理一次原件读取。仅 owner 可调用 `GET api/artifacts.officePreview`，该入口可同时处理一次转换。Office Kit 授予输入容量后，入口校验封存的 Office 附件并返回不超过 16 MiB 的私有 PDF。`officePreviewTimeoutMs` 默认 10 秒，包含等待 Office Kit 的时间。BFF 代理的请求超时需高于该值。原件下载保留封存时的格式和字节。
 

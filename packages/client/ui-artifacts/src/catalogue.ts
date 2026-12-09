@@ -198,6 +198,26 @@ export class ArtifactCatalogue {
   }
 
   /**
+   * Evaluate a synchronous aggregate over accessible sealed receipts.
+   * @param signal - cancellation for the catalogue read.
+   * @param allows - caller's access to the publishing Session.
+   * @param evaluate - consumes the current receipts synchronously without retaining the iterable.
+   * @returns the aggregate for this view of the retained catalogue.
+   */
+  async withPublicationReceipts<T>(
+    signal: AbortSignal, allows: (id: SessionId) => boolean, evaluate: (receipts: Iterable<ArtifactReceipt>) => T,
+  ): Promise<T> {
+    await this.readCurrent(signal)
+    const entries = this.entries.values()
+    function* receipts(): Iterable<ArtifactReceipt> {
+      for (const { item: { receipt } } of entries) {
+        if (allows(receipt.sessionId)) yield receipt
+      }
+    }
+    return evaluate(receipts())
+  }
+
+  /**
    * Capture the highest retained publication sequence for each accessible Session.
    * @param signal - cancellation for the catalogue read.
    * @param allows - caller's access to the publishing Session.

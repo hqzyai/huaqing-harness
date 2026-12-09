@@ -105,7 +105,7 @@ docker run --rm --network none --cpus 2 --memory 3g \
   --test /tests/catalog.test.mjs /tests/live-catalog.test.mjs /tests/smoke.test.mjs
 ```
 
-The tests cover failed catalog authentication, Web and WebSocket startup, internal session exchange, artifact search, bulk inbox acknowledgment, model completion, and session registration. They use temporary homes, test credentials and loopback services.
+The tests cover failed catalog authentication, Web and WebSocket startup, internal session exchange, artifact search, unread count, bulk inbox acknowledgment, model completion, and session registration. They use temporary homes, test credentials and loopback services.
 
 A scoped chat model accepts picture attachments when its gateway metadata declares image support. In AgentOS, enable Supports image input for the chat model group, then reopen the Harness picker. When the gateway omits the capability for a verified image-input model, list its exact ID in the runtime’s comma-separated `AGENTOS_HARNESS_VISION_MODELS` setting.
 
