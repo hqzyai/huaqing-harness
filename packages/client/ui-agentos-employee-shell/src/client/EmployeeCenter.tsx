@@ -2,6 +2,7 @@
 import { useId } from 'react'
 import { Button, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { BudgetNotice } from './BudgetNotice.tsx'
 import type {} from './locales.ts'
 import type { EmployeeProfile, ReadEmployeeProfile } from './personal-center.ts'
 import { useEmployeeProfile } from './use-employee-profile.ts'
@@ -46,6 +47,7 @@ function ProfileDetails({ profile, language, t }: {
     </div>
     <div className={css.group}>
       <h3>{t('budget')}</h3>
+      <BudgetNotice budget={budget} t={t} />
       <dl className={css.card}>
         <div><dt>{t('period')}</dt><dd>{period.format(new Date(`${budget.period}-01T00:00:00Z`))}</dd></div>
         <div><dt>{t('used')}</dt><dd>{amount.format(budget.used_budget)}</dd></div>

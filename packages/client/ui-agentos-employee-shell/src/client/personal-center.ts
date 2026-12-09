@@ -34,6 +34,47 @@ export type EmployeeProfileResult =
 /** Execute one Dashboard profile read for a visible employee surface. */
 export type ReadEmployeeProfile = (signal: AbortSignal) => Promise<EmployeeProfileResult>
 
+/** Share one pending profile read among the visible surfaces in a Client plugin.
+ * @param load - the Dashboard read operation.
+ * @returns an operation that releases the request when its last caller cancels.
+ */
+export function shareEmployeeProfileRead(load: ReadEmployeeProfile): ReadEmployeeProfile {
+  type Pending = {
+    readonly controller: AbortController
+    readonly result: Promise<EmployeeProfileResult>
+    readers: number
+  }
+  const unavailable: EmployeeProfileResult = { status: 'unavailable' }
+  let inFlight: Pending | undefined
+
+  return (signal) => {
+    if (signal.aborted) return Promise.resolve(unavailable)
+    if (inFlight === undefined) {
+      const controller = new AbortController()
+      inFlight = { controller, result: load(controller.signal).catch(() => unavailable), readers: 0 }
+    }
+    const pending = inFlight
+    pending.readers++
+    return new Promise((resolve) => {
+      const release = (): void => {
+        signal.removeEventListener('abort', cancel)
+        if (--pending.readers === 0 && inFlight === pending) inFlight = undefined
+      }
+      const cancel = (): void => {
+        release()
+        if (pending.readers === 0) pending.controller.abort()
+        resolve(unavailable)
+      }
+      signal.addEventListener('abort', cancel, { once: true })
+      void pending.result.then((result) => {
+        if (signal.aborted) return
+        release()
+        resolve(result)
+      })
+    })
+  }
+}
+
 /**
  * Read the employee profile over the existing Dashboard session.
  * @param source - instance Web base URL and the current browser document origin.

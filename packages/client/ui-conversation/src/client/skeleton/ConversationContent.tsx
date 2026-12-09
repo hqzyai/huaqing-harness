@@ -193,6 +193,7 @@ export function ConversationContent(props: ConversationContentProps) {
       {hero && <HeroShell t={t} renderSlot={renderSlot} standalone={standaloneHero} headline={props.headline} />}
       {hero && heroWorkspaceRow}
       {zone !== undefined && renderSlot('conversation.input.dock', zone)}
+      {props.variant === 'main' && renderSlot('conversation.composer.notice', {})}
       {inputBar}
       {standaloneHero && renderSlot('conversation.hero.suggestions', {})}
     </div>

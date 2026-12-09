@@ -168,6 +168,8 @@ Send 和 Stop 按钮禁用时不显示提示气泡，轮次结束后由 Stop 切
 
 root 作用域的单项 Slot `conversation.hero.headline` 接收独立首页的行内标题内容。承载方指定的标题优先。插槽为空时，首页显示本地化默认标题。占用者也可通过 `defaultHeadline` 使用这段文字。root 作用域的列表 Slot `conversation.hero.suggestions` 仅在独立首页的输入框下方显示，尚未创建 Session 时也可使用。
 
+root 作用域的列表 Slot `conversation.composer.notice` 在主会话输入框上方显示状态提示，尚未创建 Session 的首页也可使用。
+
 ### 控件布局
 
 初始输入区与底部输入区的附件、发送控件共用 32px 直径及工具栏中心线。

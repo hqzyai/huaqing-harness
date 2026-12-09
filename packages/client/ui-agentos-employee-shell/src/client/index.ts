@@ -6,10 +6,11 @@ import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { IconUserOutlineMedium } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { createElement } from 'react'
+import { ComposerBudgetNotice } from './BudgetNotice.tsx'
 import { EmployeeCenter, type EmployeeCenterInjected } from './EmployeeCenter.tsx'
 import { EmployeeGreeting } from './EmployeeGreeting.tsx'
 import { en, zh } from './locales.ts'
-import { loadEmployeeProfile, type ReadEmployeeProfile } from './personal-center.ts'
+import { loadEmployeeProfile, shareEmployeeProfileRead } from './personal-center.ts'
 
 const NS = 'agentos.employeeCenter'
 const SECTION_ID = 'agentos-personal-center'
@@ -28,9 +29,9 @@ function EmployeeCenterIcon({ size }: PropsRuntime<'settings.section.icon'>) {
 export function apply(ctx: Context): void {
   ctx.effect(() => ctx.locale.register(NS, { en, zh }), 'agentos-employee-shell: dictionaries')
   const t = ctx.locale.bind(NS)
-  const load: ReadEmployeeProfile = signal => loadEmployeeProfile({
+  const load = shareEmployeeProfileRead(signal => loadEmployeeProfile({
     baseURI: document.baseURI, origin: window.location.origin,
-  }, signal)
+  }, signal))
   const injected: EmployeeCenterInjected = {
     load,
     hooks: {
@@ -45,6 +46,12 @@ export function apply(ctx: Context): void {
     locale: NS,
     inject: () => ({ load }),
   }, EmployeeGreeting))
+  ctx.slots.inject('conversation.composer.notice', () => ctx.slots.register({
+    name: 'conversation.composer.notice',
+    id: 'agentos-monthly-budget',
+    locale: NS,
+    inject: () => ({ load }),
+  }, ComposerBudgetNotice))
   ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section',
     id: SECTION_ID,

@@ -53,6 +53,22 @@ it('shows the unlimited state and unassigned department in Chinese', async () =>
   renderCenter(vi.fn().mockResolvedValue({ status: 'ready', profile: uncapped }), 'zh')
   expect(await screen.findByText(zh.unassigned)).toBeTruthy()
   expect(screen.getAllByText(zh.unlimited)).toHaveLength(2)
+  expect(screen.queryByText(zh.budgetApproaching)).toBeNull()
+  expect(screen.queryByText(zh.budgetReached)).toBeNull()
+})
+
+it.each([
+  { used: 94.99, limit: 100, message: undefined },
+  { used: 95, limit: 100, message: en.budgetApproaching },
+  { used: 99.99, limit: 100, message: en.budgetApproaching },
+  { used: 100, limit: 100, message: en.budgetReached },
+  { used: 101, limit: 100, message: en.budgetReached },
+  { used: 0, limit: 0, message: en.budgetReached },
+])('shows the monthly status when $used is used from a limit of $limit', async ({ used, limit, message }) => {
+  const budget = { ...profile.budget, used_budget: used, monthly_budget: limit, remaining_budget: Math.max(0, limit - used) }
+  renderCenter(async () => ({ status: 'ready', profile: { ...profile, budget } }))
+  expect(await screen.findByText('Lin Chen')).toBeTruthy()
+  expect(screen.queryByRole('status')?.textContent).toBe(message)
 })
 
 it('asks the employee to reopen the workspace after expiration', async () => {

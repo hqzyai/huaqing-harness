@@ -82,3 +82,21 @@
   font-size: 13px;
   line-height: 22px;
 }
+
+.budgetNotice {
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+  border: 0.5px solid currentcolor;
+  border-radius: var(--dsw-radius-md);
+  color: var(--dsw-alias-state-warn-label);
+  background: var(--dsw-alias-state-warn-tertiary);
+  font-size: 13px;
+  line-height: 22px;
+}
+
+.budgetNotice[data-reached='true'] {
+  color: var(--dsw-alias-state-error-primary);
+  background: var(--dsw-alias-settings-card-fill);
+}

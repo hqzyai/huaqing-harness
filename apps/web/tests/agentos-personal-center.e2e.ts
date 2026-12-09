@@ -32,7 +32,7 @@ async function openPersonalCenter(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Personal center', exact: true }).click()
 }
 
-it.skipIf(webSnapshotMode() === 'record')('greets the employee and handles temporary and expired Dashboard data in Settings', async () => {
+it.skipIf(webSnapshotMode() === 'record')('greets the employee, reports monthly budget limits, and handles unavailable profile data', async () => {
   const scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, publicMount: { prefix: MOUNT } })
   onTestFinished(() => scaffold.close())
   const browser = await chromium.launch()
@@ -45,6 +45,7 @@ it.skipIf(webSnapshotMode() === 'record')('greets the employee and handles tempo
   expect(endpoint.pathname).toBe(`${MOUNT}api/agentos/me`)
   let requests = 0
   let status = 200
+  let budget = { ...personalCenter.budget, used_budget: 38, remaining_budget: 2, usage_ratio: 0.95 }
   await page.context().addCookies([{
     name: 'agentos_dashboard_session',
     value: 'dashboard-fixture',
@@ -57,12 +58,14 @@ it.skipIf(webSnapshotMode() === 'record')('greets the employee and handles tempo
     const headers = await route.request().allHeaders()
     expect(headers.authorization).toBeUndefined()
     expect(headers.cookie).toContain('agentos_dashboard_session=dashboard-fixture')
-    await route.fulfill({ status, json: status === 200 ? personalCenter : {}, headers: { 'cache-control': 'no-store' } })
+    await route.fulfill({ status, json: status === 200 ? { ...personalCenter, budget } : {}, headers: { 'cache-control': 'no-store' } })
   })
 
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
   const composer = page.locator('[data-composer-seat]')
   await composer.getByText('Hello, Test employee', { exact: true }).waitFor()
+  const approaching = 'You’ve used at least 95% of your monthly budget.'
+  await composer.getByRole('status').getByText(approaching).waitFor()
   expect(await composer.locator('[data-composer-input]').isVisible()).toBe(true)
   status = 503
   await openPersonalCenter(page)
@@ -70,10 +73,13 @@ it.skipIf(webSnapshotMode() === 'record')('greets the employee and handles tempo
   const retry = panel.getByRole('button', { name: 'Retry', exact: true })
   await panel.getByRole('alert').getByText('The personal center is temporarily unavailable.', { exact: true }).waitFor()
   status = 200
+  budget = { ...budget, used_budget: 40, remaining_budget: 0, usage_ratio: 1 }
   await retry.click()
   await page.getByText('Operations team', { exact: true }).waitFor()
   expect(await page.getByText('employee@example.test', { exact: true }).isVisible()).toBe(true)
-  expect(await page.getByText(/7[.,]50/u).count()).toBeGreaterThan(0)
+  const reached = 'You’ve reached your monthly budget limit. Contact your administrator if you need a higher limit.'
+  await panel.getByRole('status').getByText(reached).waitFor()
+  expect(await panel.getByText(/40[.,]00/u).count()).toBeGreaterThan(0)
 
   status = 401
   const [expiredGreeting] = await Promise.all([
@@ -83,6 +89,7 @@ it.skipIf(webSnapshotMode() === 'record')('greets the employee and handles tempo
   expect(expiredGreeting.status()).toBe(401)
   await composer.getByText('Huaqing Harness', { exact: true }).waitFor()
   expect(await composer.getByText('Hello, Test employee', { exact: true }).count()).toBe(0)
+  expect(await composer.getByText(approaching).count()).toBe(0)
   await openPersonalCenter(page)
   await panel.getByRole('alert')
     .getByText('Your workspace session has expired. Reopen the workspace from the AgentOS employee portal.', { exact: true }).waitFor()

@@ -168,6 +168,8 @@ Two independent Escape presses in the focused Chat or Composer stop its current 
 
 The root-scoped `conversation.hero.headline` single Slot accepts inline content for the standalone home. An explicit headline supplied by its host takes precedence. When the Slot is vacant, the home displays its standard localized headline. An occupant receives the same text as `defaultHeadline`. The root-scoped `conversation.hero.suggestions` list Slot renders below the composer only on the standalone home, including before a Session exists.
 
+The root-scoped `conversation.composer.notice` list Slot displays status notices above the input in the main Conversation, including on the home before a Session exists.
+
 ### Control geometry
 
 The attachment and send controls share a 32px diameter and the toolbar center line in both the initial composer and the docked composer.

@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The New Session home greets you by your Dashboard display name when it is available. Open **Settings → Personal center** in an AgentOS employee Dashboard to see your name, email, department, and monthly budget. The budget shows the amount used, limit, and remaining amount in Chinese yuan, along with the reset time. An uncapped budget displays **Unlimited**.
+The New Session home greets you by your Dashboard display name when it is available. Open **Settings → Personal center** in an AgentOS employee Dashboard to see your name, email, department, and monthly budget. The budget shows the amount used, limit, and remaining amount in Chinese yuan, along with the reset time. An uncapped budget displays **Unlimited**. The Personal center and main composer show a warning when usage reaches 95% of a finite budget and display a separate notice when the budget is exhausted.
 
 ## Table of Contents
 
@@ -27,7 +27,7 @@ The AgentOS Runtime enables these contributions for its employee Dashboard mount
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-The New Session headline and the selected Settings section read the version 1 personal-center response from `api/agentos/me` relative to the instance's `/web/` base. The browser authenticates with the existing same-origin Dashboard cookie. Reads forbid redirects and caching. Leaving the active view, hiding the page, and unloading the plugin cancel its read. Returning to the view reads again. The plugin keeps the profile only in the visible view's memory. The home displays its standard headline when the profile or display name is unavailable.
+The New Session headline, main composer, and Personal center read the version 1 response from `api/agentos/me` relative to the instance's `/web/` base. The existing same-origin Dashboard cookie authenticates the request. Visible contributions share overlapping reads. Hiding the page or removing the last reader cancels the request. Returning to the view reads again. The home uses its standard headline when the profile or display name is unavailable, and the composer displays a budget notice only after a successful read. The model gateway controls request admission.
 
 <a id="model-experience"></a>
 ## Model Experience

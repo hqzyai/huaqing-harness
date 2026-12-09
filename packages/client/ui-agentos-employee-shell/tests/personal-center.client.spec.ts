@@ -1,12 +1,47 @@
 /** The browser sends personal-center reads only to the current Dashboard mount. */
 import { afterEach, expect, it, vi } from 'vitest'
-import { loadEmployeeProfile } from '../src/client/personal-center.ts'
+import { loadEmployeeProfile, shareEmployeeProfileRead, type EmployeeProfileResult } from '../src/client/personal-center.ts'
 import { profile } from './fixtures.ts'
 
 const origin = 'https://staff.example.test'
 const baseURI = origin + '/gateway/api/agent-instances/instance-id/web/?opaque=1'
 
 afterEach(() => { vi.unstubAllGlobals() })
+
+it('shares one pending Dashboard request until its last reader is cancelled', async () => {
+  const pending = Promise.withResolvers<EmployeeProfileResult>()
+  const load = vi.fn<(signal: AbortSignal) => Promise<EmployeeProfileResult>>()
+    .mockReturnValueOnce(pending.promise).mockResolvedValueOnce({ status: 'expired' })
+  const shared = shareEmployeeProfileRead(load)
+  const greeting = new AbortController()
+  const composer = new AbortController()
+  const first = shared(greeting.signal)
+  const second = shared(composer.signal)
+  expect(load).toHaveBeenCalledTimes(1)
+
+  greeting.abort()
+  expect(await first).toEqual({ status: 'unavailable' })
+  expect(load.mock.calls[0]?.[0].aborted).toBe(false)
+
+  composer.abort()
+  expect(await second).toEqual({ status: 'unavailable' })
+  expect(load.mock.calls[0]?.[0].aborted).toBe(true)
+  pending.resolve({ status: 'unavailable' })
+
+  expect(await shared(new AbortController().signal)).toEqual({ status: 'expired' })
+  expect(load).toHaveBeenCalledTimes(2)
+})
+
+it('skips cancelled readers and clears a failed shared request before retry', async () => {
+  const load = vi.fn<(signal: AbortSignal) => Promise<EmployeeProfileResult>>()
+    .mockRejectedValueOnce(new TypeError('Dashboard disconnected')).mockResolvedValueOnce({ status: 'expired' })
+  const shared = shareEmployeeProfileRead(load)
+  await expect(shared(AbortSignal.abort())).resolves.toEqual({ status: 'unavailable' })
+  expect(load).not.toHaveBeenCalled()
+  await expect(shared(new AbortController().signal)).resolves.toEqual({ status: 'unavailable' })
+  await expect(shared(new AbortController().signal)).resolves.toEqual({ status: 'expired' })
+  expect(load).toHaveBeenCalledTimes(2)
+})
 
 it('keeps the instance and reverse-proxy path and uses only browser credentials', async () => {
   const send = vi.fn<typeof fetch>().mockResolvedValue(Response.json(profile))

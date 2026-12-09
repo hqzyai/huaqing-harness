@@ -145,6 +145,7 @@ function mount(
     /** Insert a first-level subagent between the root and selected child. */
     nestedSubagent?: boolean
     homeSuggestions?: boolean
+    composerNotice?: boolean
     /** A composer block another plugin raised for this session. */
     composerBlock?: { reason: string }
     /** Mutable view ledger used by registration-order regressions. */
@@ -219,6 +220,9 @@ function mount(
     }
     if (key === 'conversation.hero.workspace') { pickerOwner = owner; return null }
     if (key === 'conversation.hero.headline') return opts?.fallback
+    if (key === 'conversation.composer.notice') {
+      return options.composerNotice ? <p data-testid="composer-notice">Workspace notice</p> : null
+    }
     if (key === 'conversation.hero.suggestions') {
       return options.homeSuggestions ? <button type="button">Start a document review</button> : null
     }
@@ -713,13 +717,15 @@ describe('ConversationRoot resident composer', () => {
   })
 
   it('shows home suggestions before any Session exists', () => {
-    const cold = mount(sessionSnapshotOf(), [], undefined, { sessionId: undefined, homeSuggestions: true })
+    const cold = mount(sessionSnapshotOf(), [], undefined, { sessionId: undefined, homeSuggestions: true, composerNotice: true })
     expect(cold.view.getByRole('button', { name: 'Start a document review' })).toBeTruthy()
+    expect(cold.view.getByTestId('composer-notice').parentElement?.contains(cold.view.getByRole('textbox'))).toBe(true)
   })
 
   it('same textarea DOM node survives the hero → active flip into the sticky scrollport', () => {
-    const b = mount(sessionSnapshotOf({ blank: true }), undefined, undefined, { homeSuggestions: true })
+    const b = mount(sessionSnapshotOf({ blank: true }), undefined, undefined, { homeSuggestions: true, composerNotice: true })
     expect(b.view.getByRole('button', { name: 'Start a document review' })).toBeTruthy()
+    const notice = b.view.getByTestId('composer-notice')
     const frame = b.view.getByTestId('hero-frame')
     expect(b.frameOwner()).toEqual({ hero: true })
     const before = b.view.getByRole('textbox')
@@ -731,6 +737,7 @@ describe('ConversationRoot resident composer', () => {
     b.rerender()
     const after = b.view.getByRole('textbox')
     expect(after).toBe(before)
+    expect(b.view.getByTestId('composer-notice')).toBe(notice)
     expect(b.wiring.snapshot.draft).toBe('kept across flip')
     expect(b.store.store.getSnapshot().draft).toEqual({ text: 'kept across flip', references: [] })
     expect(b.view.container.querySelector('[data-conversation-scroll]')?.contains(after)).toBe(true)
