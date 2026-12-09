@@ -1,5 +1,5 @@
 import { discoverModels } from './catalog.mjs';
-import { gatewayProfile } from './profile.mjs';
+import { gatewayProfile, sessionRegistrationRows } from './profile.mjs';
 import { chown, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -30,6 +30,7 @@ const temporary = await mkdtemp(path.join(tmpdir(), 'agentos-harness-'));
 await chown(temporary, uid, gid);
 const patch = path.join(temporary, 'profile.json');
 const profile = gatewayProfile(models, base, process.env.AGENTOS_HARNESS_MODEL, { cacheMs, fallbackMaxTokens, visionModels });
+profile.push(...sessionRegistrationRows(process.env));
 await writeFile(patch, JSON.stringify(profile, null, 2), { mode: 0o600 });
 await chown(patch, uid, gid);
 const args = [process.env.AGENTOS_HARNESS_CLI || '/opt/dsh/lib/bin.js', '--profile', 'web', '--patch', patch,

@@ -32,6 +32,8 @@ BFF 必须包含 Harness 接入代码。设置 `AI_AGENT_HARNESS_RUNTIME_IMAGE=h
 
 重启配置变更后的 BFF，通过正常界面创建新智能体，选择实际发布的 AgentSpec 和此 runtime。不要切换现有 Hermes 智能体，也不要复用旧版 Harness 数据卷。
 
+BFF 提供运行时事件地址和实例凭证时，托管运行时会向 AgentOS 登记已结束轮次的 Harness 会话，并同步标题更新。观测插件继续将追踪直写 Langfuse。在托管 profile 启用 Langfuse 导出后，可以在智能体的会话详情中查看追踪。
+
 ## 运行方式
 
 每个实例有独立的 `/opt/data`，配置与会话存放于 `/opt/data/harness`，目录选择器从 `/opt/data/harness/workspace` 开始。容器中的 Web 子进程以 UID/GID 1000 运行。
@@ -63,7 +65,7 @@ docker run --rm --network none --cpus 2 --memory 3g \
   hqzyai/agentos-runtime-harness:20261202-143719 --test /tests/smoke.test.mjs
 ```
 
-测试使用临时目录、测试密钥和回环网关，覆盖模型目录鉴权失败、Web 和 WebSocket 启动、内部会话交换及模型调用。
+测试使用临时目录、测试凭证和回环服务，覆盖模型目录鉴权失败、Web 和 WebSocket 启动、内部会话交换、模型调用及会话登记。
 
 网关声明支持图片输入的对话模型可以接收图片附件。在 AgentOS 中为对话模型组勾选「支持图片输入」，再重新打开 Harness 的模型选择器。对于已验证支持图片输入但网关缺少能力元数据的模型，可在 runtime 的 `AGENTOS_HARNESS_VISION_MODELS` 中填写模型 ID，多个 ID 用逗号分隔。
 

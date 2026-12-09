@@ -1,4 +1,4 @@
-import { gatewayProfile } from './profile.mjs';
+import { gatewayProfile, sessionRegistrationRows } from './profile.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mkdtemp, readFile, rm, mkdir, writeFile } from 'node:fs/promises';
@@ -125,15 +125,22 @@ test('production CLI serves authenticated Web, WebSocket and a writable private 
   }
 });
 
-test('production profile sends inference to the scoped AgentOS gateway', { skip: !cli, timeout: 60000 }, async () => {
+test('production profile sends inference and registers its session with AgentOS', { skip: !cli, timeout: 60000 }, async () => {
   const home = await mkdtemp(path.join(tmpdir(), 'agentos-harness-inference-'));
   const workspace = path.join(home, 'workspace');
   await mkdir(workspace);
   let requests = 0;
+  const sessionEvents = [];
   const gateway = http.createServer(async (req, res) => {
     const parts = [];
     for await (const part of req) parts.push(part);
     const body = JSON.parse(Buffer.concat(parts).toString());
+    if (req.url === '/internal/runtime/events') {
+      assert.equal(req.headers['x-agentos-internal-token'], 'smoke-instance-token');
+      sessionEvents.push(body);
+      res.writeHead(sessionEvents.length === 1 ? 503 : 204).end();
+      return;
+    }
     assert.equal(req.url, '/v1/chat/completions');
     assert.equal(req.headers.authorization, 'Bearer smoke-key');
     assert.equal(body.model, 'agentos-smoke-model');
@@ -150,9 +157,17 @@ test('production profile sends inference to the scoped AgentOS gateway', { skip:
   await once(gateway, 'listening');
   const base = `http://127.0.0.1:${gateway.address().port}/v1`;
   const patch = path.join(home, 'profile.json');
-  await writeFile(patch, JSON.stringify(gatewayProfile([{ id: 'agentos-smoke-model', name: 'agentos-smoke-model', maxTokens: 32768 }], base).filter(row => row.id !== 'ui-settings-models')));
+  const env = {
+    ...process.env, DSH_HOME: home, HOME: workspace, OPENAI_API_KEY: 'smoke-key',
+    DSH_OBSERVE_RUNTIME_EVENT_URL: new URL('/internal/runtime/events', base).href,
+    DSH_OBSERVE_RUNTIME_EVENT_HEADERS: JSON.stringify({ 'X-AgentOS-Internal-Token': 'smoke-instance-token' }),
+  };
+  const rows = gatewayProfile([{ id: 'agentos-smoke-model', name: 'agentos-smoke-model', maxTokens: 32768 }], base)
+    .filter(row => row.id !== 'ui-settings-models');
+  rows.push(...sessionRegistrationRows(env));
+  await writeFile(patch, JSON.stringify(rows));
   const child = spawn(process.execPath, [cli, '--profile', 'headless', '--patch', patch, '--approval-policy', 'never', 'Reply HARNESS_OK. Do not call tools.'], {
-    cwd: workspace, env: { ...process.env, DSH_HOME: home, HOME: workspace, OPENAI_API_KEY: 'smoke-key' },
+    cwd: workspace, env,
   });
   let output = '';
   child.stdout.on('data', data => { output += data; });
@@ -162,7 +177,14 @@ test('production profile sends inference to the scoped AgentOS gateway', { skip:
     assert.equal(code, 0, output);
     assert.ok(requests >= 1, output);
     assert.match(output, /HARNESS_OK/);
-    assert.doesNotMatch(output, /smoke-key/);
+    assert.doesNotMatch(output, /smoke-key|smoke-instance-token/);
+    assert.ok(sessionEvents.length >= 2, output);
+    const firstEvent = sessionEvents[0];
+    assert.equal(firstEvent.source, 'harness');
+    assert.match(firstEvent.session_id, /^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$/u);
+    assert.ok(sessionEvents.slice(1).some(event => JSON.stringify(event) === JSON.stringify(firstEvent)));
+    const title = sessionEvents.find(event => event.event_type === 'session_title');
+    assert.ok(title?.session_title && Number.isSafeInteger(title.title_revision));
   } finally {
     child.kill('SIGTERM');
     gateway.close();

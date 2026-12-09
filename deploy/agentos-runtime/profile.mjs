@@ -34,3 +34,16 @@ export function gatewayProvider(models, base) {
     compat: { supportsStore: false, supportsDeveloperRole: false, maxTokensField: 'max_tokens' },
   };
 }
+
+/**
+ * Load ownership registration when the BFF configures a runtime event endpoint.
+ * @param environment Instance environment supplied by the BFF.
+ * @returns The session registration overlay, or no rows for unconfigured runtimes.
+ */
+export function sessionRegistrationRows(environment) {
+  if (!environment.DSH_OBSERVE_RUNTIME_EVENT_URL) return [];
+  return [{ insert: [{
+    id: 'agentos-session-registration',
+    name: new URL('./session-registration.mjs', import.meta.url).href,
+  }] }];
+}
