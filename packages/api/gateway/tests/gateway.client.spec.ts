@@ -104,7 +104,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
       request: { readonly objective: string },
       signal?: AbortSignal,
     ) => Promise<RemoteResult<{ readonly ref: string }>>
-    'probe/maybe': (value: string | null | undefined) => Promise<RemoteResult<string | null | undefined>>
+    'probe/maybe': (value?: string | null) => Promise<RemoteResult<string | null | undefined>>
     'probe/bytes': (signal?: AbortSignal) => Promise<RemoteResult<{ readonly data: Uint8Array<ArrayBuffer>; readonly offset: number }>>
     'probe/watch': (topic: string, signal?: AbortSignal) => AsyncIterable<string>
     'probe/attach': (topic: string, signal?: AbortSignal) => RemoteStreamHandle<string, string>
@@ -836,8 +836,9 @@ describe('Client Typert API', () => {
     disposeBusinessProbe()
   })
 
-  it('encodes declared undefined as an omitted argument and distinguishes it from null results', async () => {
+  it('omits absent optional JSON arguments while preserving explicit null', async () => {
     const call = vi.fn<ConnectionHandle['rpc']['call']>()
+      .mockResolvedValueOnce({ ok: true, value: undefined })
       .mockResolvedValueOnce({ ok: true, value: undefined })
       .mockResolvedValueOnce({ ok: true, value: null })
     const ctx = await bench(call)
@@ -846,7 +847,7 @@ describe('Client Typert API', () => {
       descriptors: [maybeDescriptor()],
     })
 
-    await expect(ctx.remote.probe.maybe(undefined)).resolves.toStrictEqual({ ok: true, value: undefined })
+    await expect(ctx.remote.probe.maybe()).resolves.toStrictEqual({ ok: true, value: undefined })
     expect(call).toHaveBeenNthCalledWith(
       1,
       '/api',
@@ -854,9 +855,17 @@ describe('Client Typert API', () => {
       { args: {} },
       expect.any(AbortSignal),
     )
-    await expect(ctx.remote.probe.maybe(null)).resolves.toStrictEqual({ ok: true, value: null })
+    await expect(ctx.remote.probe.maybe(undefined)).resolves.toStrictEqual({ ok: true, value: undefined })
     expect(call).toHaveBeenNthCalledWith(
       2,
+      '/api',
+      'probe/maybe',
+      { args: {} },
+      expect.any(AbortSignal),
+    )
+    await expect(ctx.remote.probe.maybe(null)).resolves.toStrictEqual({ ok: true, value: null })
+    expect(call).toHaveBeenNthCalledWith(
+      3,
       '/api',
       'probe/maybe',
       { args: { value: null } },

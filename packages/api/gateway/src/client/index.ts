@@ -509,7 +509,11 @@ class ClientRemoteService extends Service implements ClientRemote {
     const endpoint = endpointOf(descriptor)
     const expected = descriptor.parameters.length - (projection?.parameterIndex === undefined ? 0 : 1)
     const hasCallerSignal = descriptor.cancellation !== undefined && values.length === expected + 1
-    if (values.length !== expected && !hasCallerSignal) {
+    const omitsOnlyOptionalFields = values.length < expected && descriptor.parameters
+      .filter((_parameter, index) => index !== projection?.parameterIndex)
+      .slice(values.length)
+      .every(parameter => parameter.source === 'json' && parameter.acceptsUndefined === true)
+    if (values.length !== expected && !hasCallerSignal && !omitsOnlyOptionalFields) {
       const contract = descriptor.cancellation === undefined
         ? `${String(expected)} argument(s)`
         : `${String(expected)} business argument(s) plus an optional AbortSignal`

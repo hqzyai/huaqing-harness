@@ -12,7 +12,7 @@ Deliver the employee Web plugins in `feat/add-plugin` and verify the employee pr
 | --- | --- | --- | --- | --- |
 | EMP-01 | `ui-conversation` | Standalone home contributions work before Session creation and leave the live composer intact. Integrate the employee entry actions once their providers are available. | Home Slots implemented; employee actions pending | 77 focused tests passed; full acceptance pending |
 | EMP-02 | `ui-workspace` | Group employee history by date and preserve the existing Session actions and search. | Date view and Runtime content search implemented | Focused tests passed; assembled acceptance pending |
-| EMP-03 | `ui-model-selection` and `ui-settings-models` | Use verified gateway model visibility and apply the employee display and selection policy. | Pending | Pending |
+| EMP-03 | `ui-model-selection` and `ui-settings-models` | Use verified gateway model visibility and apply the employee display and selection policy. | Catalog invocation fixed; presentation in progress | 145 focused tests and search replay passed |
 | EMP-04 | `ui-schedule` and `dsh-schedule` | Show delivery and execution outcomes from their recorded sources. Verify restart and suspension behavior. | Pending | Pending |
 | EMP-05 | `agentos-employee-runtime` | Check employee and resource ownership. Retain resumable task and delivery operation records. | Pending | Pending |
 | EMP-06 | `ui-agentos-employee-shell` | Mount employee home, authorised navigation and settings with A employee and usage data. | Pending | Pending |
@@ -36,7 +36,13 @@ The first change introduces `conversation.hero.headline` and `conversation.hero.
 
 The [Workspace plugin](../packages/client/ui-workspace/README.md) now exposes **By date** in **View options**, using browser-local calendar days. Recent history is opt-in through the menu. The previous sorting and drag order remain available in the other views. The [Runtime profile](../deploy/agentos-runtime/README.md) opens its in-memory message index on the first content search.
 
-`pnpm exec vitest run packages/client/ui-workspace/tests` passed all 597 tests, including grouping at day boundaries and preserving the prior manual order. `node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` passed all 9 tests. The final built Web check covers the employee profile and dev fixture environments separately.
+`pnpm exec vitest run packages/client/ui-workspace/tests` passed all 597 tests, including grouping at day boundaries and preserving the prior manual order. `node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` passed all 9 tests. The browser replay finds an unopened Session by message content. Two Runtime smokes passed for gateway rejection and CLI inference with ownership registration.
+
+### EMP-03 dsh-api-gateway
+
+The browser Remote now accepts omitted trailing JSON arguments when their descriptor accepts undefined. `models.catalog()` uses the default cache policy, and `models.catalog(true)` forces a refresh. The Client and Host continue to reject omitted required fields. The [Gateway README](../packages/api/gateway/README.md#client-service-clientremote-ctx-key-remote) describes call semantics.
+
+`pnpm exec vitest run packages/api/gateway/tests/gateway.client.spec.ts packages/api/settings-controller/tests/models.host.spec.ts` passed 145 tests. After rebuilding Gateway, `DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/navigation-panes.e2e.ts -t 'finds an unopened seeded session'` passed. The employee model presentation has separate acceptance in EMP-03.
 
 ## Integration dependencies
 
