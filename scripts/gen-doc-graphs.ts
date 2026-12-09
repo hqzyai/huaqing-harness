@@ -562,6 +562,21 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Serves the summary each workspace/changes event announced and each listed file\'s turn-start and turn-end comparison, by Session and event sequence, until that Session is disposed; the log carries only the turn.',
   },
   {
+    key: 'artifacts',
+    pkg: 'client-ui-artifacts',
+    title: 'Employee artifact catalogue',
+    mode: 'service',
+    consumers: ['client-ui-agentos-inbox'],
+    note: 'Lists sealed publications across the dedicated employee Runtime and resolves the exact version for preview or download.',
+  },
+  {
+    key: 'employeeInbox',
+    pkg: 'client-ui-agentos-inbox',
+    title: 'Employee notifications',
+    mode: 'service',
+    note: 'Lists retained publications and acknowledged Schedule deliveries and persists their read status for the Runtime owner.',
+  },
+  {
     key: 'terminalController',
     pkg: 'api-terminal-controller',
     title: 'Session interactive terminal Remote controller',
