@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for development-milestones.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/development-milestones.md
+/agentos-employee-web-development-milestones:
+  en: e24b1988fbe15c1d
+  zh: 5b731bf8d15b63bf
+/agentos-employee-web-development-milestones/goal-and-scope:
+  en: c3443143200eb3a8
+  zh: ffcee9bfcd8e8e9c
+/agentos-employee-web-development-milestones/plugin-sequence:
+  en: 83234d19b54ae317
+  zh: 0e31b64409502c25
+/agentos-employee-web-development-milestones/plugin-development-records:
+  en: 68850133a4f2cb08
+  zh: 9a2322d9e4b7cdc7
+/agentos-employee-web-development-milestones/plugin-development-records/emp-01-ui-conversation:
+  en: 1b7c57b3fafb6f5e
+  zh: 69974cbc10538ff5
+/agentos-employee-web-development-milestones/plugin-development-records/emp-02-ui-workspace-and-runtime-search:
+  en: 9ac84da25a9b7fd9
+  zh: 9648bd44ff96b5bf
+/agentos-employee-web-development-milestones/integration-dependencies:
+  en: 82577aba4697d5ee
+  zh: 70ba836d63014888

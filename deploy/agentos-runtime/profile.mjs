@@ -1,6 +1,7 @@
 /** Build a standalone profile overlay using only the instance-scoped gateway. */
 export function gatewayProfile(models, base, preferred, liveCatalog) {
   return [
+  { id: 'session-query-sqlite', config: { path: ':memory:', openAt: 'first-search' } },
   { id: 'ui-settings-models', config: { credentialOnboarding: false } },
   { id: 'ui-settings-account', disabled: true },
   { id: 'ui-account-notifications', disabled: true },

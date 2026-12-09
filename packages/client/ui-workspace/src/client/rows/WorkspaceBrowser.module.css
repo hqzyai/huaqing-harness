@@ -399,6 +399,13 @@
   margin-top: 2px;
 }
 
+.historyHeading {
+  padding: 10px 12px 4px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
 .searchStatus {
   padding: 10px 12px;
   font-size: 12px;

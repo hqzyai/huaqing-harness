@@ -48,6 +48,14 @@ test('metadata access denial preserves scoped models and never includes a key in
       : { ok: false, status: 403 }), /model modes unavailable/);
 });
 
+test('AgentOS enables session content search with a lazy in-memory index', () => {
+  const profile = gatewayProfile([{ id: 'model', maxTokens: 4096 }], 'http://gateway/v1');
+  assert.deepEqual(profile.find(row => row.id === 'session-query-sqlite')?.config, {
+    path: ':memory:',
+    openAt: 'first-search',
+  });
+});
+
 test('AgentOS hides DeepSeek account and upload settings while keeping default plugin offers', () => {
   const profile = gatewayProfile([{ id: 'model', maxTokens: 4096 }], 'http://gateway/v1');
   for (const id of ['ui-settings-account', 'ui-account-notifications', 'ui-settings-session-log', 'session-log-deepseek']) {

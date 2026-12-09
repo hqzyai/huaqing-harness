@@ -60,6 +60,8 @@ Scoped gateway model discovery configures the AgentOS provider. The default is
 
 Opening a model selector rechecks the instance-scoped catalog. The runtime shares concurrent requests and reuses a successful result for 10 seconds by default (`AGENTOS_HARNESS_MODEL_CACHE_MS`). A retry after a catalog error or an API request with `force: true` skips the freshness cache. A successful empty listing withdraws the AgentOS provider until models become available again. A failed listing preserves the current provider and reports the query error. The conversation selector lists only models identified as chat by the gateway metadata.
 
+Session search also matches visible message content in the current instance. The first content search opens an in-memory SQLite index. The persisted Session log remains the source of the search data.
+
 The native launch token and signed session cookie stay inside the runtime.
 
 pnpm is installed for Harness plugin management. Plugins must satisfy this

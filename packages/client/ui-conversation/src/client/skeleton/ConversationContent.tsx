@@ -187,12 +187,14 @@ export function ConversationContent(props: ConversationContentProps) {
         : hero ? { placeholder: t('placeholder.hero') } : {}),
   })
 
+  const standaloneHero = hero && props.variant === 'main'
   const composerBar = (
     <div className={clsx(css.composerStack, hero && css.composerHero)}>
-      {hero && <HeroShell t={t} renderSlot={renderSlot} headline={props.headline} />}
+      {hero && <HeroShell t={t} renderSlot={renderSlot} standalone={standaloneHero} headline={props.headline} />}
       {hero && heroWorkspaceRow}
       {zone !== undefined && renderSlot('conversation.input.dock', zone)}
       {inputBar}
+      {standaloneHero && renderSlot('conversation.hero.suggestions', {})}
     </div>
   )
 
@@ -223,7 +225,7 @@ export function ConversationContent(props: ConversationContentProps) {
       data-content-phase={phase}
     >
       {/* The frame wraps the scroll body in every phase, so leaving the home keeps the composer mounted. */}
-      {renderSlot('conversation.hero.frame', { hero: hero && props.variant !== 'embedded' }, {
+      {renderSlot('conversation.hero.frame', { hero: standaloneHero }, {
         children: (
           <div className={css.scrollBody} data-conversation-scroll="">
             {sessionId === undefined ? null : <Views />}

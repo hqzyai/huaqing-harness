@@ -153,8 +153,8 @@ function ViewOptionsMenu({ groupBy, orderBy, archivedFilter, onGroupPick, onOrde
   const [open, setOpen] = useState(false)
   const closeOptions = useCallback((): void => { setOpen(false) }, [])
   const selectOption = useCallback((id: string): void => {
-    if (id === 'workspace' || id === 'workspace-tree' || id === 'flat') onGroupPick(id)
-    else if (id === 'manual' || id === 'updated') onOrderPick(id)
+    if (id === 'workspace' || id === 'workspace-tree' || id === 'flat' || id === 'date') onGroupPick(id)
+    else if (groupBy !== 'date' && (id === 'manual' || id === 'updated')) onOrderPick(id)
     else if (id === 'hide-archived') onArchivedFilterPick('default')
     else if (id === 'show-archived') onArchivedFilterPick('show')
     else if (id === 'only-archived') onArchivedFilterPick('only')
@@ -169,9 +169,10 @@ function ViewOptionsMenu({ groupBy, orderBy, archivedFilter, onGroupPick, onOrde
         { id: 'workspace', label: t('groupBy.workspace'), icon: <IconFolderCloseRegular /> },
         { id: 'workspace-tree', label: t('groupBy.workspaceTree'), icon: <IconWorkspaceTreeOutlineRegular /> },
         { id: 'flat', label: t('groupBy.flat'), icon: <IconFlatListOutlineRegular /> },
+        { id: 'date', label: t('groupBy.date'), icon: <IconClockOutlineRegular /> },
         { type: 'separator' as const, id: 'order-by-separator' },
         { type: 'label' as const, id: 'order-by', text: t('orderBy.label') },
-        { id: 'manual', label: t('orderBy.manual'), icon: <IconChevronsUpDownOutlineRegular /> },
+        { id: 'manual', label: t('orderBy.manual'), icon: <IconChevronsUpDownOutlineRegular />, disabled: groupBy === 'date' },
         { id: 'updated', label: t('orderBy.updated'), icon: <IconClockOutlineRegular /> },
         { type: 'separator' as const, id: 'archived-filter-separator' },
         { type: 'label' as const, id: 'filter-by', text: t('filterBy.label') },
@@ -701,11 +702,34 @@ function SessionTree({
   )
 }
 
-/** The flat "In one list" body: every session is one draggable top-level row. */
+type HistorySection = 'pinned' | 'today' | 'week' | 'earlier'
+
+/** Date buckets follow browser-local calendar days, including daylight-saving changes. */
+function historySections(rows: readonly SessionNode[], now: number): Map<SessionId, HistorySection> {
+  const headings = new Map<SessionId, HistorySection>()
+  const date = new Date(now)
+  const today = date.setHours(0, 0, 0, 0)
+  const week = date.setDate(date.getDate() - 6)
+  let previous: HistorySection | undefined
+  for (const row of rows) {
+    if (row.blank) continue
+    let section: HistorySection = 'earlier'
+    if (row.pinned) section = 'pinned'
+    else if (row.updatedAt >= today) section = 'today'
+    else if (row.updatedAt >= week) section = 'week'
+    if (section === previous) continue
+    headings.set(row.id, section)
+    previous = section
+  }
+  return headings
+}
+
+/** The flat Session list, optionally sectioned by calendar day. */
 function FlatList({
   list, sessionIds, rowState, onLeaveArchivedOnly, useSessionStatus, useSessionAccess, open, onSessionRenameRequest,
   usePanelInfo, setSessionOrder, workspaceReady, animationResetKey,
   revealSessionId, onSessionRevealed, renderSlot, renderFactorySlot, useContextMenuOpener, useContextMenu, home, t,
+  groupByDate,
 }: Pick<
   SessionTreeProps,
   | 'useSessionStatus'
@@ -727,6 +751,7 @@ function FlatList({
 > & {
   list: SessionListState
   sessionIds: readonly SessionId[]
+  groupByDate: boolean
 }) {
   const revealSession = useCallback((node: SessionNode): void => { onSessionRevealed(node.id) }, [onSessionRevealed])
   const panelActive = usePanelInfo(info => info.activePanelId !== null)
@@ -735,6 +760,30 @@ function FlatList({
     () => deriveFlat(list, sessionIds, rowState, statuses),
     [list, sessionIds, rowState, statuses],
   )
+  const [calendarTime, setCalendarTime] = useState(Date.now)
+  useEffect(() => {
+    if (!groupByDate) return
+    let timer: number | undefined
+    const update = (): void => {
+      window.clearTimeout(timer)
+      const now = Date.now()
+      setCalendarTime(now)
+      const nextDay = new Date(now).setHours(24, 0, 0, 0)
+      timer = window.setTimeout(update, nextDay - now)
+    }
+    update()
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      document.removeEventListener('visibilitychange', update)
+      window.clearTimeout(timer)
+    }
+  }, [groupByDate])
+  const headings = groupByDate ? historySections(rows, calendarTime) : undefined
+  const rowKeys = rows.flatMap((row) => {
+    const heading = headings?.get(row.id)
+    const rowKey = `session:${row.id}`
+    return heading === undefined ? [rowKey] : [`history:${heading}`, rowKey]
+  })
   const [drag, setDrag] = useState<DragState | null>(null)
   const dropCommitted = useRef(false)
   useNativeDragAcceptance(drag !== null)
@@ -755,18 +804,19 @@ function FlatList({
         className={clsx(css.list, css.flatList)}
         role="tree"
         label={t('section.sessions')}
-        rowKeys={rows.length === 0 ? ['empty'] : rows.map(row => `session:${row.id}`)}
+        rowKeys={rows.length === 0 ? ['empty'] : rowKeys}
         ready={list.phase === 'ready' && workspaceReady && drag === null}
         resetKey={animationResetKey}
       >
         {rows.length === 0 && (
           <EmptySessions rowState={rowState} onLeaveArchivedOnly={onLeaveArchivedOnly} t={t} />
         )}
-        {rows.map((node) => {
+        {rows.flatMap((node) => {
           const active = drag !== null && drag.pinned === node.pinned
           const normalizeHalf = (half: 'before' | 'after'): 'before' | 'after' =>
             node.blank ? 'after' : half
-          return (
+          const heading = headings?.get(node.id)
+          const item = (
             <SessionNodeItem
               key={node.id}
               node={node}
@@ -779,7 +829,7 @@ function FlatList({
               useContextMenuOpener={useContextMenuOpener}
               onReveal={node.id === revealSessionId ? revealSession : undefined}
               useSessionAccess={useSessionAccess}
-              drag={{
+              drag={groupByDate ? undefined : {
                 start: () => {
                   dropCommitted.current = false
                   setDrag({ accountKey: FLAT_SESSION_ORDER_KEY, sessionId: node.id, pinned: node.pinned, over: null })
@@ -804,6 +854,13 @@ function FlatList({
               t={t}
             />
           )
+          if (heading === undefined) return [item]
+          return [
+            <div key={`history:${heading}`} data-row-key={`history:${heading}`} role="presentation" className={css.historyHeading}>
+              {t(`history.${heading}`)}
+            </div>,
+            item,
+          ]
         })}
       </AnimatedRows>
     </HoverCardGroup>
@@ -989,7 +1046,8 @@ export function WorkspaceBrowser({
   // flow reads): a composition without a picking affordance can add nothing.
   const directoryFlowAvailable = useDirectoryFlow(occupied => occupied)
   const groupBy = useStore(s => s.groupBy)
-  const orderBy = useStore(s => s.orderBy)
+  const orderBy = useStore(s => s.groupBy === 'date' ? 'updated' : s.orderBy)
+  const flatGroups = groupBy === 'flat' || groupBy === 'date'
   // Persisted view blobs written before the archived filter existed rehydrate
   // without the field; they read as the default hide-archived view.
   const archivedFilter = useStore(s => s.archivedFilter ?? 'default')
@@ -1268,7 +1326,7 @@ export function WorkspaceBrowser({
       <div className={clsx(css.sectionHeader, wide && searchSpacingMotionEnabled && css.searchSpacingMotion)} data-sidebar-workspace-header="">
         {wide && (
           <span className={clsx(css.sectionLabel, css.wide, searchExpanded && css.sectionLabelHidden)}>
-            {groupBy === 'flat' ? t('section.sessions') : t('section.workspaces')}
+            {flatGroups ? t('section.sessions') : t('section.workspaces')}
           </span>
         )}
         {wide && (
@@ -1415,9 +1473,10 @@ export function WorkspaceBrowser({
               t={t}
             />
           )
-          : groupBy === 'flat'
+          : flatGroups
             ? (
               <FlatList
+                groupByDate={groupBy === 'date'}
                 useSessionAccess={useSessionAccess}
                 usePanelInfo={usePanelInfo}
                 list={list}

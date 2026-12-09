@@ -65,9 +65,11 @@ export function WorkspaceChip({ buttonRef, label, menuOpen = false, onClick, t }
 export interface HeroShellProps {
   /** The owner's locale seat, passed down as a plain prop. */
   t: HeroTranslate
-  /** Authorized renderer for the hero brand-mark slot. */
+  /** Renderer for the home headline and brand slots. */
   renderSlot: ConversationContentProps['renderSlot']
-  /** Text shown instead of the default headline. */
+  /** Whether this is the standalone New Session home. */
+  standalone: boolean
+  /** Explicit headline supplied by the host occurrence. */
   headline?: string | undefined
   /** Overlay content after the stack (modals). */
   children?: ReactNode
@@ -131,8 +133,9 @@ function HeroFish({ hovering }: { hovering: boolean }) {
  * @param props - see {@link HeroShellProps}.
  * @returns the centered hero element tree.
  */
-export function HeroShell({ t, renderSlot, headline, children }: HeroShellProps) {
+export function HeroShell({ t, renderSlot, standalone, headline, children }: HeroShellProps) {
   const [hovering, setHovering] = useState(false)
+  const title = headline ?? t('hero.headline')
   return (
     <div className={css.root}>
       <div className={css.stack}>
@@ -154,7 +157,11 @@ export function HeroShell({ t, renderSlot, headline, children }: HeroShellProps)
           </span>
           <span className={css.titleGroup}>
             {/* Own element: keeps the headline text addressable apart from the badge. */}
-            <span>{headline ?? t('hero.headline')}</span>
+            <span>
+              {standalone && headline === undefined
+                ? renderSlot('conversation.hero.headline', {}, { fallback: title })
+                : title}
+            </span>
           </span>
         </div>
         <div className={css.body}>

@@ -42,6 +42,8 @@ BFF 为每个实例传入 `OPENAI_API_KEY`、`OPENAI_BASE_URL` 和 `AGENTOS_HARN
 
 打开模型选择器时，Runtime 会查询实例可见的模型目录，合并并发请求，默认复用 10 秒内的成功结果，可用 `AGENTOS_HARNESS_MODEL_CACHE_MS` 调整。目录加载失败后重试，或在 API 请求中传入 `force: true`，可跳过缓存。查询成功但目录为空时，AgentOS 提供方暂停展示，直到有模型可用。查询失败时保留当前提供方并报告错误。对话选择器只列出网关元数据确认属于 chat 的模型。
 
+会话搜索也匹配当前实例中有权查看的消息正文。首次正文搜索时打开内存 SQLite 索引。搜索数据来自持久化会话日志。
+
 Harness 监听回环地址 3080，内部认证代理为 9119，健康检查为 8642。入口授权由 AgentOS BFF 执行，Harness 启动令牌与内部 Cookie 不交给浏览器，不直接对外发布这些端口。
 
 镜像包含 pnpm，插件仍须满足当前 Harness 的版本约束。该实验 runtime 不实现 Hermes API/ACP，也不自动安装 AgentSpec Skill。

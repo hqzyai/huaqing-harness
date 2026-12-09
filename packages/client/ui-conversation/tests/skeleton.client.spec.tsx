@@ -144,6 +144,7 @@ function mount(
     summaryOrigin?: 'subagent' | 'side'
     /** Insert a first-level subagent between the root and selected child. */
     nestedSubagent?: boolean
+    homeSuggestions?: boolean
     /** A composer block another plugin raised for this session. */
     composerBlock?: { reason: string }
     /** Mutable view ledger used by registration-order regressions. */
@@ -217,6 +218,10 @@ function mount(
       seatOwners.push({ key, owner })
     }
     if (key === 'conversation.hero.workspace') { pickerOwner = owner; return null }
+    if (key === 'conversation.hero.headline') return opts?.fallback
+    if (key === 'conversation.hero.suggestions') {
+      return options.homeSuggestions ? <button type="button">Start a document review</button> : null
+    }
     if (key === 'conversation.hero.frame') {
       // A hoc slot with no layers renders its content unchanged.
       frameOwners.push(owner as HeroFrameOwnerProps)
@@ -436,11 +441,12 @@ function mount(
 
 describe('Hero chrome', () => {
   it('renders the default headline and brand mark', () => {
-    const renderSlot = vi.fn<(key: string, owner: object, opts?: { fallback?: ReactNode }) => ReactNode>(() => null)
-    const view = render(<HeroShell t={makeTranslate(en, commonEn)} renderSlot={renderSlot as never} />)
+    const renderSlot = vi.fn<(key: string, owner: object, opts?: { fallback?: ReactNode }) => ReactNode>(
+      (_key, _owner, opts) => opts?.fallback,
+    )
+    const view = render(<HeroShell t={makeTranslate(en, commonEn)} renderSlot={renderSlot as never} standalone />)
     expect(view.getByText('Huaqing Harness')).toBeTruthy()
     expect(view.queryByText('Preview')).toBeNull()
-    expect(renderSlot).toHaveBeenCalledOnce()
     expect(renderSlot.mock.calls[0]?.[0]).toBe('conversation.hero.brand.mark')
     // The occupant receives only the requested edge; it styles its own mark.
     expect(renderSlot.mock.calls[0]?.[1]).toEqual({ size: 34 })
@@ -448,10 +454,24 @@ describe('Hero chrome', () => {
   })
 
   it('shows an owner headline instead of the default headline', () => {
-    const view = render(<HeroShell t={makeTranslate(en, commonEn)} renderSlot={(() => null) as never} headline="Review demo #42" />)
+    const renderSlot = (key: string) => key === 'conversation.hero.headline' ? 'Custom headline' : null
+    const view = render(
+      <HeroShell t={makeTranslate(en, commonEn)} renderSlot={renderSlot as never} standalone headline="Review demo #42" />,
+    )
+    expect(view.queryByText('Custom headline')).toBeNull()
     expect(view.getByText('Review demo #42')).toBeTruthy()
     expect(view.queryByText('Huaqing Harness')).toBeNull()
     expect(view.queryByText('Preview')).toBeNull()
+  })
+  it('uses a registered headline only on the standalone home', () => {
+    const renderSlot = (key: string) => key === 'conversation.hero.headline' ? 'Custom headline' : null
+    const t = makeTranslate(en, commonEn)
+    const view = render(<HeroShell t={t} renderSlot={renderSlot as never} standalone />)
+    expect(view.getByText('Custom headline')).toBeTruthy()
+
+    view.rerender(<HeroShell t={t} renderSlot={renderSlot as never} standalone={false} />)
+    expect(view.getByText('Huaqing Harness')).toBeTruthy()
+    expect(view.queryByText('Custom headline')).toBeNull()
   })
 })
 
@@ -689,8 +709,14 @@ describe('ConversationRoot resident composer', () => {
     expect(b.view.getByRole('textbox')).toBeTruthy()
   })
 
+  it('shows home suggestions before any Session exists', () => {
+    const cold = mount(sessionSnapshotOf(), [], undefined, { sessionId: undefined, homeSuggestions: true })
+    expect(cold.view.getByRole('button', { name: 'Start a document review' })).toBeTruthy()
+  })
+
   it('same textarea DOM node survives the hero → active flip into the sticky scrollport', () => {
-    const b = mount(sessionSnapshotOf({ blank: true }))
+    const b = mount(sessionSnapshotOf({ blank: true }), undefined, undefined, { homeSuggestions: true })
+    expect(b.view.getByRole('button', { name: 'Start a document review' })).toBeTruthy()
     const frame = b.view.getByTestId('hero-frame')
     expect(b.frameOwner()).toEqual({ hero: true })
     const before = b.view.getByRole('textbox')
@@ -710,6 +736,7 @@ describe('ConversationRoot resident composer', () => {
     expect(b.view.getByTestId('hero-frame')).toBe(frame)
     expect(frame.contains(after)).toBe(true)
     expect(b.frameOwner()).toEqual({ hero: false })
+    expect(b.view.queryByRole('button', { name: 'Start a document review' })).toBeNull()
     expect(b.view.getByTestId('view-chat')).toBeTruthy()
   })
 

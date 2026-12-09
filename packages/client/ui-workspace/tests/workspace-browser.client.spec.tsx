@@ -515,6 +515,31 @@ describe('WorkspaceBrowser', () => {
     }
   })
 
+  it('groups recent Sessions by date while keeping the prior sorting preference', () => {
+    const now = new Date(2026, 11, 9, 12).getTime()
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
+    const pinned = summary('Pinned Session', new Date(2026, 10, 15).getTime())
+    const today = summary('Today Session', new Date(2026, 11, 9).getTime())
+    const week = summary('Week Session', new Date(2026, 11, 3).getTime())
+    const earlier = summary('Earlier Session', new Date(2026, 11, 2, 23, 59).getTime())
+    const b = mount({
+      useSessions: hook(sessionState([week, earlier, today, pinned])),
+      useWorkspaces: hook(workspaceState([], [], [pinned.id])),
+    })
+    try {
+      fireEvent.click(screen.getByRole('button', { name: '视图选项' }))
+      fireEvent.click(screen.getByRole('menuitem', { name: '按日期' }))
+      expect(screen.getByRole('tree').textContent).toMatch(/置顶.*Pinned Session.*今天.*Today Session.*近 7 天.*Week Session.*更早.*Earlier Session/)
+      expect(b.store.getSnapshot().orderBy).toBe('manual')
+      fireEvent.click(screen.getByRole('button', { name: '视图选项' }))
+      expect(screen.getByRole('menuitem', { name: '手动排序' })).toHaveProperty('disabled', true)
+      fireEvent.click(screen.getByRole('menuitem', { name: '最近更新' }))
+      expect(b.store.getSnapshot().orderBy).toBe('manual')
+    } finally {
+      clock.mockRestore()
+    }
+  })
+
   it('renders the grouped tree by default and switches to the flat list via Group by', () => {
     const sessions = sessionState([summary('alpha-s', 2), summary('beta-s', 1)])
     const b = mount({
@@ -530,7 +555,7 @@ describe('WorkspaceBrowser', () => {
     expect(screen.getByText('分组方式')).toBeTruthy() // the menu heading label
     expect(screen.getAllByRole('separator')).toHaveLength(2)
     expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([
-      '按工作区', '按工作区树', '单列表', '手动排序', '最近更新', '隐藏已归档', '全部对话（显示已归档）', '仅显示已归档',
+      '按工作区', '按工作区树', '单列表', '按日期', '手动排序', '最近更新', '隐藏已归档', '全部对话（显示已归档）', '仅显示已归档',
     ])
     expect(screen.getByRole('menuitem', { name: '按工作区' }).querySelector('svg')).toBeTruthy()
     expect(screen.getByRole('menuitem', { name: '手动排序' }).querySelector('svg')).toBeTruthy()
