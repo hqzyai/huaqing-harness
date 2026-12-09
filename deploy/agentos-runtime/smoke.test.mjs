@@ -1,7 +1,7 @@
 import { gatewayProfile, sessionRegistrationRows } from './profile.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdtemp, readFile, rm, mkdir, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, realpath, rm, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
@@ -30,7 +30,57 @@ test('gateway catalog rejection stops before a runtime can become ready', async 
   } finally { server.close(); }
 });
 
-test('production CLI serves authenticated Web, WebSocket and a writable private workspace', { skip: !cli, timeout: 60000 }, async () => {
+test('only an employee Runtime passes its workspace and publication cap to the child process', async t => {
+  const gateway = http.createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ data: req.url === '/v1/models'
+      ? [{ id: 'agentos-smoke-model' }]
+      : [{ model_name: 'agentos-smoke-model', model_info: { mode: 'chat' } }] }));
+  });
+  gateway.listen(0, '127.0.0.1');
+  await once(gateway, 'listening');
+  t.after(() => gateway.close());
+  for (const employee of [false, true]) {
+    await t.test(employee ? 'employee' : 'standalone', async t => {
+      const home = await mkdtemp(path.join(tmpdir(), 'agentos-harness-present-'));
+      t.after(() => rm(home, { recursive: true, force: true }));
+      const statePath = path.join(home, 'child.json');
+      const fakeCli = path.join(home, 'cli.mjs');
+      await writeFile(fakeCli, `
+        import { readFile, writeFile } from 'node:fs/promises';
+        const patch = process.argv[process.argv.indexOf('--patch') + 1];
+        await writeFile(${JSON.stringify(statePath)}, JSON.stringify({
+          rows: JSON.parse(await readFile(patch, 'utf8')),
+          cwd: process.cwd(),
+          snapshot: process.env.AGENTOS_HARNESS_PRESENT_SNAPSHOT,
+        }));
+      `);
+      const child = spawn(process.execPath, [start], { stdio: 'ignore', env: {
+        ...process.env,
+        DSH_HOME: home, AGENTOS_HARNESS_CLI: fakeCli,
+        OPENAI_API_KEY: 'smoke-key', OPENAI_BASE_URL: `http://127.0.0.1:${gateway.address().port}/v1`,
+        AGENTOS_AGENT_INSTANCE_ID: employee ? 'smoke-instance' : '',
+        AGENTOS_HARNESS_PUBLIC_URL: employee ? 'http://127.0.0.1:9119/api/agent-instances/smoke-instance/web/' : '',
+        AGENTOS_HARNESS_PRESENT_MAX_TOTAL_BYTES: '2048',
+        AGENTOS_HARNESS_PRESENT_SNAPSHOT: '{"directory":"/untrusted","maxTotalBytes":42}',
+      } });
+      await once(child, 'exit');
+      const childState = JSON.parse(await readFile(statePath, 'utf8'));
+      assert.equal(childState.rows.find(row => row.id === 'ui-artifacts')?.disabled, employee ? false : undefined);
+      const workspace = await realpath(path.join(home, 'workspace'));
+      assert.equal(await realpath(childState.cwd), workspace);
+      if (employee) {
+        const snapshot = JSON.parse(childState.snapshot);
+        assert.equal(await realpath(snapshot.directory), workspace);
+        assert.equal(snapshot.maxTotalBytes, 2048);
+      } else {
+        assert.equal(childState.snapshot, '');
+      }
+    });
+  }
+});
+
+test('production employee CLI serves authenticated Web, WebSocket and the sealed artifact catalogue', { skip: !cli, timeout: 60000 }, async () => {
   const home = await mkdtemp(path.join(tmpdir(), 'agentos-harness-smoke-'));
   let offered = ['agentos-smoke-model'];
   let unavailable = false;
@@ -57,6 +107,8 @@ test('production CLI serves authenticated Web, WebSocket and a writable private 
   await once(gateway, 'listening');
   const child = spawn(process.execPath, [start], { env: {
     ...process.env, AGENTOS_HARNESS_CLI: cli, DSH_HOME: home, AGENTOS_HARNESS_MODEL_CACHE_MS: '60000',
+    AGENTOS_AGENT_INSTANCE_ID: 'smoke-instance',
+    AGENTOS_HARNESS_PUBLIC_URL: 'http://127.0.0.1:9119/api/agent-instances/smoke-instance/web/',
     OPENAI_API_KEY: 'smoke-key', OPENAI_BASE_URL: `http://127.0.0.1:${gateway.address().port}/v1`,
   } });
   let output = '';
@@ -99,6 +151,15 @@ test('production CLI serves authenticated Web, WebSocket and a writable private 
     async function listedModels(force = false) {
       const value = await rpc('models/catalog', force ? { force } : {});
       return value.groups.find(group => group.id === 'agentos')?.models.map(model => model.id) ?? [];
+    }
+    assert.deepEqual(await rpc('artifacts/list', { request: {} }), { items: [] });
+    const { presets } = await rpc('agentPresets/list', {});
+    for (const agentPreset of ['standard', 'ptc']) {
+      const preset = presets.find(item => item.id === agentPreset);
+      assert.ok(preset, `Missing employee preset ${agentPreset}`);
+      assert.equal(preset.broken, undefined);
+      const { content } = await rpc('agentPresets/read', { agentPreset });
+      assert.match(content, /snapshot: !!js .*AGENTOS_HARNESS_PRESENT_SNAPSHOT/);
     }
     assert.deepEqual(await listedModels(), ['agentos-smoke-model']);
     offered = ['agentos-smoke-model', 'ocr'];

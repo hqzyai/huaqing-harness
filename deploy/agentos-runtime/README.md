@@ -47,6 +47,8 @@ master key into the image or publish its internal listeners directly.
 
 When the BFF supplies `AGENTOS_AGENT_INSTANCE_ID` and an `AGENTOS_HARNESS_PUBLIC_URL` ending in that instance's `/web/` mount, Runtime enables the [employee personal center](../../packages/client/ui-agentos-employee-shell/README.md). Open **Settings → Personal center** from the employee Dashboard. The browser calls the same-origin `api/agentos/me` below that mount using the Dashboard Cookie. Deploy the BFF version that provides this route alongside the Runtime image.
 
+The employee instance also enables [Artifacts](../../packages/client/ui-artifacts/README.md). The standard and PTC presets seal files published with `present` from the instance workspace and list the saved versions in Artifacts. Set `AGENTOS_HARNESS_PRESENT_MAX_TOTAL_BYTES` on the Runtime to limit the combined file bytes per `present` call. The default is 16 MiB and accepted values are decimal integers from 1 to 67108864. An invalid limit prevents employee Runtime startup.
+
 When the BFF supplies its runtime event endpoint and instance credential, the managed runtime registers completed Harness sessions and title updates with AgentOS. The observability plugin continues to write traces directly to Langfuse. Enable Langfuse export on the managed profile to see the traces in the agent's session details.
 
 ## Runtime behavior

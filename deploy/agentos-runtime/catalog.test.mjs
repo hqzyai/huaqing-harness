@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { modelCatalog, discoverModels } from './catalog.mjs';
-import { employeeProfileRows, gatewayProfile } from './profile.mjs';
+import { employeeProfileRows, gatewayProfile, presentSnapshotByteLimit } from './profile.mjs';
 
 test('logical models use the smallest known deployment limit and exclude unscoped models', () => {
   const models = modelCatalog({ data: [{ id: 'dashscope', max_input_tokens: 128000 }] }, { data: [
@@ -49,15 +49,27 @@ test('metadata access denial preserves scoped models and never includes a key in
       : { ok: false, status: 403 }), /model modes unavailable/);
 });
 
-test('only an identified AgentOS instance web mount enables the employee personal center', () => {
+test('only an identified AgentOS instance Web mount enables employee features', () => {
   assert.deepEqual(employeeProfileRows({}), []);
   assert.deepEqual(employeeProfileRows({ AGENTOS_HARNESS_PUBLIC_URL: 'https://agentos.example/web/' }), []);
   const environment = {
     AGENTOS_AGENT_INSTANCE_ID: 'instance-123',
     AGENTOS_HARNESS_PUBLIC_URL: 'https://agentos.example/api/agent-instances/instance-123/web/',
   };
-  assert.deepEqual(employeeProfileRows(environment), [{ id: 'ui-agentos-employee-shell', disabled: false }]);
+  assert.deepEqual(employeeProfileRows(environment), [
+    { id: 'ui-agentos-employee-shell', disabled: false },
+    { id: 'ui-artifacts', disabled: false },
+  ]);
   assert.throws(() => employeeProfileRows({ ...environment, AGENTOS_AGENT_INSTANCE_ID: 'other-instance' }), /configured instance Web mount/);
+});
+
+test('the employee publication limit defaults to 16 MiB and caps decimal overrides at 64 MiB', () => {
+  assert.equal(presentSnapshotByteLimit(), 16 * 1024 * 1024);
+  assert.equal(presentSnapshotByteLimit('1'), 1);
+  assert.equal(presentSnapshotByteLimit('67108864'), 64 * 1024 * 1024);
+  for (const invalid of ['', '0', '-1', '1.5', '1e6', '0x10', ' 10', '67108865', '9999999999999999999']) {
+    assert.throws(() => presentSnapshotByteLimit(invalid), /AGENTOS_HARNESS_PRESENT_MAX_TOTAL_BYTES/);
+  }
 });
 
 test('AgentOS enables session content search with a lazy in-memory index', () => {

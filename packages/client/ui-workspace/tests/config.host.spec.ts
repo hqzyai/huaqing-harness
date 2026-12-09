@@ -14,7 +14,7 @@ describe('ui-workspace host', () => {
   it('accepts a supported initial grouping and defaults to Workspace grouping', () => {
     expect(Config({}).defaultGroupBy.get()).toBe('workspace')
     expect(Config({ defaultGroupBy: 'date' }).defaultGroupBy.get()).toBe('date')
-    expect(() => Config({ defaultGroupBy: 'week' })).toThrow()
+    expect(() => Reflect.apply(Config, undefined, [{ defaultGroupBy: 'week' }])).toThrow()
   })
 
   it('loads as an inert Loader entry that only declares its synced Config', async () => {

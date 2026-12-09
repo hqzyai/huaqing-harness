@@ -17,7 +17,7 @@ Deliver the employee Web plugins in `feat/add-plugin` and verify the employee pr
 | EMP-05 | `agentos-employee-runtime` | Check employee and resource ownership. Retain resumable task and delivery operation records. | Pending | Pending |
 | EMP-06 | `ui-agentos-employee-shell` | Mount employee home, authorised navigation and settings with A employee and usage data. | Personal center implemented; home and employee navigation pending | Cookie contract and local Chromium passed; paired deployment pending |
 | EMP-07 | `ui-agentos-tasks` | Persist material and confirmation state and verify an OA draft can be reconciled and corrected. | Pending | Pending |
-| EMP-08 | `dsh-client-ui-artifacts` | List authorised cross-Session deliveries and preview the published file version. | Immutable publication implemented; cross-Session list and preview pending | File and Session compatibility checks passed; assembled acceptance pending |
+| EMP-08 | `dsh-client-ui-artifacts` | List authorised cross-Session deliveries and preview the published file version. | Immutable publication, paged list, text preview and download implemented; OA and expert artifacts pending | Owner access, Chromium and Runtime CLI passed; paired deployment pending |
 | EMP-09 | `ui-agentos-inbox` | Restore per-employee durable notifications and read state after reconnect. | Pending | Pending |
 | EMP-10 | AgentOS Runtime composition | Load all feature entries from one built image and verify the A route and two independent employees. | Pending | Pending |
 
@@ -68,7 +68,13 @@ The [employee shell plugin](../packages/client/ui-agentos-employee-shell/README.
 
 The [present tool](../packages/deliverables/tool-present/README.md) can seal an immutable copy of each file on successful publication. Its optional `snapshot` configuration names the allowed absolute directory and maximum combined bytes. The [local filesystem](../packages/fs/fs-local/README.md) verifies the open file's version before and after the read. The Session event links the original file metadata to the sealed copy; earlier events continue to describe their original source paths. The [persistence record](persistence-changes/2026-12-09-present-snapshots.md) documents reader compatibility.
 
-`pnpm exec vitest run packages/fs/fs-local/tests/filesystem.spec.ts packages/fs/fs-sandbox/tests packages/deliverables/tool-present/tests packages/client/ui-deliverables/tests/present-open.host.spec.ts` passed 171 tests with two platform skips. The build and persistence compatibility check passed. This change prepares the published data for `dsh-client-ui-artifacts`; the employee list, preview, and Runtime activation are pending.
+`pnpm exec vitest run packages/fs/fs-local/tests/filesystem.spec.ts packages/fs/fs-sandbox/tests packages/deliverables/tool-present/tests packages/client/ui-deliverables/tests/present-open.host.spec.ts` passed 171 tests with two platform skips. The build and persistence compatibility check passed.
+
+### EMP-08 dsh-client-ui-artifacts
+
+The [Artifacts plugin](../packages/client/ui-artifacts/README.md) rebuilds its paged index from durable file publications across the instance's Sessions. The owner-only `artifacts.list` Remote returns filenames, sizes, publication times, and source Session receipts. The instance-relative `api/artifacts.download` route serves that same sealed file version for download or supported text previews. The employee Runtime enables the plugin in its identified Web mount. File sealing is limited to the instance Workspace and defaults to 16 MiB per publication. Expert attribution and OA draft records still require their publishing services.
+
+`pnpm exec vitest run packages/client/ui-artifacts/tests packages/client/ui-workspace/tests/config.host.spec.ts` passed 18 tests, including owner and guest authorization and attachment verification. `DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-artifacts.e2e.ts` verified that preview and download keep the original filename and bytes after the working file changes. `node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs deploy/agentos-runtime/smoke.test.mjs` with the built CLI passed all 17 checks, including the employee Web and WebSocket routes and artifacts listing.
 
 ## Integration dependencies
 

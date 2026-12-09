@@ -130,6 +130,7 @@
     { "path": "./packages/client/ui-responsive" },
     { "path": "./packages/client/ui-sidebar" },
     { "path": "./packages/client/ui-agentos-employee-shell" },
+    { "path": "./packages/client/ui-artifacts/tsconfig.client.json" },
     { "path": "./packages/client/ui-brand-official" },
     { "path": "./packages/client/ui-approval" },
     { "path": "./packages/client/ui-chat/tsconfig.client.json" },

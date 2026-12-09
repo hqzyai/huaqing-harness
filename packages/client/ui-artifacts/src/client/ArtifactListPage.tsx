@@ -1,0 +1,166 @@
+/** Render the employee Artifact catalog and link to its publishing Sessions. */
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { Button, FileTypeIcon, IconArchiveOutlineRegular, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { ArtifactListItem, ArtifactReceipt } from '@deepseek-ai/dsh-client-ui-artifacts/types'
+import type { namespace } from './locales.ts'
+import { artifactRowKey, useArtifactList, type ReadArtifactPage } from './use-artifact-list.ts'
+import { canPreviewText } from './published-file.ts'
+import css from './ArtifactListPage.module.css'
+
+/** Catalog actions and live locale supplied by the main panel registration. */
+export interface ArtifactPanelInjected {
+  /** Read a page of authorized published versions. */
+  readonly readPage: ReadArtifactPage
+  /** Open the Session that published a version. */
+  readonly openSource: (sessionId: ArtifactReceipt['sessionId']) => void
+  /** Request a browser download of the verified publication. */
+  readonly download: (item: ArtifactListItem, signal: AbortSignal) => Promise<void>
+  /** Read the same publication version for the preview. */
+  readonly readFile: (item: ArtifactListItem, signal: AbortSignal) => Promise<Blob>
+  readonly hooks: {
+    readonly language: {
+      getSnapshot(): string
+      subscribe(listener: () => void): () => void
+    }
+  }
+}
+
+/** Props read by the Artifact catalog panel. */
+export type ArtifactPanelProps = PropsLocale<typeof namespace> & InjectFace<ArtifactPanelInjected>
+
+/**
+ * Render the paged published artifact catalog.
+ * @param props - authorized read and navigation actions and locale.
+ * @returns the artifact list with loading, empty, and retry feedback.
+ */
+export function ArtifactPanel({ readPage, openSource, download, readFile, useLanguage, t }: ArtifactPanelProps) {
+  const titleId = useId()
+  const previewId = useId()
+  const previewHeading = useRef<HTMLHeadingElement>(null)
+  const active = useRef<AbortController | undefined>(undefined)
+  const [fileBusy, setFileBusy] = useState(false)
+  const [fileError, setFileError] = useState<'downloadFailed' | 'previewFailed' | undefined>()
+  const [preview, setPreview] = useState<{ name: string; text: string } | undefined>()
+  useEffect(() => () => { active.current?.abort() }, [])
+  useEffect(() => {
+    if (preview !== undefined) previewHeading.current?.focus()
+  }, [preview])
+
+  const openFile = useCallback(async (item: ArtifactListItem, mode: 'download' | 'preview'): Promise<void> => {
+    if (active.current !== undefined) return
+    const request = new AbortController()
+    active.current = request
+    setFileBusy(true)
+    setFileError(undefined)
+    try {
+      if (mode === 'download') await download(item, request.signal)
+      else {
+        const text = await (await readFile(item, request.signal)).text()
+        request.signal.throwIfAborted()
+        setPreview({ name: item.name, text })
+      }
+    } catch (_error: unknown) {
+      if (!request.signal.aborted) setFileError(mode === 'download' ? 'downloadFailed' : 'previewFailed')
+    } finally {
+      active.current = undefined
+      if (!request.signal.aborted) setFileBusy(false)
+    }
+  }, [download, readFile])
+  const closePreview = useCallback(() => { setPreview(undefined) }, [])
+
+  const language = useLanguage(value => value)
+  const { state, load } = useArtifactList(readPage)
+  const byteFormat = useMemo(() => new Intl.NumberFormat(language, {
+    style: 'unit', unit: 'byte', unitDisplay: 'long',
+  }), [language])
+  const timeFormat = useMemo(() => new Intl.DateTimeFormat(language, {
+    dateStyle: 'medium', timeStyle: 'short',
+  }), [language])
+  const { page } = state
+  const loadPage = useCallback(() => { void load(page) }, [load, page])
+  const hasItems = (page?.items.length ?? 0) > 0
+
+  return (
+    <section className={css.panel} aria-labelledby={titleId}>
+      <div className={css.content}>
+        <h1 id={titleId}>{t('title')}</h1>
+        {fileBusy && <div className={css.status} role="status" aria-label={t('readingFile')}><StateDot state="ongoing" /></div>}
+        {fileError !== undefined && <p className={css.fileError} role="alert">{t(fileError)}</p>}
+        {preview !== undefined && (
+          <section className={css.preview} aria-labelledby={previewId}>
+            <header>
+              <h2 id={previewId} ref={previewHeading} tabIndex={-1}>{preview.name}</h2>
+              <Button size="sm" variant="outline" onClick={closePreview}>{t('closePreview')}</Button>
+            </header>
+            <pre>{preview.text}</pre>
+          </section>
+        )}
+        {hasItems && <ul className={css.list} aria-label={t('list')}>
+          {page?.items.map(item => (
+            <ArtifactRow key={artifactRowKey(item)} item={item} fileBusy={fileBusy} openFile={openFile}
+              openSource={openSource} byteFormat={byteFormat} timeFormat={timeFormat} t={t} />
+          ))}
+        </ul>}
+        {state.status === 'loading' && <div className={css.status} role="status" aria-label={t('loading')}>
+          <StateDot state="ongoing" />
+        </div>}
+        {state.status === 'ready' && !hasItems && <div className={css.empty} role="status">
+          <IconArchiveOutlineRegular size={24} />
+          <p>{t('empty')}</p>
+        </div>}
+        {state.status === 'failed' && <div className={css.retry}>
+          <p role="alert">{t('unavailable')}</p>
+          <Button variant="outline" size="sm" onClick={loadPage}>{t('retry')}</Button>
+        </div>}
+        {state.status === 'ready' && page?.nextBefore !== undefined &&
+          <Button className={css.more} variant="outline" onClick={loadPage}>{t('loadMore')}</Button>}
+      </div>
+    </section>
+  )
+}
+
+function ArtifactRow({ item, fileBusy, openFile, openSource, byteFormat, timeFormat, t }: {
+  readonly item: ArtifactListItem
+  readonly fileBusy: boolean
+  readonly openFile: (item: ArtifactListItem, mode: 'download' | 'preview') => Promise<void>
+  readonly openSource: ArtifactPanelInjected['openSource']
+  readonly byteFormat: Intl.NumberFormat
+  readonly timeFormat: Intl.DateTimeFormat
+  readonly t: ArtifactPanelProps['t']
+}) {
+  const preview = useCallback(() => { void openFile(item, 'preview') }, [openFile, item])
+  const download = useCallback(() => { void openFile(item, 'download') }, [openFile, item])
+  const source = useCallback(() => { openSource(item.receipt.sessionId) }, [openSource, item])
+  const published = new Date(item.publishedAt)
+  return (
+    <li className={css.row}>
+      <div className={css.file}>
+        <FileTypeIcon path={item.name} size={28} />
+        <div className={css.details}>
+          <span className={css.name}>{item.name}</span>
+          <div className={css.metadata}>
+            <span>{byteFormat.format(item.bytes)}</span>
+            <time dateTime={published.toISOString()}>{timeFormat.format(published)}</time>
+          </div>
+        </div>
+      </div>
+      <div className={css.actions}>
+        {canPreviewText(item) && (
+          <Button size="sm" variant="outline" disabled={fileBusy}
+            aria-label={t('previewNamed', { name: item.name })} onClick={preview}>
+            {t('preview')}
+          </Button>
+        )}
+        <Button size="sm" variant="outline" disabled={fileBusy}
+          aria-label={t('downloadNamed', { name: item.name })} onClick={download}>
+          {t('download')}
+        </Button>
+        <Button size="sm" variant="outline"
+          aria-label={t('openNamedSource', { name: item.name })} onClick={source}>
+          {t('openSource')}
+        </Button>
+      </div>
+    </li>
+  )
+}

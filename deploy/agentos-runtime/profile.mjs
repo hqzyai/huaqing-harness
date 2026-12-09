@@ -28,7 +28,7 @@ export function gatewayProfile(models, base, preferred, liveCatalog) {
 }
 
 /**
- * Enable the personal center on the BFF-proxied instance Web mount.
+ * Enable employee features on the BFF-proxied instance Web mount.
  * @param environment Instance environment supplied by the BFF.
  * @returns The overlay for an identified BFF instance, or no rows for a standalone runtime.
  */
@@ -42,7 +42,25 @@ export function employeeProfileRows(environment) {
     || url.search || url.hash || !url.pathname.endsWith(instanceWebPath)) {
     throw new Error('The AgentOS public URL must point to the configured instance Web mount');
   }
-  return [{ id: 'ui-agentos-employee-shell', disabled: false }];
+  return [
+    { id: 'ui-agentos-employee-shell', disabled: false },
+    { id: 'ui-artifacts', disabled: false },
+  ];
+}
+
+/**
+ * Validate the combined workspace file bytes that one employee present call may seal.
+ * @param value Deployment override in decimal bytes.
+ * @returns The limit, defaulting to 16 MiB.
+ */
+export function presentSnapshotByteLimit(value) {
+  const bytes = value === undefined ? 16 * 1024 * 1024 : Number(value);
+  const max = 64 * 1024 * 1024;
+  if (!Number.isSafeInteger(bytes) || bytes < 1 || bytes > max
+    || (value !== undefined && !/^[0-9]+$/.test(value))) {
+    throw new Error(`AGENTOS_HARNESS_PRESENT_MAX_TOTAL_BYTES must be a decimal integer from 1 to ${max}`);
+  }
+  return bytes;
 }
 
 /** Build the provider configuration for the currently scoped chat catalog. */

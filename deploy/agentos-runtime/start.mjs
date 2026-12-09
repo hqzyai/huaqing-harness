@@ -1,5 +1,5 @@
 import { discoverModels } from './catalog.mjs';
-import { employeeProfileRows, gatewayProfile, sessionRegistrationRows } from './profile.mjs';
+import { employeeProfileRows, gatewayProfile, presentSnapshotByteLimit, sessionRegistrationRows } from './profile.mjs';
 import { chown, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -8,7 +8,8 @@ import { createInterface } from 'node:readline';
 import { tmpdir } from 'node:os';
 
 // Each sandbox receives its own profile volume and scoped gateway credential.
-const home = process.env.DSH_HOME || '/opt/data/harness';
+const home = path.resolve(process.env.DSH_HOME || '/opt/data/harness');
+const workspace = path.join(home, 'workspace');
 const key = process.env.OPENAI_API_KEY;
 const base = process.env.OPENAI_BASE_URL?.replace(/\/+$/, '');
 if (!key || !base) throw new Error('Harness requires its AgentOS gateway URL and virtual key');
@@ -20,13 +21,17 @@ if (!Number.isSafeInteger(cacheMs) || cacheMs < 0) {
 const visionModels = (process.env.AGENTOS_HARNESS_VISION_MODELS ?? '').split(',')
   .map(model => model.trim()).filter(Boolean);
 const employeeRows = employeeProfileRows(process.env);
+const presentSnapshot = employeeRows.length === 0 ? '' : JSON.stringify({
+  directory: workspace,
+  maxTotalBytes: presentSnapshotByteLimit(process.env.AGENTOS_HARNESS_PRESENT_MAX_TOTAL_BYTES),
+});
 const models = await discoverModels(base, key, fallbackMaxTokens, fetch, undefined, visionModels);
 if (models.length === 0) throw new Error('No conversation models available to this AgentOS virtual key');
-await mkdir(path.join(home, 'workspace'), { recursive: true });
+await mkdir(workspace, { recursive: true });
 const uid = process.getuid() === 0 ? 1000 : process.getuid();
 const gid = process.getgid() === 0 ? 1000 : process.getgid();
 await chown(home, uid, gid);
-await chown(path.join(home, 'workspace'), uid, gid);
+await chown(workspace, uid, gid);
 const temporary = await mkdtemp(path.join(tmpdir(), 'agentos-harness-'));
 await chown(temporary, uid, gid);
 const patch = path.join(temporary, 'profile.json');
@@ -41,10 +46,10 @@ if (process.env.AGENTOS_HARNESS_PUBLIC_URL) {
   args.push('--public-url', url.href, '--trusted-host', url.host);
 }
 const child = spawn(process.execPath, args, {
-  cwd: path.join(home, 'workspace'), stdio: ['ignore', 'pipe', 'inherit'], uid, gid,
+  cwd: workspace, stdio: ['ignore', 'pipe', 'inherit'], uid, gid,
   env: {
-    ...process.env, DSH_HOME: home, HOME: path.join(home, 'workspace'),
-    USER: 'node', LOGNAME: 'node', PWD: path.join(home, 'workspace'),
+    ...process.env, DSH_HOME: home, HOME: workspace, AGENTOS_HARNESS_PRESENT_SNAPSHOT: presentSnapshot,
+    USER: 'node', LOGNAME: 'node', PWD: workspace,
   },
 });
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => child.kill(signal));

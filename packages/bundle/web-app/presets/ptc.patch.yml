@@ -128,6 +128,8 @@
             name: '@deepseek-ai/dsh-tool-registry-ptc'
           - id: present
             name: '@deepseek-ai/dsh-tool-present'
+            config:
+              snapshot: !!js "process.env.AGENTOS_HARNESS_PRESENT_SNAPSHOT ? JSON.parse(process.env.AGENTOS_HARNESS_PRESENT_SNAPSHOT) : false"
           - id: tool-document
             name: '@deepseek-ai/dsh-tool-document'
           - id: tool-plugin-manager
