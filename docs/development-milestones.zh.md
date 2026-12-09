@@ -10,8 +10,8 @@
 
 | 任务 | 负责插件 | 验收项 | 实现状态 | 验收状态 |
 | --- | --- | --- | --- | --- |
-| EMP-01 | `ui-conversation` | 独立首页在创建 Session 前即可展示插件内容。进入会话时保留输入框。员工入口的提供方就绪后接入对应动作。 | 首页插槽已实现，员工入口待对接 | 77 项定向测试通过，整体待验收 |
-| EMP-02 | `ui-workspace` | 按日期分组员工会话历史，保留现有会话操作和搜索。 | 日期分组和 Runtime 正文搜索已实现 | 定向测试通过，装配待验收 |
+| EMP-01 | `ui-conversation` | 独立首页在创建 Session 前即可展示插件内容。进入会话时保留输入框。员工入口的提供方就绪后接入对应动作。 | 首页插槽已实现，员工入口待对接 | 77 项定向测试和 Chromium 启动检查通过，待员工联调 |
+| EMP-02 | `ui-workspace` | 按日期分组员工会话历史，保留现有会话操作和搜索。 | 日期分组和 Runtime 正文搜索已实现 | 597 项定向测试和 Chromium 历史、搜索检查通过，待员工联调 |
 | EMP-03 | `ui-model-selection` 与 `ui-settings-models` | 读取网关的授权模型，落实员工侧展示和选择规则。 | 目录调用已修复，显示规则进行中 | 145 项定向测试与搜索回放通过 |
 | EMP-04 | `ui-schedule` 与 `dsh-schedule` | 根据真实记录展示投递与执行结果，验证重启和休眠后的行为。 | 待开发 | 待验收 |
 | EMP-05 | `agentos-employee-runtime` | 核验员工权限及资源归属，保留可恢复的办理和交付操作记录。 | 待开发 | 待验收 |
@@ -29,14 +29,14 @@
 
 首项改动新增 `conversation.hero.headline` 和 `conversation.hero.suggestions`。[插件 README](../packages/client/ui-conversation/README.zh.md#shell-and-standard-props)说明适用的页面位置。员工数据和入口动作依赖员工首页及专家插件。新增测试覆盖无 Session 首页、标题回退、嵌入页隔离及切换会话时保留输入框。
 
-已执行 `pnpm exec vitest run packages/client/ui-conversation/tests/skeleton.client.spec.tsx packages/client/ui-conversation/tests/apply-inject.client.spec.tsx`，77 项通过。`pnpm run verify-client-ui-i18n` 和三份定向双语文档记录检查通过。加入历史分组前的源码和制品构建检查通过。全量 GUI 有三项设置及重连测试失败，原开发分支能复现相同失败。完整 Web 装配仍在验收。
+已执行 `pnpm exec vitest run packages/client/ui-conversation/tests/skeleton.client.spec.tsx packages/client/ui-conversation/tests/apply-inject.client.spec.tsx`，77 项通过。`pnpm run verify-client-ui-i18n` 和三份定向双语文档记录检查通过。加入历史分组前的源码和制品构建检查通过。全量 GUI 有三项设置及重连测试失败，原开发分支能复现相同失败。Chromium 启动检查验证了首次连接工作区保留输入框，以及重开会话加载快照时输入框仍可见。浏览器夹具已按开发分支实际使用的 Huaqing 品牌图片验证。
 
 
 ### EMP-02 ui-workspace 与 Runtime 搜索
 
 [工作区插件](../packages/client/ui-workspace/README.zh.md)在**视图选项**增加**按日期**，以浏览器本地日期分组。用户可从菜单开启，其他视图仍可使用原先的排序和拖动顺序。[Runtime 配置](../deploy/agentos-runtime/README.zh.md)在首次搜正文时打开内存索引。
 
-`pnpm exec vitest run packages/client/ui-workspace/tests` 的 597 项测试通过，覆盖日期边界和保留原有手动顺序。`node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` 的 9 项测试通过。本地浏览器已回放未打开会话的正文搜索。Runtime 拒绝无效网关和通过 CLI 运行、登记会话的两项 smoke 通过。
+`pnpm exec vitest run packages/client/ui-workspace/tests` 的 597 项测试通过，覆盖日期边界和保留原有手动顺序。`node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` 的 9 项测试通过。本地浏览器已回放未打开会话的正文搜索。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/workspace-recency.e2e.ts apps/web/tests/startup-auto-selection.e2e.ts` 的 4 项 Chromium 检查通过，覆盖切换日期分组及恢复原排序。Runtime 拒绝无效网关和通过 CLI 运行、登记会话的两项 smoke 通过。
 
 ### EMP-03 dsh-api-gateway
 

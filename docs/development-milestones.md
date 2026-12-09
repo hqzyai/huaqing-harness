@@ -10,8 +10,8 @@ Deliver the employee Web plugins in `feat/add-plugin` and verify the employee pr
 
 | Task | Owner | Acceptance | Implementation | Acceptance status |
 | --- | --- | --- | --- | --- |
-| EMP-01 | `ui-conversation` | Standalone home contributions work before Session creation and leave the live composer intact. Integrate the employee entry actions once their providers are available. | Home Slots implemented; employee actions pending | 77 focused tests passed; full acceptance pending |
-| EMP-02 | `ui-workspace` | Group employee history by date and preserve the existing Session actions and search. | Date view and Runtime content search implemented | Focused tests passed; assembled acceptance pending |
+| EMP-01 | `ui-conversation` | Standalone home contributions work before Session creation and leave the live composer intact. Integrate the employee entry actions once their providers are available. | Home Slots implemented; employee actions pending | 77 focused tests and Chrome startup checks passed; employee acceptance pending |
+| EMP-02 | `ui-workspace` | Group employee history by date and preserve the existing Session actions and search. | Date view and Runtime content search implemented | 597 focused tests and Chrome history/search checks passed; employee acceptance pending |
 | EMP-03 | `ui-model-selection` and `ui-settings-models` | Use verified gateway model visibility and apply the employee display and selection policy. | Catalog invocation fixed; presentation in progress | 145 focused tests and search replay passed |
 | EMP-04 | `ui-schedule` and `dsh-schedule` | Show delivery and execution outcomes from their recorded sources. Verify restart and suspension behavior. | Pending | Pending |
 | EMP-05 | `agentos-employee-runtime` | Check employee and resource ownership. Retain resumable task and delivery operation records. | Pending | Pending |
@@ -29,14 +29,14 @@ Record actual changes, interface and deployment instructions, verification comma
 
 The first change introduces `conversation.hero.headline` and `conversation.hero.suggestions`. The [package README](../packages/client/ui-conversation/README.md#shell-and-standard-props) describes the supported occurrences. Employee data and entry actions depend on the employee shell and the experts plugin. The new tests cover a home without a Session, headline fallback, embedded isolation, and keeping the composer alive when a Session starts.
 
-`pnpm exec vitest run packages/client/ui-conversation/tests/skeleton.client.spec.tsx packages/client/ui-conversation/tests/apply-inject.client.spec.tsx` passed 77 tests. `pnpm run verify-client-ui-i18n` and pairing for the three changed documents passed. The source and built artifact checks passed before the history view change. Full GUI tests went red on the same three settings and reconnect tests reproduced on the original development branch. Assembled Web acceptance is in progress.
+`pnpm exec vitest run packages/client/ui-conversation/tests/skeleton.client.spec.tsx packages/client/ui-conversation/tests/apply-inject.client.spec.tsx` passed 77 tests. `pnpm run verify-client-ui-i18n` and pairing for the three changed documents passed. The source and built artifact checks passed before the history view change. Full GUI tests went red on the same three settings and reconnect tests reproduced on the original development branch. The Chromium startup checks verify that connecting the first Workspace preserves the live composer and reopening keeps the composer visible while the Session snapshot is pending. The browser fixture now expects the Huaqing brand image shipped by the development branch.
 
 
 ### EMP-02 ui-workspace and Runtime search
 
 The [Workspace plugin](../packages/client/ui-workspace/README.md) now exposes **By date** in **View options**, using browser-local calendar days. Recent history is opt-in through the menu. The previous sorting and drag order remain available in the other views. The [Runtime profile](../deploy/agentos-runtime/README.md) opens its in-memory message index on the first content search.
 
-`pnpm exec vitest run packages/client/ui-workspace/tests` passed all 597 tests, including grouping at day boundaries and preserving the prior manual order. `node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` passed all 9 tests. The browser replay finds an unopened Session by message content. Two Runtime smokes passed for gateway rejection and CLI inference with ownership registration.
+`pnpm exec vitest run packages/client/ui-workspace/tests` passed all 597 tests, including grouping at day boundaries and preserving the prior manual order. `node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` passed all 9 tests. The browser replay finds an unopened Session by message content. `DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/workspace-recency.e2e.ts apps/web/tests/startup-auto-selection.e2e.ts` passed all four Chromium checks, including switching to date grouping and back to the previous order. Two Runtime smokes passed for gateway rejection and CLI inference with ownership registration.
 
 ### EMP-03 dsh-api-gateway
 

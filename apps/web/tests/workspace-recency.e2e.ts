@@ -114,6 +114,10 @@ describe('web e2e: workspace recency', () => {
     acknowledgeReloadConnectionLoss(tripwire, manualWarningStart)
     await pick('Last updated')
     await expect.poll(titles).toEqual(TITLES)
+    await pick('By date')
+    await page.getByRole('tree', { name: 'Sessions' })
+      .getByText(/^(Today|Last 7 days|Earlier)$/).first().waitFor({ state: 'visible' })
+    await expect.poll(titles).toEqual(TITLES)
     await pick('In one list')
     await expect.poll(titles).toEqual(TITLES)
     const recencyWarningStart = tripwire.warnings.length

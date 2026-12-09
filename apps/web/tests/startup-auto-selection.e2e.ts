@@ -12,6 +12,7 @@ import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './suppor
  * composer textarea, which carries an unrelated `data-phase` of its own.
  */
 const ROOT_PHASE = 'div[data-phase]'
+const WORKSPACE_NAME = 'startup-auto-selection'
 
 /** Every distinct conversation-root phase observed during one page load. */
 function recordedPhases(page: Page): Promise<string[]> {
@@ -40,16 +41,12 @@ describe('web e2e: startup auto-selection', () => {
 
   it('keeps the resident Hero and composer nodes when the first Workspace session appears', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-first-workspace-stable-tree'))
-    await page.locator(`${ROOT_PHASE}[data-phase="hero"]`).waitFor({ timeout: 15_000 })
-    const headline = page.getByText('Huaqing Harness', { exact: true })
-    // The headline text sits in its own span inside the title group; the fish
-    // hitbox precedes the group, not the text span.
-    const fishHitbox = headline.locator('xpath=../preceding-sibling::span[1]')
-    const fish = fishHitbox.locator('svg')
-    expect(await fish.evaluate(node => getComputedStyle(node).color))
-      .toBe(await headline.evaluate(node => getComputedStyle(node).color))
-    await fishHitbox.hover()
-    expect(await fish.evaluate(node => getComputedStyle(node).animationName)).not.toBe('none')
+    const hero = page.locator(`${ROOT_PHASE}[data-phase="hero"]`)
+    await hero.getByText('Huaqing Harness', { exact: true }).waitFor({ timeout: 15_000 })
+    const brand = hero.locator('img')
+    await brand.waitFor({ timeout: 15_000 })
+    await expect.poll(() => brand.evaluate((image: HTMLImageElement) =>
+      image.complete && image.naturalWidth > 0)).toBe(true)
     await page.evaluate(() => {
       const refs = {
         root: document.querySelector('div[data-phase="hero"]'),
@@ -83,9 +80,7 @@ describe('web e2e: startup auto-selection', () => {
     })
     const sessionlessOffset = await heroCardOffset()
 
-    // A registered Workspace is the precondition for the reload case below;
-    // this first connection is also the no-Workspace → Workspace path.
-    await connectFreshWorkspace(page, scaffold.workspaceCwd, 'startup-auto-selection')
+    await connectFreshWorkspace(page, scaffold.workspaceCwd, WORKSPACE_NAME)
     await page.locator('[data-slot="conversation.session.header"]').waitFor({ timeout: 15_000 })
     // Binding the Workspace keeps the input card at the same height in the Hero.
     // This holds for the default plugin set: `conversation.hero.options` entries
@@ -117,6 +112,8 @@ describe('web e2e: startup auto-selection', () => {
 
   it('keeps the hero and composer visible while the opening follow snapshot is pending', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-startup-auto-selection'))
+    // Reuse the same Workspace directory when both tests run.
+    await connectFreshWorkspace(page, scaffold.workspaceCwd, WORKSPACE_NAME)
     await page.addInitScript(() => {
       const phases: string[] = []
       ;(window as unknown as { __conversationPhases: string[] }).__conversationPhases = phases
@@ -129,8 +126,6 @@ describe('web e2e: startup auto-selection', () => {
 
     let releaseOpening = (): void => {}
     const openingHeld = new Promise<void>((resolve) => { releaseOpening = resolve })
-    let openingRequested = (): void => {}
-    const openingInFlight = new Promise<void>((resolve) => { openingRequested = resolve })
     let gated = false
     const readObservation = scaffold.ctx.sessionQuery.observeSession
       .bind(scaffold.ctx.sessionQuery)
@@ -139,7 +134,6 @@ describe('web e2e: startup auto-selection', () => {
         const observation = await readObservation(sessionId, options)
         if (gated) return observation
         gated = true
-        openingRequested()
         await openingHeld
         return observation
       })
@@ -147,14 +141,15 @@ describe('web e2e: startup auto-selection', () => {
     const warningsBefore = tripwire.warnings.length
     try {
       await page.reload({ waitUntil: 'commit' })
-      await openingInFlight
+      await expect.poll(() => gated, { timeout: 15_000, message: 'The startup Session follow snapshot was not requested' }).toBe(true)
 
       // The frame a user sees while the session is still opening: hero phase, the
       // hero title, and a composer that is actually painted (`settling` hides the
       // seat with `visibility:hidden`, which Playwright reports as not visible).
       await page.waitForSelector(ROOT_PHASE, { timeout: 15_000 })
       expect(await page.locator(ROOT_PHASE).first().getAttribute('data-phase')).toBe('hero')
-      expect(await page.getByText('Huaqing Harness').isVisible()).toBe(true)
+      expect(await page.locator(`${ROOT_PHASE}[data-phase="hero"]`)
+        .getByText('Huaqing Harness', { exact: true }).isVisible()).toBe(true)
       expect(await page.locator('[data-composer-input]').first().isVisible()).toBe(true)
 
       releaseOpening()
