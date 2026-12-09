@@ -26,6 +26,24 @@ export function gatewayProfile(models, base, preferred, liveCatalog) {
 ];
 }
 
+/**
+ * Enable the personal center on the BFF-proxied instance Web mount.
+ * @param environment Instance environment supplied by the BFF.
+ * @returns The overlay for an identified BFF instance, or no rows for a standalone runtime.
+ */
+export function employeeProfileRows(environment) {
+  const publicUrl = environment.AGENTOS_HARNESS_PUBLIC_URL;
+  const instanceId = environment.AGENTOS_AGENT_INSTANCE_ID;
+  if (!publicUrl || !instanceId) return [];
+  const url = new URL(publicUrl);
+  const instanceWebPath = `/agent-instances/${encodeURIComponent(instanceId)}/web/`;
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password
+    || url.search || url.hash || !url.pathname.endsWith(instanceWebPath)) {
+    throw new Error('The AgentOS public URL must point to the configured instance Web mount');
+  }
+  return [{ id: 'ui-agentos-employee-shell', disabled: false }];
+}
+
 /** Build the provider configuration for the currently scoped chat catalog. */
 export function gatewayProvider(models, base) {
   return {

@@ -1,0 +1,107 @@
+// @vitest-environment jsdom
+/** Employee Settings exposes private profile data only for the live section. */
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { EmployeeCenter, type EmployeeCenterProps } from '../src/client/EmployeeCenter.tsx'
+import { en, zh } from '../src/client/locales.ts'
+import type { EmployeeProfile, EmployeeProfileResult } from '../src/client/personal-center.ts'
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+const profile: EmployeeProfile = {
+  contract_version: 1,
+  user: { display_name: 'Lin Chen', email: 'lin@example.test' },
+  department: { name: 'Finance' },
+  budget: {
+    currency: 'CNY',
+    period: '2026-12',
+    used_budget: 27.5,
+    monthly_budget: 120,
+    remaining_budget: 92.5,
+    reset_at: '2026-12-31T16:00:00+00:00',
+  },
+}
+const ready: EmployeeProfileResult = { status: 'ready', profile }
+
+function renderCenter(load: EmployeeCenterProps['load'], language = 'en-US') {
+  const messages: Readonly<Record<string, string>> = language === 'zh' ? zh : en
+  return render(<EmployeeCenter load={load}
+    useLanguage={select => select(language)} t={key => messages[key] ?? key} />)
+}
+
+it('shows the returned identity and monetary budget', async () => {
+  renderCenter(vi.fn().mockResolvedValue(ready))
+  expect(await screen.findByText('Lin Chen')).toBeTruthy()
+  expect(screen.getByText('lin@example.test')).toBeTruthy()
+  expect(screen.getByText('Finance')).toBeTruthy()
+  expect(screen.getByText('December 2026')).toBeTruthy()
+  expect(screen.getByText('CN¥27.50')).toBeTruthy()
+  expect(screen.getByText('CN¥120.00')).toBeTruthy()
+  expect(screen.getByText('CN¥92.50')).toBeTruthy()
+  expect(document.querySelector('time')?.dateTime).toBe(profile.budget.reset_at)
+})
+
+it('shows the unlimited state and unassigned department in Chinese', async () => {
+  const uncapped: EmployeeProfile = {
+    ...profile,
+    department: null,
+    budget: { ...profile.budget, monthly_budget: null, remaining_budget: null },
+  }
+  renderCenter(vi.fn().mockResolvedValue({ status: 'ready', profile: uncapped }), 'zh')
+  expect(await screen.findByText(zh.unassigned)).toBeTruthy()
+  expect(screen.getAllByText(zh.unlimited)).toHaveLength(2)
+})
+
+it('asks the employee to reopen the workspace after expiration', async () => {
+  renderCenter(vi.fn().mockResolvedValue({ status: 'expired' }))
+  expect((await screen.findByRole('alert')).textContent).toBe(en.expired)
+  expect(screen.queryByRole('button', { name: en.retry })).toBeNull()
+})
+
+it('retries a temporary read failure from the section', async () => {
+  const load = vi.fn<EmployeeCenterProps['load']>()
+    .mockResolvedValueOnce({ status: 'unavailable' }).mockResolvedValueOnce(ready)
+  renderCenter(load)
+  expect((await screen.findByRole('alert')).textContent).toBe(en.unavailable)
+  fireEvent.click(screen.getByRole('button', { name: en.retry }))
+  expect(await screen.findByText('Lin Chen')).toBeTruthy()
+  expect(load).toHaveBeenCalledTimes(2)
+})
+
+it('aborts while hidden, ignores a late reply, and starts fresh on return', async () => {
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+  const pending = Promise.withResolvers<EmployeeProfileResult>()
+  const load = vi.fn<EmployeeCenterProps['load']>()
+    .mockReturnValueOnce(pending.promise).mockResolvedValueOnce(ready)
+  const view = renderCenter(load)
+  const firstSignal = load.mock.calls[0]?.[0]
+
+  visibility.mockReturnValue('hidden')
+  act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+  expect(firstSignal?.aborted).toBe(true)
+  await act(async () => {
+    pending.resolve(ready)
+    await pending.promise
+  })
+  expect(screen.queryByText('Lin Chen')).toBeNull()
+
+  visibility.mockReturnValue('visible')
+  act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+  expect(await screen.findByText('Lin Chen')).toBeTruthy()
+  const secondSignal = load.mock.calls[1]?.[0]
+  view.unmount()
+  expect(secondSignal?.aborted).toBe(true)
+})
+
+it('starts without a request in a hidden tab', async () => {
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+  const load = vi.fn<EmployeeCenterProps['load']>().mockResolvedValue(ready)
+  renderCenter(load)
+  expect(load).not.toHaveBeenCalled()
+  visibility.mockReturnValue('visible')
+  act(() => { window.dispatchEvent(new Event('pageshow')) })
+  await waitFor(() => { expect(load).toHaveBeenCalledTimes(1) })
+})

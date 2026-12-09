@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { modelCatalog, discoverModels } from './catalog.mjs';
-import { gatewayProfile } from './profile.mjs';
+import { employeeProfileRows, gatewayProfile } from './profile.mjs';
 
 test('logical models use the smallest known deployment limit and exclude unscoped models', () => {
   const models = modelCatalog({ data: [{ id: 'dashscope', max_input_tokens: 128000 }] }, { data: [
@@ -47,6 +47,17 @@ test('metadata access denial preserves scoped models and never includes a key in
   await assert.rejects(discoverModels('http://gateway/v1', 'fixture-key', 4096, async url =>
     url.endsWith('/models') ? { ok: true, json: async () => ({ data: [{ id: 'unclassified' }] }) }
       : { ok: false, status: 403 }), /model modes unavailable/);
+});
+
+test('only an identified AgentOS instance web mount enables the employee personal center', () => {
+  assert.deepEqual(employeeProfileRows({}), []);
+  assert.deepEqual(employeeProfileRows({ AGENTOS_HARNESS_PUBLIC_URL: 'https://agentos.example/web/' }), []);
+  const environment = {
+    AGENTOS_AGENT_INSTANCE_ID: 'instance-123',
+    AGENTOS_HARNESS_PUBLIC_URL: 'https://agentos.example/api/agent-instances/instance-123/web/',
+  };
+  assert.deepEqual(employeeProfileRows(environment), [{ id: 'ui-agentos-employee-shell', disabled: false }]);
+  assert.throws(() => employeeProfileRows({ ...environment, AGENTOS_AGENT_INSTANCE_ID: 'other-instance' }), /configured instance Web mount/);
 });
 
 test('AgentOS enables session content search with a lazy in-memory index', () => {

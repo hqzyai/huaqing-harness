@@ -920,18 +920,16 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
         ...(replayChildFixtures === undefined ? {} : { childFiles: replayChildFixtures }),
         ...(options.paceMs === undefined ? {} : { paceMs: options.paceMs }),
       })
-    } else if (mode !== 'record' && options.deepSeekMissingCredential !== true) {
+    } else if (mode !== 'record' && options.deepSeekMissingCredential !== true && options.replayProviders?.length !== 0) {
       // No fixture and no shipped adapter would leave the tree with ZERO
       // provider routes — a state no product composition has, and one the
       // composer refuses to type into. Register the same routes
       // a fixture would, with streaming that still fails loud: the scenario
       // issues no model calls, and one that slipped in must not pass quietly.
-      const providers = options.replayProviders ?? replayProviders(options.replayContextWindow)
-      if (providers.length > 0) {
-        ctx.effect(() => ctx.llm.registerAdapter(
-          providers.map(provider => provider.id), new RouteOnlyAdapter(providers),
-        ), 'web e2e scaffold: route-only adapter')
-      }
+      const providers = replayProviders(options.replayContextWindow)
+      ctx.effect(() => ctx.llm.registerAdapter(
+        providers.map(provider => provider.id), new RouteOnlyAdapter(providers),
+      ), 'web e2e scaffold: route-only adapter')
     }
     if (publicProxy === undefined || publicHost === undefined || publicPrefix === undefined) {
       baseUrl = `http://${browserHost}:${String(port)}`

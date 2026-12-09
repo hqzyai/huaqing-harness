@@ -15,7 +15,7 @@
 | EMP-03 | `ui-model-selection` 与 `ui-settings-models` | 读取网关的授权模型，落实员工侧展示和选择规则。 | 托管选择器及模型设置入口已实现，办理锁定和服务端权限待接入 | 选择器及配置检查通过，待员工联调 |
 | EMP-04 | `ui-schedule` 与 `dsh-schedule` | 根据真实记录展示投递与执行结果，验证重启和休眠后的行为。 | 投递时间和原会话跳转已实现，触发来源与执行结果待记录 | Chromium 回放和 Schedule 测试通过，待员工联调 |
 | EMP-05 | `agentos-employee-runtime` | 核验员工权限及资源归属，保留可恢复的办理和交付操作记录。 | 待开发 | 待验收 |
-| EMP-06 | `ui-agentos-employee-shell` | 接入 A 端员工及用量数据，挂载员工首页、授权导航和设置。 | 待开发 | 待验收 |
+| EMP-06 | `ui-agentos-employee-shell` | 接入 A 端员工及用量数据，挂载员工首页、授权导航和设置。 | 个人中心已实现，员工首页和导航待接入 | Cookie 协议与本地 Chromium 通过，待配套部署 |
 | EMP-07 | `ui-agentos-tasks` | 持久化材料和确认状态，验证 OA 草稿可对账和更正。 | 待开发 | 待验收 |
 | EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 待开发 | 待验收 |
 | EMP-09 | `ui-agentos-inbox` | 重连后恢复每位员工的消息及已读状态。 | 待开发 | 待验收 |
@@ -56,6 +56,12 @@
 
 `pnpm exec vitest run packages/client/ui-schedule/tests packages/schedule/schedule/tests` 的 1,614 项测试通过，覆盖重启恢复同一已排队投递、时钟行为和回执分页。重建客户端后执行 `DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/schedule-after.e2e.ts -t 'batches one latest occurrence'`，使用 Runtime 保存的回执及生成的会话完成浏览器回放。
 
+### EMP-06 ui-agentos-employee-shell
+
+[员工壳插件](../packages/client/ui-agentos-employee-shell/README.zh.md)增加**设置 → 个人中心**，沿用工作台 Cookie 读取员工身份、部门和人民币预算。浏览器请求实例路径下的 `api/agentos/me`。面板关闭或隐藏后取消请求，临时故障可重试，会话过期时提示从 A 端员工入口重新打开。[Runtime 配置](../deploy/agentos-runtime/README.zh.md)仅在对应实例的 Web 路径启用此插件。员工首页、按权限显示的导航、用量趋势和连接状态仍待接入。
+
+`pnpm exec vitest run packages/client/ui-agentos-employee-shell/tests` 的 21 项测试通过。`node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` 的 10 项测试通过。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-personal-center.e2e.ts` 验证了实际设置页面、带部署前缀的实例路径、预算临时故障和会话过期。A 当前 BFF 工作区的员工工作台协议和任务测试在隔离环境通过，共 14 项。
+
 ## 联调依赖
 
-A 端 `rbac-dev` 工作区的 `docs/employee-client-integration.md` 提供员工工作台接入文档。带工作台 Cookie 的 `GET /agent-instances/{id}/web/api/agentos/me` 返回身份、部门和月度预算。`GET /me/task-runs` 及详情、事件接口要求员工 Bearer 凭证，任务内产物字段提供元数据。工作台任务办理、材料确认、产物文件下载及消息已读状态的来源需在联调中确认。专家与技能插件交付后进行联调。
+A 端 `rbac-dev` 的 `e88adbc2` 及其工作区已暂存改动中的 `docs/employee-client-integration.md` 提供员工工作台接入文档。带工作台 Cookie 的 `GET /agent-instances/{id}/web/api/agentos/me` 返回身份、部门和月度预算，部署时需使用包含该路由的 A 端制品。`GET /me/task-runs` 及详情、事件接口要求员工 Bearer 凭证，任务内产物字段提供元数据。工作台任务办理、材料确认、产物文件下载及消息已读状态的来源需在联调中确认。专家与技能插件交付后进行联调。

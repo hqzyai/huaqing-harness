@@ -392,6 +392,10 @@
     - id: ui-settings-models
       name: '@deepseek-ai/dsh-client-ui-settings-models'
 
+    - id: ui-agentos-employee-shell
+      name: '@deepseek-ai/dsh-client-ui-agentos-employee-shell'
+      disabled: true
+
     # Plugin management: the sidebar Plugins page installs, enables, disables,
     # and removes the profile's bundles through the `pluginManager` Remote.
     # Without a profile-backed Host it reports itself unavailable.
