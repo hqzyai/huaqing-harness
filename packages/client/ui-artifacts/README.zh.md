@@ -7,20 +7,22 @@ kind: "package-reference"
 
 [English](README.md) | 中文
 
-## 概览
+## 概述
 
-打开**产物**，浏览 AgentOS 工作区里的 Session 显式发布的文件。可按文件类型和发布时间筛选，点击**刷新**加载新发布的文件。列表显示文件名、大小和发布时间。可以下载发布时保存的版本，或返回来源 Session。可用纯文本预览不超过 1 MiB 的文本、Markdown、CSV、TSV、日志和 JSON 文件。预览不超过 16 MiB 的 PDF 时，逐页渲染发布时封存的内容。相同大小限制内的 DOC、DOCX、XLS、XLSX、PPT 和 PPTX 文件通过共享 Office Kit 转成 PDF 预览。
+打开**产物**，按类型或发布时间筛选显式发布的文件，或点击**刷新**查看新发布的文件。列表显示文件名、大小和发布时间，可以下载封存版本或打开来源 Session。可用纯文本预览不超过 1 MiB 的文本、Markdown、CSV、TSV、日志和 JSON 文件。不超过 16 MiB 的封存 PDF 可逐页预览。相同大小限制内的 DOC、DOCX、XLS、XLSX、PPT 和 PPTX 文件通过 Office Kit 转成 PDF 预览。
 
 ## 目录
 
 - [使用此包](#use-this-package)
 - [了解实现](#understand-the-implementation)
 - [模型体验](#model-experience)
+- [已知限制与延期工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 <a id="use-this-package"></a>
 ## 使用此包
 
-[AgentOS Runtime](../../../deploy/agentos-runtime/README.zh.md)在具有独立 Session 存储的员工实例上启用此插件。standard 和 PTC 预设通过[交付工具](../../deliverables/tool-present/README.zh.md)封存实例工作区内的文件。浏览器以 Runtime owner 身份连接。启用封存前的发布记录仍可从来源会话访问。
+[AgentOS Runtime](../../../deploy/agentos-runtime/README.zh.md)在具有独立 Session 存储的员工实例上启用此插件。standard 和 PTC 预设通过[交付工具](../../deliverables/tool-present/README.zh.md)封存实例工作区内的文件。浏览器以 Runtime owner 身份连接。
 
 <a id="understand-the-implementation"></a>
 ## 了解实现
@@ -37,3 +39,22 @@ Remote 先按文件名类型及发布时间筛选，再按发布时间倒序返�
 #### KV Cache 影响
 
 读取目录不会修改模型输入或 Session 事件。
+
+## 已知限制与延期工作
+
+<a id="known-limitations-and-deferred-work"></a>
+
+发布历史和预览可用性取决于保留的 Session 事件和配置的预览提供方。
+
+- 启用封存前的发布记录仍可从来源会话访问。[文件发布和存储](../../../docs/subsystems/deliverables.zh.md)
+- Office 转换失败或超时时，可以通过**下载**获取封存的原件。[Office 预览测试](tests/office-preview.host.spec.ts)
+
+<a id="dev-note"></a>
+### 开发备注
+
+<details>
+<summary>维护者工作记录（点击展开）</summary>
+
+修改预览时，请用 [Chromium 产物场景](../../../apps/web/tests/agentos-artifacts.e2e.ts)一并验证封存原件、PDF 翻页和 Office 转换。
+
+</details>

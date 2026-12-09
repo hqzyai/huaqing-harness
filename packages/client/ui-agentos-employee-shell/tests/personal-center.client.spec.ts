@@ -25,6 +25,7 @@ it('keeps the instance and reverse-proxy path and uses only browser credentials'
 it.each([
   'https://elsewhere.example.test/api/agent-instances/instance-id/web/',
   'https://name:password@staff.example.test/api/agent-instances/instance-id/web/',
+  'https://:password@staff.example.test/api/agent-instances/instance-id/web/',
   'https://staff.example.test/api/agent-instances/instance-id/web',
   'https://staff.example.test/workspaces/',
   'not a URL',
@@ -72,4 +73,13 @@ it('returns a retryable state after a transport failure', async () => {
   vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Failed to fetch')))
   expect(await loadEmployeeProfile({ baseURI, origin }, new AbortController().signal))
     .toEqual({ status: 'unavailable' })
+})
+
+it('refuses an unsupported scheme even when it matches the supplied origin', async () => {
+  const send = vi.fn<typeof fetch>()
+  vi.stubGlobal('fetch', send)
+  const base = new URL('ftp://staff.example.test/api/agent-instances/instance-id/web/')
+  expect(await loadEmployeeProfile({ baseURI: base.href, origin: base.origin }, new AbortController().signal))
+    .toEqual({ status: 'unavailable' })
+  expect(send).not.toHaveBeenCalled()
 })

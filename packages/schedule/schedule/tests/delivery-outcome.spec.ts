@@ -31,6 +31,13 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
   }
 }
 
+declare module '@deepseek-ai/dsh-session/types' {
+  interface TurnEndReasonMap {
+    /** A plugin's close reason outside the known execution outcomes. */
+    'schedule-test-closed': { readonly kind: 'schedule-test-closed' }
+  }
+}
+
 afterEach(async () => {
   for (const ctx of contexts.splice(0)) await ctx.fiber.dispose()
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true })
@@ -100,6 +107,10 @@ async function fixture(
     events.push({ type: 'user/message', data: message, surfaceOp: 'append', seq: SessionSeq(events.length), time: 0 })
     events.push({ type: 'step/end', data: { turn, step: 1 }, seq: SessionSeq(events.length), time: 0 })
   }
+  events.push({
+    type: 'session/title', data: { title: 'Schedule results', messageSeqs: [], source: { kind: 'user' } },
+    seq: SessionSeq(events.length), time: 0,
+  })
   if (reason !== undefined) events.push({ type: 'turn/end', data: { turn, reason }, seq: SessionSeq(events.length), time: 0 })
   await writer.append(events)
   await writer.flush()
@@ -132,7 +143,8 @@ it.each([
   { reason: { kind: 'blocked' }, enterStep: false, source: 'schedule' },
   { reason: undefined, enterStep: true, source: 'schedule' },
   { reason: { kind: 'completed' }, enterStep: true, source: 'user' },
-] as const)('keeps the outcome unknown without a saved closing turn that entered the schedule message', async ({ reason, enterStep, source }) => {
+  { reason: { kind: 'schedule-test-closed' }, enterStep: true, source: 'schedule' },
+] as const)('keeps the outcome unknown when the log cannot establish a recognized outcome', async ({ reason, enterStep, source }) => {
   const { ctx, messageId, signal } = await fixture(reason, enterStep, source)
   await expect(caller(ctx).deliveryOutcome({ id: TASK, messageId }, signal)).resolves.toEqual(UNKNOWN)
 })

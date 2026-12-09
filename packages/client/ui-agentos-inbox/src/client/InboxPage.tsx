@@ -1,5 +1,5 @@
 /** Open a workspace notification and acknowledge it from the owner inbox. */
-import { useCallback, useId, useMemo, useRef } from 'react'
+import { useCallback, useId, useMemo, useRef, type RefObject } from 'react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { Button, IconAlarmClockOutlineRegular, IconArchiveOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -23,6 +23,21 @@ export interface InboxInjected extends InboxOperations {
 /** The authorized main panel's localized inputs and operations. */
 export type InboxPageProps = PropsLocale<'employeeInbox'> & InjectFace<InboxInjected>
 
+/**
+ * Restore focus to the source button when React detaches a focused read control.
+ * @param button - mark-as-read button supplied by React.
+ * @param source - current button opening the source conversation.
+ * @returns a cleanup when React has attached a button.
+ */
+export function focusSourceAfterRead(
+  button: HTMLButtonElement | null, source: RefObject<HTMLButtonElement | null>,
+): (() => void) | undefined {
+  if (button === null) return
+  return () => {
+    if (button.ownerDocument.activeElement === button) source.current?.focus()
+  }
+}
+
 function InboxRow({ item, t, formats, busy, marking, failed, openSource, acknowledge }: {
   item: EmployeeInboxItem
   t: InboxPageProps['t']
@@ -35,12 +50,7 @@ function InboxRow({ item, t, formats, busy, marking, failed, openSource, acknowl
 }) {
   const titleId = useId()
   const openSourceButton = useRef<HTMLButtonElement>(null)
-  const markButton = useCallback((button: HTMLButtonElement | null) => {
-    if (button === null) return
-    return () => {
-      if (button.ownerDocument.activeElement === button) openSourceButton.current?.focus()
-    }
-  }, [])
+  const markButton = useCallback((button: HTMLButtonElement | null) => focusSourceAfterRead(button, openSourceButton), [])
   const open = useCallback(() => { openSource(item.id.sessionId) }, [item, openSource])
   const mark = useCallback(() => { if (!busy) void acknowledge(item.id) }, [acknowledge, busy, item])
   const unread = item.readAt === undefined
@@ -95,10 +105,8 @@ export function InboxPage({ readPage, follow, markRead, openSource, useLanguage,
   const { state, load, liveFailed, restartFollow, marking, markFailure, acknowledge } = useInbox({ readPage, follow, markRead })
   const items = state.page?.items
   const before = state.page?.nextBefore
-  const retry = useCallback(() => { if (state.status === 'failed') void load(state.request) }, [load, state])
-  const loadMore = useCallback(() => {
-    if (before !== undefined) void load({ kind: 'more', before })
-  }, [before, load])
+  const retry = useMemo(() => state.status === 'failed' ? () => { void load(state.request) } : undefined, [load, state])
+  const loadMore = useMemo(() => before === undefined ? undefined : () => { void load({ kind: 'more', before }) }, [before, load])
 
   return (
     <section className={css.panel} aria-labelledby={title}>

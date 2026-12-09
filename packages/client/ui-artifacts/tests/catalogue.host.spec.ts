@@ -7,7 +7,7 @@ import { createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import RemoteAccess from '@deepseek-ai/dsh-api-remote-access'
 import LocalAttachmentStore from '@deepseek-ai/dsh-attachment-local'
 import type { AttachmentId } from '@deepseek-ai/dsh-attachment/types'
-import { brandString } from '@deepseek-ai/dsh-brand'
+import { brandNumber, brandString } from '@deepseek-ai/dsh-brand'
 import * as Connection from '@deepseek-ai/dsh-client-connection'
 import OfficeKit, { Config as OfficeKitConfig } from '@deepseek-ai/dsh-office-kit'
 import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
@@ -128,7 +128,7 @@ it('does not expose an unacknowledged publication and catches up the announced S
   const stop = ctx.on('session/flush', () => Promise.reject(new Error('write refused')))
   await expect(index.page({}, signal, allow)).rejects.toMatchObject({ code: 'artifacts/unavailable' })
   expect(open).not.toHaveBeenCalled()
-  await stop()
+  stop()
   const page = await index.page({}, signal, allow)
   expect(page.items).toEqual([{
     receipt: { sessionId: live.id, eventSeq: event.seq, fileIndex: 0 },
@@ -179,6 +179,8 @@ it('admits only an authenticated owner even when called through the Host service
   expect((await handler.fetch(new Request(url), guest.peer)).status).toBe(403)
   expect(persistence).not.toHaveBeenCalled()
   expect((await owner.artifacts.list({}, signal)).items.map(item => item.name)).toEqual(['owned.pdf'])
+  await expect(ctx.artifacts.resolve({ sessionId: sessionId('a'), eventSeq: SessionSeq(0), fileIndex: 0 }, signal))
+    .resolves.toEqual(snapshot)
   const response = await handler.fetch(new Request(url), owner.peer)
   expect(response.status).toBe(200)
   expect(new Uint8Array(await response.arrayBuffer())).toEqual(data)
@@ -253,3 +255,154 @@ it('converts the sealed DOCX through the native provider for the owner', async (
   expect(Buffer.from(await source.arrayBuffer())).toEqual(original)
   expect(await readFile(workspacePath, 'utf8')).toBe(overwritten)
 }, 30_000)
+
+it('orders equal publication times by session, descending event sequence, and file index', async () => {
+  const { index, store } = await fixture()
+  const same = presentation('one.zip', 1, 100)
+  const together: SessionEvent<'deliverables/presented'> = {
+    ...same,
+    data: {
+      ...same.data,
+      files: [...same.data.files, { path: '/private/work/two.zip' }],
+      snapshots: [...same.data.snapshots!, { attachmentId, name: 'two.zip', bytes: 3 }],
+    },
+  }
+  await store(sessionId('a'), [presentation('zero.zip', 0, 100), together])
+  await store(sessionId('z'), [presentation('last.zip', 0, 100), presentation('older.zip', 1, 99)])
+
+  const page = await index.page({ kind: 'other', limit: 2 }, signal, allow)
+  expect(page.items.map(item => item.name)).toEqual(['one.zip', 'two.zip'])
+  if (page.nextBefore === undefined) throw new Error('Expected another page of tied publications.')
+  const next = await index.page({ kind: 'other', before: page.nextBefore }, signal, allow)
+  expect(next.items.map(item => item.name)).toEqual(['zero.zip', 'last.zip', 'older.zip'])
+  const lastAtSameTime = next.items.find(item => item.name === 'last.zip')
+  if (lastAtSameTime === undefined) throw new Error('Expected the last receipt at the shared publication time.')
+  const afterLast = await index.page({ before: { ...lastAtSameTime.receipt, publishedAt: lastAtSameTime.publishedAt } }, signal, allow)
+  expect(afterLast.items.map(item => item.name)).toEqual(['older.zip'])
+  const older = await index.page({}, signal, allow, 100)
+  expect(older.items.map(item => item.name)).toEqual(['older.zip'])
+})
+
+it.each([
+  { limit: 1.2 },
+  { limit: 101 },
+  { publishedSince: 8_640_000_000_000_001 },
+  { publishedSince: Number.NaN },
+  { before: { sessionId: sessionId('a'), eventSeq: SessionSeq(0), fileIndex: 0, publishedAt: -1 } },
+  { before: { sessionId: sessionId('a'), eventSeq: brandNumber<SessionSeq>(-1), fileIndex: 0, publishedAt: 0 } },
+])('rejects ill-formed page requests before reading persistence', async (request) => {
+  const { index, ctx } = await fixture()
+  const list = vi.spyOn(ctx.sessionPersistence, 'list')
+  await expect(index.page(request, signal, allow)).rejects.toMatchObject({ code: 'gateway/bad-request' })
+  expect(list).not.toHaveBeenCalled()
+})
+
+it.each(['missing entry', 'null entry'])('refuses a malformed snapshot list and retries (%s)', async (damage) => {
+  const { index, store, ctx } = await fixture()
+  const event = presentation('report.pdf', 0, 100)
+  const id = sessionId('damaged')
+  await store(id, [event])
+  const open = ctx.sessionPersistence.open.bind(ctx.sessionPersistence)
+  vi.spyOn(ctx.sessionPersistence, 'open').mockImplementationOnce(async (...args) => {
+    const handle = await open(...args)
+    const corrupt = { ...event, data: { ...event.data } }
+    Object.defineProperty(corrupt.data, 'snapshots', { value: damage === 'null entry' ? [null] : [] })
+    vi.spyOn(handle, 'read').mockResolvedValueOnce({ events: [corrupt], eventState: 'detached' })
+    return handle
+  })
+  await expect(index.page({}, signal, allow)).rejects.toMatchObject({ code: 'artifacts/unavailable' })
+  expect((await index.page({}, signal, allow)).items.map(item => item.name)).toEqual(['report.pdf'])
+})
+
+it('walks past an exact batch of legacy events before ending a cold scan', async () => {
+  const { index, store, ctx } = await fixture()
+  const id = sessionId('one-batch')
+  await store(id, Array.from({ length: 256 }, (_, seq) => presentation('legacy.pdf', seq, 100, false)))
+  const open = ctx.sessionPersistence.open.bind(ctx.sessionPersistence)
+  const offsets: number[] = []
+  vi.spyOn(ctx.sessionPersistence, 'open').mockImplementationOnce(async (...args) => {
+    const handle = await open(...args)
+    const read = handle.read.bind(handle)
+    vi.spyOn(handle, 'read').mockImplementation((offset = 0, ...rest) => {
+      offsets.push(offset)
+      return read(offset, ...rest)
+    })
+    return handle
+  })
+  await expect(index.page({}, signal, allow)).resolves.toEqual({ items: [] })
+  expect(offsets).toEqual([0, 256])
+})
+
+it('waits for durable live-log barriers both during rebuild and after an announcement', async () => {
+  const { ctx, index } = await fixture()
+  const live = await createLiveSession(ctx, { id: sessionId('live-cuts') })
+  live.append('turn/start', { turn: 1 })
+  live.append('deliverables/presented', presentation('legacy.pdf', 0, 100, false).data)
+  live.append('deliverables/presented', presentation('first.pdf', 0, 100).data)
+  const flush = vi.spyOn(ctx.sessions, 'flush').mockResolvedValueOnce(false)
+  await expect(index.page({}, signal, allow)).rejects.toMatchObject({ code: 'artifacts/unavailable' })
+  expect((await index.page({}, signal, allow)).items.map(item => item.name)).toEqual(['first.pdf'])
+
+  live.append('deliverables/presented', presentation('second.pdf', 0, 101).data)
+  flush.mockResolvedValueOnce(false)
+  await expect(index.page({}, signal, allow)).rejects.toMatchObject({ code: 'artifacts/unavailable' })
+  expect((await index.page({}, signal, allow)).items.map(item => item.name)).toContain('second.pdf')
+})
+
+it('keeps an announcement pending when the durable cut is incomplete', async () => {
+  const { ctx, index } = await fixture()
+  await expect(index.page({}, signal, allow)).resolves.toEqual({ items: [] })
+  const live = await createLiveSession(ctx, { id: sessionId('short-cut') })
+  const open = ctx.sessionPersistence.open.bind(ctx.sessionPersistence)
+  vi.spyOn(ctx.sessionPersistence, 'open').mockImplementationOnce(async (...args) => {
+    const handle = await open(...args)
+    vi.spyOn(handle, 'read').mockResolvedValueOnce({ events: [], eventState: 'detached' })
+    return handle
+  })
+  live.append('deliverables/presented', presentation('sealed.pdf', 0, 100).data)
+  await expect(index.page({}, signal, allow)).rejects.toMatchObject({ code: 'artifacts/unavailable' })
+  expect((await index.page({}, signal, allow)).items.map(item => item.name)).toEqual(['sealed.pdf'])
+})
+
+it('reads a pending publication after its live Session has closed', async () => {
+  const { ctx, index } = await fixture()
+  await expect(index.page({}, signal, allow)).resolves.toEqual({ items: [] })
+  const id = sessionId('closed')
+  const fiber = ctx.plugin({
+    inject: ['sessions', 'sessionData'],
+    async apply(scope: Context) {
+      const live = await createLiveSession(scope, { id })
+      live.append('deliverables/presented', presentation('closed.pdf', 0, 100).data)
+      await expect(scope.sessions.flush(live)).resolves.toBe(true)
+    },
+  })
+  await fiber.await()
+  await fiber.dispose()
+  expect(ctx.sessions.get(id)).toBeUndefined()
+  expect((await index.page({}, signal, allow)).items.map(item => item.name)).toEqual(['closed.pdf'])
+})
+
+it('preserves a new announcement made while an earlier cut is reading', async () => {
+  const { ctx, index } = await fixture()
+  await expect(index.page({}, signal, allow)).resolves.toEqual({ items: [] })
+  const live = await createLiveSession(ctx, { id: sessionId('moving-cut') })
+  const entered = Promise.withResolvers<undefined>()
+  const proceed = Promise.withResolvers<undefined>()
+  const open = ctx.sessionPersistence.open.bind(ctx.sessionPersistence)
+  vi.spyOn(ctx.sessionPersistence, 'open').mockImplementationOnce(async (...args) => {
+    entered.resolve(undefined)
+    await proceed.promise
+    return open(...args)
+  })
+  live.append('deliverables/presented', presentation('first-cut.pdf', 0, 100).data)
+  const first = index.page({}, signal, allow)
+  try {
+    await entered.promise
+    live.append('deliverables/presented', presentation('second-cut.pdf', 0, 101).data)
+    await expect(ctx.sessions.flush(live)).resolves.toBe(true)
+  } finally {
+    proceed.resolve(undefined)
+  }
+  expect((await first).items.map(item => item.name)).toEqual(['first-cut.pdf'])
+  expect((await index.page({}, signal, allow)).items.map(item => item.name)).toEqual(['second-cut.pdf', 'first-cut.pdf'])
+})

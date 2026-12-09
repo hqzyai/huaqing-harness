@@ -10,10 +10,10 @@
   zh: 0e85c8a6d3f5e184
 /deepseek-ai-dsh-client-ui-agentos-employee-shell/summary:
   en: c58f7fb789d7636a
-  zh: 74f020a17804ebfe
+  zh: c96c8b706e9e7fd4
 /deepseek-ai-dsh-client-ui-agentos-employee-shell/table-of-contents:
-  en: 7d1fcea122001e0e
-  zh: d04eee0e25ea48a7
+  en: 122f0d41696980b1
+  zh: f3ed4e4ca84dfbfe
 /deepseek-ai-dsh-client-ui-agentos-employee-shell/use-this-package:
   en: d5c83feb6fa6766a
   zh: a399b2fd08c9de21
@@ -26,3 +26,9 @@
 /deepseek-ai-dsh-client-ui-agentos-employee-shell/model-experience/kv-cache-effect:
   en: ca42d5e6bb7b64b4
   zh: 50895b6798341315
+/deepseek-ai-dsh-client-ui-agentos-employee-shell/known-limitations-and-deferred-work:
+  en: 1c8873ebc8ec1c6b
+  zh: a3c8de3e231e230f
+/deepseek-ai-dsh-client-ui-agentos-employee-shell/known-limitations-and-deferred-work/dev-note:
+  en: 39cee3484e71f902
+  zh: 32d869edded77f7d

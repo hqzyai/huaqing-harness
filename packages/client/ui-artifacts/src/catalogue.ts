@@ -1,4 +1,5 @@
 /** Rebuildable catalogue of durable file receipts within one Runtime's Session store. */
+import { addAbortListener } from 'node:events'
 import type { Context } from '@deepseek-ai/cordis'
 import type { FileAttachmentRef } from '@deepseek-ai/dsh-attachment/types'
 import type {} from '@deepseek-ai/dsh-session-persistence'
@@ -49,26 +50,23 @@ function cursorOf(item: ArtifactListItem): ArtifactListCursor {
 function pageStart(
   rows: readonly ArtifactListItem[], cursor: ArtifactListCursor | undefined, publishedBefore: number | undefined,
 ): number {
-  if (cursor === undefined && publishedBefore === undefined) return 0
+  const bound = cursor ?? publishedBefore
+  if (bound === undefined) return 0
   let lower = 0
   let upper = rows.length
   while (lower < upper) {
     const middle = lower + Math.floor((upper - lower) / 2)
-    const item = rows[middle]
-    if (item === undefined) break
-    if (cursor !== undefined ? compare(cursorOf(item), cursor) <= 0
-      : publishedBefore !== undefined && item.publishedAt >= publishedBefore) lower = middle + 1
+    const item = rows[middle] as ArtifactListItem
+    if (typeof bound === 'number' ? item.publishedAt >= bound : compare(cursorOf(item), bound) <= 0) lower = middle + 1
     else upper = middle
   }
   return lower
 }
 
-function waitForRefresh(operation: Promise<void>, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const abort = (): void => reject(signal.reason)
-    signal.addEventListener('abort', abort, { once: true })
-    void operation.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort))
-  })
+async function waitForRefresh(operation: Promise<void>, signal: AbortSignal): Promise<void> {
+  const cancelled = Promise.withResolvers<undefined>()
+  using _listener = addAbortListener(signal, () => { cancelled.resolve(undefined) })
+  await Promise.race([operation, cancelled.promise])
 }
 
 function checkedLimit(request: ArtifactListRequest): number {
@@ -98,7 +96,7 @@ function project(id: SessionId, event: SessionEvent): Publication[] {
     || !Number.isSafeInteger(event.time) || event.time < 0 || event.time > MAX_PUBLICATION_TIME) {
     throw new Error('Stored presentation has an invalid snapshot list or publication time.')
   }
-  return event.data.snapshots.map((snapshot, fileIndex) => {
+  return event.data.snapshots.map((snapshot: FileAttachmentRef | null | undefined, fileIndex) => {
     if (!snapshot || typeof snapshot.attachmentId !== 'string' || !/^sha256:[a-f0-9]{64}$/u.test(snapshot.attachmentId)
       || typeof snapshot.name !== 'string' || snapshot.name.length === 0 || /[\\/\u0000-\u001f\u007f]/u.test(snapshot.name)
       || snapshot.name === '.' || snapshot.name === '..'
@@ -162,8 +160,7 @@ export class ArtifactCatalogue {
     const items: ArtifactListItem[] = []
     let last: ArtifactListItem | undefined
     for (let i = start; i < this.sorted.length; i++) {
-      const item = this.sorted[i]
-      if (item === undefined) continue
+      const item = this.sorted[i] as ArtifactListItem
       if (request.publishedSince !== undefined && item.publishedAt < request.publishedSince) break
       if (request.kind !== undefined && fileKind(item.name) !== request.kind) continue
       if (!allows(item.receipt.sessionId)) continue

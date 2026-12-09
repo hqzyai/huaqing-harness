@@ -7,7 +7,7 @@ kind: "package-reference"
 
 [English](README.md) | 中文
 
-## 概览
+## 概述
 
 查看员工实例的新产物发布和自动化投递。已读标记保存到该实例，可跨浏览器恢复。
 
@@ -16,13 +16,15 @@ kind: "package-reference"
 - [使用此包](#use-this-package)
 - [了解实现](#understand-the-implementation)
 - [模型体验](#model-experience)
+- [已知限制与延期工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 <a id="use-this-package"></a>
 ## 使用此包
 
 在 [AgentOS 员工 Runtime](../../../deploy/agentos-runtime/README.zh.md) 中打开**通知**。每个显式封存的文件版本和每条已确认的自动化消息各产生一条通知。多个任务共用的同一条自动化消息只显示一次。可从通知打开来源会话。自动化通知显示投递时间，后续 Agent 活动可在来源会话查看。
 
-标记已读会将状态保存到本人的员工实例。重新打开页面、重新连接、重启 Runtime 或从另一浏览器打开同一个实例时，已保存的状态仍然有效。通知显示[产物](../ui-artifacts/README.zh.md)和[自动化](../../schedule/schedule/README.zh.md)仍保留的记录。删除自动化任务会同时删除该任务的投递历史。自动化配置的保留期限和条数也会限制可见范围。
+标记已读会将状态保存到本人的员工实例。重新打开页面、重新连接、重启 Runtime 或从另一浏览器打开同一个实例时，已保存的状态仍然有效。
 
 <a id="understand-the-implementation"></a>
 ## 了解实现
@@ -37,3 +39,22 @@ Host 从封存产物目录和自动化投递历史合并分页。仅通过身份
 #### KV Cache 影响
 
 打开通知和标记已读均不改变模型请求或会话事件。
+
+## 已知限制与延期工作
+
+<a id="known-limitations-and-deferred-work"></a>
+
+通知遵循来源记录的保留规则。
+
+- 列表只显示[产物](../ui-artifacts/README.zh.md)和[自动化](../../schedule/schedule/README.zh.md)仍保留的记录。
+- 删除自动化任务会同时删除该任务的投递历史。自动化配置的保留规则也会限制可见的投递。[自动化使用指南](../../../docs/user/guide/schedule.zh.md)
+
+<a id="dev-note"></a>
+### 开发备注
+
+<details>
+<summary>维护者工作记录（点击展开）</summary>
+
+修改收据排序或已读确认时，请让 [Host 回归测试](tests/inbox.host.spec.ts)与产物目录和自动化存储保持一致。
+
+</details>

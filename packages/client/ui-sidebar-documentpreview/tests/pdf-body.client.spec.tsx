@@ -467,11 +467,15 @@ describe('inline PDF', () => {
     expect(engine.open.mock.calls[0]?.[0]).toBe(input)
     expect(engine.render.mock.calls.map(([, page]) => page)).toEqual([1])
     expect(screen.getByText('Page 1 of 2')).toBeTruthy()
+    expect(screen.getByRole('button', { name: en.previousPage }).hasAttribute('disabled')).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: en.nextPage }))
     const second = await screen.findByRole('img', { name: 'PDF page 2' })
     expect(first).toBe(second)
     expect(screen.getByText('Page 2 of 2')).toBeTruthy()
-    expect(engine.render.mock.calls.map(([, page]) => page)).toEqual([1, 2])
+    expect(screen.getByRole('button', { name: en.nextPage }).hasAttribute('disabled')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: en.previousPage }))
+    expect(await screen.findByRole('img', { name: 'PDF page 1' })).toBe(first)
+    expect(engine.render.mock.calls.map(([, page]) => page)).toEqual([1, 2, 1])
     expect(view.container.querySelectorAll('canvas')).toHaveLength(1)
     view.unmount()
     await act(async () => {})
@@ -480,7 +484,14 @@ describe('inline PDF', () => {
     expect(loads[0]!.dispose).toHaveBeenCalledOnce()
   })
 
-  it('cancels the previous page and waits for its work before drawing the next one', async () => {
+  it.each([
+    { outcome: 'successful', finish: (pending: ReturnType<typeof Promise.withResolvers<{ width: number; height: number }>>) => {
+      pending.resolve({ width: 100, height: 100 })
+    } },
+    { outcome: 'failed', finish: (pending: ReturnType<typeof Promise.withResolvers<{ width: number; height: number }>>) => {
+      pending.reject(new Error('superseded rendering failed'))
+    } },
+  ])('joins an abandoned $outcome render before drawing the selected page', async ({ finish }) => {
     const pending = Promise.withResolvers<{ width: number; height: number }>()
     engine.render.mockReturnValueOnce(pending.promise)
     render(<InlinePdf data={new Uint8Array(1)} t={makeTranslate(en)} loading={null} />)
@@ -489,8 +500,47 @@ describe('inline PDF', () => {
     await act(async () => {})
     expect(engine.render.mock.calls[0]?.[3].aborted).toBe(true)
     expect(engine.render).toHaveBeenCalledTimes(1)
-    await act(async () => { pending.resolve({ width: 100, height: 100 }) })
+    await act(async () => { finish(pending) })
     expect(await screen.findByRole('img', { name: 'PDF page 2' })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
     expect(engine.render.mock.calls.map(([, page]) => page)).toEqual([1, 2])
+  })
+
+  it.each([
+    { failure: 'worker', cause: () => new PdfWorkerFailure(new MessageEvent('messageerror')), message: en.workerFailed },
+    { failure: 'password', cause: () => Object.assign(new Error('encrypted'), { name: 'PasswordException' }), message: en.password },
+    { failure: 'parse', cause: () => new Error('private parser details'), message: en.inlineFailed },
+    { failure: 'unknown', cause: () => 'private foreign rejection', message: en.inlineFailed },
+  ])('shows a localized $failure failure and retries the same publication', async ({ cause, message }) => {
+    const bytes = new TextEncoder().encode('published bytes')
+    render(<InlinePdf data={bytes} t={makeTranslate(en)} loading={<LoadingIndicator label={en.loading} />} />)
+    await act(async () => { loads[0]!.deferred.reject(cause()) })
+    const failure = screen.getByRole('alert')
+    expect(failure.textContent).toBe(message + en.retry)
+    expect(screen.queryByRole('img')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: en.retry }))
+    expect(engine.open.mock.calls.map(([data]) => data)).toEqual([bytes, bytes])
+    expect(engine.open.mock.calls[0]?.[1].aborted).toBe(true)
+    expect(loads[0]!.dispose).toHaveBeenCalledOnce()
+    await act(async () => { loads[1]!.deferred.resolve(documentOf(1)) })
+    expect(await screen.findByRole('img', { name: 'PDF page 1' })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('retries a failed page without reopening its publication', async () => {
+    engine.render.mockRejectedValueOnce(new Error('private page rendering details'))
+    render(<InlinePdf data={new Uint8Array(1)} t={makeTranslate(en)} loading={null} />)
+    const document = documentOf(1)
+    await act(async () => { loads[0]!.deferred.resolve(document) })
+    const failure = await screen.findByRole('alert')
+    expect(failure.textContent).toBe(en.inlineFailed + en.retry)
+    expect(screen.queryByRole('img')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: en.retry }))
+    expect(await screen.findByRole('img', { name: 'PDF page 1' })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(engine.open).toHaveBeenCalledOnce()
+    expect(engine.render.mock.calls.map(([owner, page]) => [owner, page])).toEqual([[document, 1], [document, 1]])
   })
 })

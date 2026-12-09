@@ -16,13 +16,15 @@ Track new file publications and Schedule deliveries for the owner of one employe
 - [Use this package](#use-this-package)
 - [Understand the implementation](#understand-the-implementation)
 - [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [Dev Note](#dev-note)
 
 <a id="use-this-package"></a>
 ## Use this package
 
 Open **Notifications** in the [AgentOS employee Runtime](../../../deploy/agentos-runtime/README.md). Each explicitly sealed file version and each acknowledged Schedule message counts as one update. A scheduled message delivered on behalf of several tasks appears once. Open the source conversation from an update. Schedule notices show delivery time. The source conversation shows subsequent Agent activity.
 
-Mark an update as read to save its read status in your employee instance. Reopening the page, reconnecting, restarting the Runtime, or opening the same instance in another browser preserves the saved status. The inbox shows records still retained by [Artifacts](../ui-artifacts/README.md) and [Schedule](../../schedule/schedule/README.md). Deleting a Schedule task removes its saved history. The configured Schedule retention also limits which deliveries appear.
+Mark an update as read to save its read status in your employee instance. Reopening the page, reconnecting, restarting the Runtime, or opening the same instance in another browser preserves the saved status.
 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
@@ -37,3 +39,22 @@ None, as the inbox projects records for the employee and records read times with
 #### KV Cache effect
 
 Opening the inbox and marking updates read leave model requests and Session events unchanged.
+
+## Known Limitations and Deferred Work
+
+<a id="known-limitations-and-deferred-work"></a>
+
+The inbox uses the retention rules of its source records.
+
+- The feed shows only records still retained by [Artifacts](../ui-artifacts/README.md) and [Schedule](../../schedule/schedule/README.md).
+- Deleting a Schedule task removes its saved delivery history. The configured Schedule retention settings also bound which deliveries appear. [Schedule guide](../../../docs/user/guide/schedule.md)
+
+<a id="dev-note"></a>
+### Dev Note
+
+<details>
+<summary>Working context for maintainers — click to expand</summary>
+
+When changing receipt ordering or read acknowledgments, keep the [Host regression tests](tests/inbox.host.spec.ts) aligned with the catalogue and Schedule stores.
+
+</details>

@@ -6,7 +6,7 @@ import type { ArtifactListCursor, ArtifactListItem, ArtifactListPage } from '@de
 import { ArtifactPanel, type ArtifactPanelProps } from '../src/client/ArtifactListPage.tsx'
 import { en } from '../src/client/locales.ts'
 
-afterEach(cleanup)
+afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 const publishedAt = Date.UTC(2026, 11, 9, 9, 0)
 const report: ArtifactListItem = {
@@ -28,10 +28,14 @@ const workbook: ArtifactListItem = {
 const messages: Readonly<Record<string, string>> = en
 const t: ArtifactPanelProps['t'] = (key, args) => (messages[key] ?? key).replace('{name}', String(args?.['name'] ?? ''))
 
-function panel(readPage: ArtifactPanelProps['readPage'], openSource = vi.fn<ArtifactPanelProps['openSource']>()) {
+function panel(
+  readPage: ArtifactPanelProps['readPage'],
+  openSource = vi.fn<ArtifactPanelProps['openSource']>(),
+  overrides: Partial<Pick<ArtifactPanelProps, 'download' | 'readFile' | 'renderFactorySlot'>> = {},
+) {
   return <ArtifactPanel readPage={readPage} openSource={openSource}
     download={vi.fn()} readFile={vi.fn()} renderFactorySlot={vi.fn()}
-    useLanguage={select => select('en-US')} t={t} />
+    useLanguage={select => select('en-US')} t={t} {...overrides} />
 }
 
 it('shows the published name, size and time and opens the source Session', async () => {
@@ -149,4 +153,85 @@ it('offers inline preview for sealed Office families without treating unsupporte
     expect(screen.getByRole('button', { name: `Preview published.${extension}` })).toBeTruthy()
   }
   expect(screen.queryByRole('button', { name: 'Preview published.xlsm' })).toBeNull()
+})
+
+it('updates the published-time window and refreshes against the current clock', async () => {
+  const now = vi.spyOn(Date, 'now').mockReturnValue(publishedAt)
+  const readPage = vi.fn<ArtifactPanelProps['readPage']>().mockResolvedValue({ items: [report] })
+  render(panel(readPage))
+  await screen.findByText(report.name)
+  const filter = screen.getByRole('combobox', { name: en.filterByDate })
+  const day = 86_400_000
+  fireEvent.change(filter, { target: { value: '7' } })
+  await screen.findByText(report.name)
+  expect(readPage.mock.calls.at(-1)?.[0]).toEqual({ limit: 20, publishedSince: publishedAt - 7 * day })
+  fireEvent.change(filter, { target: { value: '30' } })
+  await screen.findByText(report.name)
+  expect(readPage.mock.calls.at(-1)?.[0]).toEqual({ limit: 20, publishedSince: publishedAt - 30 * day })
+  now.mockReturnValue(publishedAt + day)
+  fireEvent.click(screen.getByRole('button', { name: en.refresh }))
+  await screen.findByText(report.name)
+  expect(readPage.mock.calls.at(-1)?.[0]).toEqual({ limit: 20, publishedSince: publishedAt - 29 * day })
+  fireEvent.change(filter, { target: { value: '' } })
+  await screen.findByText(report.name)
+  expect(readPage.mock.calls.at(-1)?.[0]).toEqual({ limit: 20 })
+})
+
+it('opens an escaped text preview, focuses its heading, and closes it', async () => {
+  const text = { ...report, name: 'notes.txt' }
+  const read = vi.fn<ArtifactPanelProps['readFile']>().mockResolvedValue(await new Response('<b>sealed</b>').blob())
+  const readPage = vi.fn<ArtifactPanelProps['readPage']>().mockResolvedValue({ items: [text] })
+  render(panel(readPage, undefined, { readFile: read }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Preview notes.txt' }))
+  const preview = await screen.findByRole('region', { name: 'notes.txt' })
+  expect(preview.querySelector('pre')?.textContent).toBe('<b>sealed</b>')
+  expect(preview.querySelector('b')).toBeNull()
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'notes.txt' }))
+  fireEvent.click(screen.getByRole('button', { name: en.closePreview }))
+  expect(screen.queryByRole('region', { name: 'notes.txt' })).toBeNull()
+})
+
+it('passes exact PDF bytes to the preview factory and displays its fallback if unavailable', async () => {
+  const read = vi.fn<ArtifactPanelProps['readFile']>().mockResolvedValue(await new Response('%PDF').blob())
+  const factory = vi.fn<ArtifactPanelProps['renderFactorySlot']>((_name, _props, options) => options?.fallback)
+  const readPage = vi.fn<ArtifactPanelProps['readPage']>().mockResolvedValue({ items: [report] })
+  render(panel(readPage, undefined, { readFile: read, renderFactorySlot: factory }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Preview report.pdf' }))
+  expect((await screen.findByRole('alert')).textContent).toBe(en.previewFailed)
+  expect(factory.mock.calls[0]?.[0]).toBe('document.pdf.inline')
+  const input = factory.mock.calls[0]?.[1]
+  if (input === undefined || !('data' in input) || !ArrayBuffer.isView(input.data)) throw new Error('Expected PDF bytes.')
+  const bytes = new Uint8Array(input.data.buffer, input.data.byteOffset, input.data.byteLength)
+  expect(Array.from(bytes)).toEqual([37, 80, 68, 70])
+})
+
+it.each([
+  { action: 'Download', error: en.downloadFailed },
+  { action: 'Preview', error: en.previewFailed },
+])('keeps the published row available when $action fails', async ({ action, error }) => {
+  const download = vi.fn<ArtifactPanelProps['download']>().mockRejectedValue(new Error('private diagnostic'))
+  const readFile = vi.fn<ArtifactPanelProps['readFile']>().mockRejectedValue(new Error('private diagnostic'))
+  const readPage = vi.fn<ArtifactPanelProps['readPage']>().mockResolvedValue({ items: [report] })
+  render(panel(readPage, undefined, { download, readFile }))
+  fireEvent.click(await screen.findByRole('button', { name: action + ' report.pdf' }))
+  expect((await screen.findByRole('alert')).textContent).toBe(error)
+  expect(screen.getByText(report.name)).toBeTruthy()
+  expect(screen.queryByText('private diagnostic')).toBeNull()
+})
+
+it('allows one active publication read and cancels it when the panel closes', async () => {
+  const result = Promise.withResolvers<Blob>()
+  const readFile = vi.fn<ArtifactPanelProps['readFile']>().mockReturnValue(result.promise)
+  const download = vi.fn<ArtifactPanelProps['download']>()
+  const readPage = vi.fn<ArtifactPanelProps['readPage']>().mockResolvedValue({ items: [report] })
+  const view = render(panel(readPage, undefined, { readFile, download }))
+  const preview = await screen.findByRole('button', { name: 'Preview report.pdf' })
+  const downloadButton = screen.getByRole('button', { name: 'Download report.pdf' })
+  act(() => { preview.click(); downloadButton.click() })
+  expect(readFile).toHaveBeenCalledTimes(1)
+  expect(download).not.toHaveBeenCalled()
+  expect(screen.getByRole('status', { name: en.readingFile })).toBeTruthy()
+  view.unmount()
+  expect(readFile.mock.calls[0]?.[1].aborted).toBe(true)
+  await act(async () => { result.resolve(await new Response('%PDF').blob()) })
 })

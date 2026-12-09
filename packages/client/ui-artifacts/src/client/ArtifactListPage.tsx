@@ -61,7 +61,7 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
     if (preview !== undefined) previewHeading.current?.focus()
   }, [preview])
 
-  const openFile = useCallback(async (item: ArtifactListItem, mode: 'download' | 'preview'): Promise<void> => {
+  const openFile = useCallback(async (item: ArtifactListItem, mode: 'download' | 'pdf' | 'text'): Promise<void> => {
     if (active.current !== undefined) return
     const request = new AbortController()
     active.current = request
@@ -70,12 +70,10 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
     try {
       if (mode === 'download') await download(item, request.signal)
       else {
-        const kind = artifactPreviewKind(item)
-        if (kind === undefined) return
         const file = await readFile(item, request.signal)
-        const content: PreviewContent = kind === 'pdf'
-          ? { kind, data: new Uint8Array(await file.arrayBuffer()) }
-          : { kind, text: await file.text() }
+        const content: PreviewContent = mode === 'pdf'
+          ? { kind: mode, data: new Uint8Array(await file.arrayBuffer()) }
+          : { kind: mode, text: await file.text() }
         request.signal.throwIfAborted()
         setPreview({ ...content, key: artifactRowKey(item), name: item.name })
       }
@@ -178,13 +176,16 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
 function ArtifactRow({ item, fileBusy, openFile, openSource, byteFormat, timeFormat, t }: {
   readonly item: ArtifactListItem
   readonly fileBusy: boolean
-  readonly openFile: (item: ArtifactListItem, mode: 'download' | 'preview') => Promise<void>
+  readonly openFile: (item: ArtifactListItem, mode: 'download' | 'pdf' | 'text') => Promise<void>
   readonly openSource: ArtifactPanelInjected['openSource']
   readonly byteFormat: Intl.NumberFormat
   readonly timeFormat: Intl.DateTimeFormat
   readonly t: ArtifactPanelProps['t']
 }) {
-  const preview = useCallback(() => { void openFile(item, 'preview') }, [openFile, item])
+  const previewKind = artifactPreviewKind(item)
+  const preview = useMemo(() => previewKind === undefined ? undefined : () => {
+    void openFile(item, previewKind)
+  }, [item, openFile, previewKind])
   const download = useCallback(() => { void openFile(item, 'download') }, [openFile, item])
   const source = useCallback(() => { openSource(item.receipt.sessionId) }, [openSource, item])
   const published = new Date(item.publishedAt)
@@ -201,7 +202,7 @@ function ArtifactRow({ item, fileBusy, openFile, openSource, byteFormat, timeFor
         </div>
       </div>
       <div className={css.actions}>
-        {artifactPreviewKind(item) !== undefined && (
+        {preview !== undefined && (
           <Button size="sm" variant="outline" disabled={fileBusy}
             aria-label={t('previewNamed', { name: item.name })} onClick={preview}>
             {t('preview')}

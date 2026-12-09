@@ -105,3 +105,27 @@ it('starts without a request in a hidden tab', async () => {
   act(() => { window.dispatchEvent(new Event('pageshow')) })
   await waitFor(() => { expect(load).toHaveBeenCalledTimes(1) })
 })
+
+it('keeps one live read across duplicate page signals and cancels it when the page is suspended', async () => {
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+  const pending = Promise.withResolvers<EmployeeProfileResult>()
+  const load = vi.fn<EmployeeCenterProps['load']>().mockReturnValue(pending.promise)
+  const view = renderCenter(load)
+  const first = load.mock.calls[0]?.[0]
+
+  act(() => {
+    window.dispatchEvent(new Event('pageshow'))
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  expect(load).toHaveBeenCalledTimes(1)
+  expect(first?.aborted).toBe(false)
+
+  act(() => { window.dispatchEvent(new Event('pagehide')) })
+  expect(first?.aborted).toBe(true)
+  await act(async () => { pending.resolve(ready) })
+  expect(screen.queryByText('Lin Chen')).toBeNull()
+
+  view.unmount()
+  act(() => { window.dispatchEvent(new Event('pageshow')) })
+  expect(load).toHaveBeenCalledTimes(1)
+})

@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 /** The employee inbox displays and acknowledges receipts owned by this workspace. */
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { EmployeeInboxCursor, EmployeeInboxItem, EmployeeInboxPage } from '@deepseek-ai/dsh-client-ui-agentos-inbox/types'
-import { InboxPage, type InboxPageProps } from '../src/client/InboxPage.tsx'
+import { focusSourceAfterRead, InboxPage, type InboxPageProps } from '../src/client/InboxPage.tsx'
 import { en } from '../src/client/locales.ts'
+import { useInbox, type InboxOperations } from '../src/client/use-inbox.ts'
 
 afterEach(cleanup)
 
@@ -85,6 +86,8 @@ it('waits for a durable read acknowledgement and retries a failure', async () =>
   retry.focus()
   fireEvent.click(retry)
   expect(retry.getAttribute('aria-disabled')).toBe('true')
+  fireEvent.click(retry)
+  expect(markRead).toHaveBeenCalledTimes(2)
   expect(document.activeElement).toBe(retry)
   expect(row.getByText(en.unread)).toBeTruthy()
   await act(async () => { acknowledgement.resolve(occurredAt + 1000) })
@@ -169,4 +172,95 @@ it('aborts the mounted feed, page load, and pending acknowledgement on unmount',
     ack.resolve(occurredAt + 1000)
   })
   expect(screen.queryByRole('list')).toBeNull()
+})
+
+it('keeps the loaded page when the next page reply is unavailable and retries the same cursor', async () => {
+  const readPage = vi.fn<InboxPageProps['readPage']>()
+    .mockResolvedValueOnce({ items: [publication], nextBefore: cursor })
+    .mockResolvedValueOnce(undefined)
+    .mockResolvedValueOnce({ items: [delivery] })
+  renderInbox({ readPage })
+  fireEvent.click(await screen.findByRole('button', { name: en.loadMore }))
+  expect((await screen.findByRole('alert')).textContent).toBe(en.loadFailed)
+  expect(screen.getByRole('heading', { name: publication.name })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: en.retry }))
+  expect(await screen.findByRole('heading', { name: en.task })).toBeTruthy()
+  expect(readPage.mock.calls.map(([request]) => request)).toEqual([
+    { limit: 20 }, { limit: 20, before: cursor }, { limit: 20, before: cursor },
+  ])
+})
+
+it('serializes continuation requests and acknowledges at most one mark before the first page', async () => {
+  const page = Promise.withResolvers<EmployeeInboxPage>()
+  const saved = Promise.withResolvers<number>()
+  const readPage = vi.fn<InboxOperations['readPage']>().mockReturnValue(page.promise)
+  const markRead = vi.fn<InboxOperations['markRead']>().mockReturnValue(saved.promise)
+  const follow: InboxOperations['follow'] = async function* (signal) { await untilStopped(signal) }
+  const { result } = renderHook(() => useInbox({ readPage, markRead, follow }))
+  const actions = result.current
+  let fetching = Promise.resolve()
+  let marking = Promise.resolve()
+  act(() => {
+    fetching = actions.load({ kind: 'more', before: cursor })
+    marking = actions.acknowledge(delivery.id)
+    void actions.load({ kind: 'more', before: cursor })
+    void actions.acknowledge(publication.id)
+  })
+  expect(readPage).toHaveBeenCalledTimes(1)
+  expect(markRead).toHaveBeenCalledTimes(1)
+  await act(async () => {
+    saved.resolve(occurredAt)
+    await marking
+  })
+  expect(result.current.state.page).toBeUndefined()
+
+  const acknowledged = { ...delivery, readAt: occurredAt }
+  await act(async () => {
+    page.resolve({ items: [acknowledged] })
+    await fetching
+  })
+  expect(result.current.state.page?.items).toEqual([acknowledged])
+})
+
+it('discards a rejected page and a late feed value after the inbox has unmounted', async () => {
+  const page = Promise.withResolvers<EmployeeInboxPage>()
+  const releaseFeed = Promise.withResolvers<undefined>()
+  const feedStopped = Promise.withResolvers<undefined>()
+  const readPage = vi.fn<InboxOperations['readPage']>().mockReturnValue(page.promise)
+  const markRead = vi.fn<InboxOperations['markRead']>()
+  async function* follow(): AsyncIterable<true> {
+    try {
+      await releaseFeed.promise
+      yield true
+    } finally {
+      feedStopped.resolve(undefined)
+    }
+  }
+  const { result, unmount } = renderHook(() => useInbox({ readPage, markRead, follow }))
+  const actions = result.current
+  let fetching = Promise.resolve()
+  act(() => { fetching = actions.load({ kind: 'refresh' }) })
+  unmount()
+  await act(async () => {
+    page.reject(new Error('page connection closed'))
+    releaseFeed.resolve(undefined)
+    await Promise.all([fetching, feedStopped.promise])
+    await actions.load({ kind: 'refresh' })
+    await actions.acknowledge(publication.id)
+  })
+  expect(readPage).toHaveBeenCalledTimes(1)
+  expect(readPage.mock.calls[0]?.[1].aborted).toBe(true)
+  expect(markRead).not.toHaveBeenCalled()
+})
+
+it('keeps focus on the source control when the read-button ref has no element', () => {
+  const source = document.createElement('button')
+  document.body.append(source)
+  try {
+    source.focus()
+    expect(focusSourceAfterRead(null, { current: source })).toBeUndefined()
+    expect(document.activeElement).toBe(source)
+  } finally {
+    source.remove()
+  }
 })

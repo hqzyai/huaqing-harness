@@ -7,7 +7,7 @@ kind: "package-reference"
 
 [English](README.md) | 中文
 
-## 摘要
+## 概述
 
 新会话首页在可用时使用工作台中的显示姓名问候员工。在 AgentOS 员工工作台打开 **设置 → 个人中心**，可查看姓名、邮箱、部门和月度预算。页面以人民币显示已用金额、额度和余额，并显示重置时间。没有额度上限时显示 **无上限**。
 
@@ -16,6 +16,8 @@ kind: "package-reference"
 - [使用本包](#use-this-package)
 - [了解实现](#understand-the-implementation)
 - [模型体验](#model-experience)
+- [已知限制与延期工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 <a id="use-this-package"></a>
 ## 使用本包
@@ -35,3 +37,21 @@ AgentOS Runtime 在员工工作台入口启用这些功能。从 AgentOS 员工�
 #### KV Cache 影响
 
 插件不改变模型输入或 Session 事件。
+
+## 已知限制与延期工作
+
+<a id="known-limitations-and-deferred-work"></a>
+
+预算服务的可用性会影响员工界面。
+
+- 首页问候依赖同一份响应中的有效月度预算。预算服务故障时，首页会显示默认标题，直到个人资料恢复可用。[个人资料响应解析](src/client/personal-center.ts)
+
+<a id="dev-note"></a>
+### 开发备注
+
+<details>
+<summary>维护者工作记录（点击展开）</summary>
+
+修改工作台接口时，请同步更新[浏览器集成测试样例](../../../apps/web/tests/agentos-personal-center.e2e.ts)中的响应字段。
+
+</details>

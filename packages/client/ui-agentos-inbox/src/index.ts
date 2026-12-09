@@ -8,8 +8,9 @@ import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import type {} from '@deepseek-ai/dsh-tool-present/types'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { employeeInboxDomain, inboxReadKey } from './domain.ts'
+import { compareInboxItems } from './inbox-order.ts'
 import type {
-  EmployeeInboxArtifact, EmployeeInboxItem, EmployeeInboxListRequest, EmployeeInboxMessageId,
+  EmployeeInboxArtifact, EmployeeInboxListRequest, EmployeeInboxMessageId,
   EmployeeInboxPage, EmployeeInboxReadReceipt, EmployeeInboxSchedule,
 } from './types.ts'
 
@@ -29,24 +30,6 @@ function validId(id: EmployeeInboxMessageId): boolean {
   if (id.kind === 'artifact') return Number.isSafeInteger(id.eventSeq) && id.eventSeq >= 0
     && Number.isSafeInteger(id.fileIndex) && id.fileIndex >= 0
   return typeof id.messageId === 'string' && id.messageId.length > 0 && id.messageId.length <= MAX_ID_LENGTH
-}
-
-function compareText(left: string, right: string): number {
-  if (left === right) return 0
-  return left < right ? -1 : 1
-}
-
-function compareItems(left: EmployeeInboxItem, right: EmployeeInboxItem): number {
-  const time = right.occurredAt - left.occurredAt
-  if (time !== 0) return time
-  if (left.kind === 'artifact' && right.kind === 'artifact') {
-    return compareText(left.id.sessionId, right.id.sessionId)
-      || right.id.eventSeq - left.id.eventSeq || left.id.fileIndex - right.id.fileIndex
-  }
-  if (left.kind === 'schedule' && right.kind === 'schedule') {
-    return compareText(left.id.sessionId, right.id.sessionId) || compareText(left.id.messageId, right.id.messageId)
-  }
-  return left.kind === 'artifact' ? -1 : 1
 }
 
 /** List and mark retained notifications for the authenticated owner of this Runtime. */
@@ -117,7 +100,7 @@ export class EmployeeInbox extends TypertRemoteService {
         kind: 'schedule', id: { kind: 'schedule', sessionId, messageId }, occurredAt,
         ...(trigger === undefined ? {} : { trigger }),
       }))
-      const merged = [...artifacts, ...schedules].sort(compareItems)
+      const merged = [...artifacts, ...schedules].sort(compareInboxItems)
       const marks = this.requireMarks()
       const items = merged.slice(0, limit).map(item => ({ ...item, ...marks.get(inboxReadKey(item.id)) }))
       const last = items.at(-1)

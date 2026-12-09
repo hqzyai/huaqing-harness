@@ -67,3 +67,70 @@ it('restricts simultaneous download reads and admits a retry after streaming the
   expect(retried.status).toBe(200)
   await retried.arrayBuffer()
 })
+
+it.each([
+  '',
+  '?sessionId=&eventSeq=4&fileIndex=0',
+  '?sessionId=%20owned&eventSeq=4&fileIndex=0',
+  `?sessionId=${'x'.repeat(513)}&eventSeq=4&fileIndex=0`,
+  '?sessionId=owned&eventSeq=9007199254740992&fileIndex=0',
+  '?sessionId=owned&eventSeq=4&fileIndex=1.2',
+])('rejects invalid receipt coordinates before lookup (%s)', async (query) => {
+  const resolve = vi.fn()
+  const read = vi.fn()
+  const download = artifactDownloader(resolve, read, lifetime())
+  const response = await download(new Request(origin + query))
+  expect(response.status).toBe(400)
+  expect(resolve).not.toHaveBeenCalled()
+  expect(read).not.toHaveBeenCalled()
+})
+
+it('encodes punctuation in the filename and serves an empty file', async () => {
+  const empty = { ...ref, name: "Memo! (owner's copy)*.txt", bytes: 0 }
+  const download = artifactDownloader(async () => empty, async function* () { yield new Uint8Array() }, lifetime())
+  const response = await download(request())
+  expect(response.headers.get('content-length')).toBe('0')
+  expect(response.headers.get('content-disposition')).toContain('Memo%21%20%28owner%27s%20copy%29%2A.txt')
+  expect(await response.arrayBuffer()).toHaveProperty('byteLength', 0)
+})
+
+it.each([data.subarray(0, 1), new Uint8Array(data.length + 1)])('refuses a read whose reported byte count disagrees with the receipt', async (chunk) => {
+  const download = artifactDownloader(async () => ref, async function* () { yield chunk }, lifetime())
+  const response = await download(request())
+  expect(response.status).toBe(503)
+  expect(response.headers.get('content-length')).toBeNull()
+  expect(await response.text()).toBe('')
+})
+
+it.each([Number.NaN, -1])('rejects invalid stored lengths before allocating (%s)', async (bytes) => {
+  const read = vi.fn()
+  const download = artifactDownloader(async () => ({ ...ref, bytes }), read, lifetime())
+  expect((await download(request())).status).toBe(413)
+  expect(read).not.toHaveBeenCalled()
+})
+
+it('releases an unfinished multi-chunk response when the reader cancels', async () => {
+  const bytes = new Uint8Array(128 * 1024)
+  bytes[bytes.length - 1] = 12
+  const download = artifactDownloader(async () => ({ ...ref, bytes: bytes.length }),
+    async function* () { yield bytes }, lifetime())
+  const first = await download(request())
+  expect((await download(request())).status).toBe(503)
+  await first.body?.cancel()
+  const retry = await download(request())
+  expect(retry.status).toBe(200)
+  expect(new Uint8Array(await retry.arrayBuffer())).toEqual(bytes)
+})
+
+it('rejects an aborted response body and admits another request', async () => {
+  const bytes = new Uint8Array(128 * 1024)
+  const cancel = new AbortController()
+  const download = artifactDownloader(async () => ({ ...ref, bytes: bytes.length }),
+    async function* () { yield bytes }, lifetime())
+  const first = await download(new Request(request(), { signal: cancel.signal }))
+  cancel.abort()
+  await expect(first.arrayBuffer()).rejects.toMatchObject({ name: 'AbortError' })
+  const retry = await download(request())
+  expect(retry.status).toBe(200)
+  await retry.arrayBuffer()
+})

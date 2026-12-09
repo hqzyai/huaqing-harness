@@ -9,14 +9,14 @@
   en: 70cd1d1272cbe127
   zh: 1040cc79989e7c14
 /deepseek-ai-dsh-client-ui-artifacts/summary:
-  en: 9ba38e94754c1c87
-  zh: e9f3c090d0b3ecd7
+  en: 54ab53165d7d7467
+  zh: 1b0aaac8d078ffb9
 /deepseek-ai-dsh-client-ui-artifacts/table-of-contents:
-  en: 7d1fcea122001e0e
-  zh: 9a26715c91406050
+  en: 122f0d41696980b1
+  zh: 62a84415d9316418
 /deepseek-ai-dsh-client-ui-artifacts/use-this-package:
-  en: 024afe03a85e6232
-  zh: 4ce67f269ae9f71a
+  en: e3afa69c81ed555a
+  zh: 20813e5ab4083dcd
 /deepseek-ai-dsh-client-ui-artifacts/understand-the-implementation:
   en: 9b6c3ff34e5913c8
   zh: ab316f49a0799ffe
@@ -26,3 +26,9 @@
 /deepseek-ai-dsh-client-ui-artifacts/model-experience/kv-cache-effect:
   en: ba3ad96fd9cc0f68
   zh: 98c0cb6a88906033
+/deepseek-ai-dsh-client-ui-artifacts/known-limitations-and-deferred-work:
+  en: 57a9d9068134f7f3
+  zh: 4b45e95f47e99750
+/deepseek-ai-dsh-client-ui-artifacts/known-limitations-and-deferred-work/dev-note:
+  en: b8775b2292a96ac4
+  zh: 0e3f74563c2ecfcd

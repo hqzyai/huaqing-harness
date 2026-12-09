@@ -9,18 +9,20 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Open **Artifacts** to browse files explicitly published by a Session in your AgentOS workspace. Filter by file type or publication time and use **Refresh** to load new publications. Each row shows the filename, size, and publication time. Download the version saved at publication or return to the source Session. Preview plain-text, Markdown, CSV, TSV, log, and JSON files up to 1 MiB as text. For a PDF up to 16 MiB, the preview opens the sealed bytes and renders one page at a time. DOC, DOCX, XLS, XLSX, PPT, and PPTX files within the same size limit preview as PDF through the shared Office Kit provider.
+Open **Artifacts** to filter explicitly published files by type or date, or select **Refresh** to see new publications. Each row shows its name, size, and publication time, with actions to download the sealed version or open its source Session. Preview plain text, Markdown, CSV, TSV, log, and JSON files up to 1 MiB. Sealed PDFs up to 16 MiB render page by page. DOC, DOCX, XLS, XLSX, PPT, and PPTX files within the same limit preview as PDF through Office Kit.
 
 ## Table of Contents
 
 - [Use this package](#use-this-package)
 - [Understand the implementation](#understand-the-implementation)
 - [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [Dev Note](#dev-note)
 
 <a id="use-this-package"></a>
 ## Use this package
 
-The [AgentOS Runtime](../../../deploy/agentos-runtime/README.md) enables this plugin for an identified employee instance with private Session storage. Its standard and PTC presets seal files in the instance workspace through the [present tool](../../deliverables/tool-present/README.md). The browser connects as the Runtime owner. Publications from before sealing was enabled remain accessible from their source conversations.
+The [AgentOS Runtime](../../../deploy/agentos-runtime/README.md) enables this plugin for an identified employee instance with private Session storage. Its standard and PTC presets seal files in the instance workspace through the [present tool](../../deliverables/tool-present/README.md). The browser connects as the Runtime owner.
 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
@@ -37,3 +39,22 @@ None, as cataloguing existing publications does not affect model requests or too
 #### KV Cache effect
 
 Catalogue reads leave model inputs and Session events unchanged.
+
+## Known Limitations and Deferred Work
+
+<a id="known-limitations-and-deferred-work"></a>
+
+Publication history and preview availability depend on the retained Session events and the configured preview providers.
+
+- Publications from before sealing was enabled remain accessible from their source conversations. [File publication and storage](../../../docs/subsystems/deliverables.md)
+- If an Office conversion fails or times out, use **Download** to retrieve the sealed original. [Office preview tests](tests/office-preview.host.spec.ts)
+
+<a id="dev-note"></a>
+### Dev Note
+
+<details>
+<summary>Working context for maintainers — click to expand</summary>
+
+When changing previews, use the [Chromium artifact scenario](../../../apps/web/tests/agentos-artifacts.e2e.ts) to check the sealed original, PDF paging, and Office conversion together.
+
+</details>

@@ -1,6 +1,6 @@
 /** The Office preview HTTP route bounds source admission and redacts converter failures. */
 import type { FileAttachmentRef } from '@deepseek-ai/dsh-attachment/types'
-import { OfficeKitError, type OfficeKit } from '@deepseek-ai/dsh-office-kit'
+import { OfficeKitError, OfficeKitGeneration, OfficeKitKey, type OfficeKit } from '@deepseek-ai/dsh-office-kit'
 import { expect, it, vi } from 'vitest'
 import { artifactOfficePreview } from '../src/office-preview.ts'
 import { MAX_ARTIFACT_PDF_PREVIEW_BYTES } from '../src/types.ts'
@@ -59,4 +59,30 @@ it('cancels admission under the route deadline and responds without private diag
   const rejected = await preview(new Request(url))
   expect(rejected.status).toBe(422)
   expect(await rejected.text()).toBe('')
+})
+
+it.each([
+  [new OfficeKitError('output-too-large', 'Private output diagnostic'), 413],
+  [new OfficeKitError('unsupported-format', 'Private format diagnostic'), 422],
+  [new OfficeKitError('timeout', 'Private timeout diagnostic'), 504],
+  [new OfficeKitError('unavailable', 'Private engine diagnostic'), 503],
+  [new Error('Private storage diagnostic'), 503],
+] as const)('returns a sanitized status for a conversion failure (%s)', async (failure, status) => {
+  const convert = vi.fn<OfficeKit['convert']>().mockRejectedValue(failure)
+  const preview = artifactOfficePreview(async () => ref, vi.fn(), convert, 60_000, lifetime())
+  const response = await preview(new Request(url))
+  expect(response.status).toBe(status)
+  expect(await response.text()).toBe('')
+})
+
+it('refuses an oversized finished PDF before starting the response body', async () => {
+  const pdf = new Uint8Array(MAX_ARTIFACT_PDF_PREVIEW_BYTES + 1)
+  const convert = vi.fn<OfficeKit['convert']>().mockResolvedValue({
+    pdf, missingFonts: [], cacheKey: OfficeKitKey('test'), generation: OfficeKitGeneration('test'),
+  })
+  const preview = artifactOfficePreview(async () => ref, vi.fn(), convert, 60_000, lifetime())
+  const response = await preview(new Request(url))
+  expect(response.status).toBe(413)
+  expect(response.headers.get('content-length')).toBeNull()
+  expect(await response.text()).toBe('')
 })

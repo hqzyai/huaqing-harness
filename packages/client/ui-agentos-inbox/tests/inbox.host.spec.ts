@@ -23,6 +23,7 @@ import * as JsonStorage from '@deepseek-ai/dsh-storage-json'
 import type { Principal, RemoteInvocation } from '@deepseek-ai/dsh-typert-protocol'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import EmployeeInbox from '../src/index.ts'
+import { compareInboxItems } from '../src/inbox-order.ts'
 import type { EmployeeInboxArtifactId } from '../src/types.ts'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
@@ -47,7 +48,7 @@ async function directory(): Promise<string> {
   return root
 }
 
-async function boot(root: string, seed = false) {
+async function boot(root: string, seed = false, options: { moreSources?: boolean; pauseInbox?: boolean } = {}) {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
   await ctx.plugin(Storage)
@@ -77,6 +78,20 @@ async function boot(root: string, seed = false) {
         deliveryHistory: { records, earlierRecordsUnavailable: false, earlierRecordsPruned: false },
       })
     }
+    if (options.moreSources === true) {
+      for (const [id, destination, message] of [
+        [ScheduleId('schedule-c'), session, brandString<MessageId>('batch-2')],
+        [ScheduleId('schedule-d'), deniedSession, brandString<MessageId>('batch')],
+      ] as const) {
+        const receipt = { messageId: message, targetSessionId: destination, scheduledAt: old, deliveredAt: instant }
+        await domain.table('tasks').put(id, {
+          record: { id, kind: 'after', title: id, prompt: 'Private instruction', afterSeconds: 1, scheduledAt: old },
+          target: { kind: 'session', sessionId: destination },
+          status: 'ended', involvedSessionIds: [destination], lastDelivery: receipt,
+          deliveryHistory: { records: [receipt], earlierRecordsUnavailable: false, earlierRecordsPruned: false },
+        })
+      }
+    }
     await domain.close()
     const data = new Uint8Array([12, 34, 56])
     const snapshot = await ctx.attachments.saveFile({ name: 'owned.txt', data })
@@ -87,15 +102,24 @@ async function boot(root: string, seed = false) {
     for (const id of [session, deniedSession]) {
       await using writer = await ctx.sessionPersistence.create({ id, version: SESSION_FORMAT_VERSION, isSeeded: false, createdAt: now })
       await writer.append([
-        publication,
+        ...(options.moreSources === true && id === session ? [{
+          ...publication,
+          data: {
+            ...publication.data,
+            files: [...publication.data.files, { path: '/private/second.txt' }],
+            snapshots: [snapshot, { ...snapshot, name: 'second.txt' }],
+          },
+        }] : [publication]),
         { ...publication, seq: SessionSeq(1), data: { turn: 1, callId: brandString<ToolCallId>('legacy'), files: [{ path: '/private/legacy.txt' }] } },
+        ...(options.moreSources === true && id === session
+          ? [{ ...publication, seq: SessionSeq(2) }] : []),
       ])
       await writer.flush()
     }
   }
   await ctx.plugin(Schedule, {})
   await ctx.plugin(Artifacts)
-  await ctx.plugin(EmployeeInbox)
+  if (options.pauseInbox !== true) await ctx.plugin(EmployeeInbox)
   return ctx
 }
 
@@ -158,11 +182,21 @@ it('admits no guests and signals a fresh read on follow, publication and committ
   try {
     await expect(updates.next()).resolves.toEqual({ value: true, done: false })
     const next = updates.next()
+    let invalidated = false
+    void next.then(() => { invalidated = true })
     const live = await createLiveSession(ctx, { id: brandString<SessionId>('new-session') })
+    live.append('deliverables/presented', {
+      turn: 1, callId: brandString<ToolCallId>('legacy'), files: [{ path: '/private/legacy.txt' }],
+    })
+    expect(await ctx.sessions.flush(live)).toBe(true)
+    expect(invalidated).toBe(false)
     const ref = await ctx.attachments.saveFile({ name: 'new.txt', data: new Uint8Array([68]) })
     live.append('deliverables/presented', { turn: 1, callId: brandString<ToolCallId>('new-call'), files: [{ path: '/private/new.txt' }], snapshots: [ref] })
     await expect(next).resolves.toEqual({ value: true, done: false })
     expect((await inbox.list({ limit: 10 }, peer.signal)).items).toContainEqual(expect.objectContaining({ name: 'new.txt' }))
+    const afterSchedule = updates.next()
+    await ctx.schedule.remoteEdit({ id: ScheduleId('schedule-b'), action: 'delete' })
+    await expect(afterSchedule).resolves.toEqual({ value: true, done: false })
     const afterMark = updates.next()
     const mark = await inbox.markRead(sealedId, peer.signal)
     await expect(afterMark).resolves.toEqual({ value: true, done: false })
@@ -171,4 +205,83 @@ it('admits no guests and signals a fresh read on follow, publication and committ
     disconnect.abort()
     await updates.return?.()
   }
+})
+
+it('pages all equal-time publications and delivery messages in deterministic source order', async () => {
+  const ctx = await boot(await directory(), true, { moreSources: true })
+  const { inbox, peer } = caller(ctx, { kind: 'owner' })
+  const full = await inbox.list({ limit: 100 }, peer.signal)
+  expect(full.items.map(item => item.id)).toEqual([
+    { ...sealedId, sessionId: deniedSession },
+    { ...sealedId, eventSeq: SessionSeq(2) },
+    sealedId,
+    { ...sealedId, fileIndex: 1 },
+    { kind: 'schedule', sessionId: deniedSession, messageId: batchMessage },
+    { kind: 'schedule', sessionId: session, messageId: batchMessage },
+    { kind: 'schedule', sessionId: session, messageId: brandString<MessageId>('batch-2') },
+    { kind: 'schedule', sessionId: session, messageId: oldMessage },
+  ])
+  for (const [index, row] of full.items.entries()) {
+    const previous = full.items[index - 1]
+    if (previous === undefined) continue
+    expect(compareInboxItems(previous, row)).toBeLessThan(0)
+    expect(compareInboxItems(row, previous)).toBeGreaterThan(0)
+  }
+  let first = await inbox.list({ limit: 1 }, peer.signal)
+  expect(first.nextBefore).toBeDefined()
+  const paged = [...first.items]
+  while (first.nextBefore !== undefined) {
+    first = await inbox.list({ limit: 1, before: first.nextBefore }, peer.signal)
+    paged.push(...first.items)
+  }
+  expect(paged).toEqual(full.items)
+
+  const scheduleId = { kind: 'schedule', sessionId: session, messageId: oldMessage } as const
+  const saved = await inbox.markRead(scheduleId, peer.signal)
+  expect((await inbox.list({ limit: 100 }, peer.signal)).items.at(-1)).toMatchObject({ id: scheduleId, ...saved })
+  await expect(inbox.markRead({ ...scheduleId, messageId: brandString<MessageId>('missing') }, peer.signal))
+    .rejects.toMatchObject({ code: 'employee-inbox/not-found' })
+})
+
+it('rejects unusable coordinates and preserves an empty source as an empty page', async () => {
+  const ctx = await boot(await directory())
+  const { inbox, peer } = caller(ctx, { kind: 'owner' })
+  await expect(inbox.list({ limit: 1 }, peer.signal)).resolves.toEqual({ items: [] })
+  const invalidId = { ...sealedId, sessionId: brandString<SessionId>('') }
+  for (const request of [
+    { limit: 0 }, { limit: 1.5 }, { limit: 1, before: { id: invalidId, occurredAt: now } },
+    { limit: 1, before: { id: sealedId, occurredAt: 0.5 } },
+    { limit: 1, before: { id: sealedId, occurredAt: 8_640_000_000_000_001 } },
+  ]) {
+    await expect(inbox.list(request, peer.signal)).rejects.toMatchObject({ code: 'gateway/bad-request' })
+  }
+  await expect(inbox.markRead(invalidId, peer.signal)).rejects.toMatchObject({ code: 'gateway/bad-request' })
+})
+
+it('reports an unavailable inbox while the read store starts or a retained source cannot be read', async () => {
+  const ctx = await boot(await directory(), false, { pauseInbox: true })
+  const starting = Promise.withResolvers<undefined>()
+  const open = Promise.withResolvers<undefined>()
+  const originalOpen = ctx.storageDomain.open.bind(ctx.storageDomain)
+  vi.spyOn(ctx.storageDomain, 'open').mockImplementation(async (spec) => {
+    starting.resolve(undefined)
+    await open.promise
+    return originalOpen(spec)
+  })
+  const ready = ctx.plugin(EmployeeInbox).await()
+  try {
+    await starting.promise
+    const owner = caller(ctx, { kind: 'owner' })
+    await expect(owner.inbox.list({ limit: 1 }, owner.peer.signal))
+      .rejects.toMatchObject({ code: 'employee-inbox/unavailable' })
+  } finally {
+    open.resolve(undefined)
+    await ready
+  }
+
+  const owner = caller(ctx, { kind: 'owner' })
+  vi.spyOn(ctx.schedule, 'inboxDeliveries').mockRejectedValueOnce(new Error('task store stopped'))
+  await expect(owner.inbox.list({ limit: 1 }, owner.peer.signal))
+    .rejects.toMatchObject({ code: 'employee-inbox/unavailable' })
+  await expect(owner.inbox.list({ limit: 1 }, owner.peer.signal)).resolves.toEqual({ items: [] })
 })

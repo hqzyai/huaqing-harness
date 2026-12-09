@@ -157,15 +157,13 @@ function InlinePdfPage({ document, selection, t }: PropsLocale<'sidebarPdf'> & {
   const retry = useCallback(() => { setAttempt(value => value + 1) }, [])
 
   useEffect(() => {
-    const node = canvas.current
-    if (node === null) return
+    const node = canvas.current as HTMLCanvasElement
     return () => {
       queue.current = queue.current.then(() => { node.width = node.height = 0 })
     }
   }, [])
   useEffect(() => {
-    const node = canvas.current
-    if (node === null) return
+    const node = canvas.current as HTMLCanvasElement
     const lifetime = new AbortController()
     const signal = lifetime.signal
     queue.current = queue.current.then(async () => {

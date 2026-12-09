@@ -16,6 +16,8 @@ The New Session home greets you by your Dashboard display name when it is availa
 - [Use this package](#use-this-package)
 - [Understand the implementation](#understand-the-implementation)
 - [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [Dev Note](#dev-note)
 
 <a id="use-this-package"></a>
 ## Use this package
@@ -35,3 +37,21 @@ None, as the plugin reads private profile and budget data for browser presentati
 #### KV Cache effect
 
 The plugin leaves model inputs and Session events unchanged.
+
+## Known Limitations and Deferred Work
+
+<a id="known-limitations-and-deferred-work"></a>
+
+Budget service availability affects the employee views.
+
+- The greeting depends on a valid monthly budget in the same response. A budget service failure can leave the standard home title visible until the profile responds again. [Profile response parser](src/client/personal-center.ts)
+
+<a id="dev-note"></a>
+### Dev Note
+
+<details>
+<summary>Working context for maintainers — click to expand</summary>
+
+For Dashboard contract changes, update the [browser integration fixture](../../../apps/web/tests/agentos-personal-center.e2e.ts) with the matching response fields.
+
+</details>
