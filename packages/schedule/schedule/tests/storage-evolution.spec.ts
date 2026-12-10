@@ -146,9 +146,11 @@ it('records all trigger sources beside an older receipt and keeps them after res
     lastDelivery: { trigger: 'manual', scheduledAt: '2026-09-16T00:01:00.000Z' },
   })
   await vi.advanceTimersByTimeAsync(60_000)
-  await vi.waitFor(async () => expect(await first.service.view({ id })).toMatchObject({
-    status: 'ended', lastDelivery: { trigger: 'scheduled', scheduledAt: record.scheduledAt },
-  }))
+  await vi.waitFor(async () => {
+    expect(await first.service.view({ id })).toMatchObject({
+      status: 'ended', lastDelivery: { trigger: 'scheduled', scheduledAt: record.scheduledAt },
+    })
+  })
   const history = await first.service.history(query)
   if ('code' in history) throw new Error('delivery history unavailable')
   expect(history.records.map(receipt => receipt.trigger)).toEqual(['scheduled', 'manual', 'source', undefined])
@@ -295,9 +297,11 @@ it('retains missing-target runs across restart while keeping acknowledged delive
   await expect(first.service.run({ id })).rejects.toBe(missing)
   expect(await first.service.view({ id })).toMatchObject({ status: 'active', scheduledAt: record.scheduledAt })
   await vi.advanceTimersByTimeAsync(3_000)
-  await vi.waitFor(async () => expect(await first.service.view({ id })).toMatchObject({
-    status: 'paused', scheduledAt: record.scheduledAt, lastDelivery: receipt,
-  }))
+  await vi.waitFor(async () => {
+    expect(await first.service.view({ id })).toMatchObject({
+      status: 'paused', scheduledAt: record.scheduledAt, lastDelivery: receipt,
+    })
+  })
   expect(first.createSession).not.toHaveBeenCalled()
   const before = await readFile(saved.file, 'utf8')
   expect(storedUnit(before).unit).toEqual({ name: 'schedule', version: 4 })
@@ -326,7 +330,7 @@ it('retains missing-target runs across restart while keeping acknowledged delive
     records: [{ kind: 'target-missing', trigger: 'manual' }, receipt],
   })
   expect(await second.service.history({ id, limit: 2 })).toMatchObject({ records: [receipt] })
-  expect(await second.service.view({ id })).toMatchObject({ lastRefusalId: expect.any(String) })
+  expect(await second.service.view({ id })).toHaveProperty('lastRefusalId', expect.any(String))
   await vi.advanceTimersByTimeAsync(2 * 60_000)
   expect(second.resolve).not.toHaveBeenCalled()
   expect(await readFile(saved.file, 'utf8')).toBe(before)

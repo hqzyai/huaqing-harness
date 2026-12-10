@@ -61,9 +61,9 @@ export function apply(ctx: Context, config: Config): void {
   if (ctx.get('attachments') === undefined || read === undefined) {
     throw new Error('present snapshot mode requires attachment storage and a filesystem that reads at the requested version')
   }
-  ctx.inject(['attachments'], scope => registerPresent(scope, config.maxFiles, {
-    ...snapshot, attachments: scope.attachments, read,
-  }))
+  ctx.inject(['attachments'], (scope) => {
+    registerPresent(scope, config.maxFiles, { ...snapshot, attachments: scope.attachments, read })
+  })
 }
 
 interface SnapshotPreparation {

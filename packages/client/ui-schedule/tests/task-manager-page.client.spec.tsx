@@ -164,6 +164,7 @@ function mount(
   const props: TaskManagerPageProps = {
     useStore: bindSnapshotSelector(editor), actions: editor.actions,
     useCatalog: select => select(snapshot),
+    useRecordRequest: select => select(undefined),
     useSessions: select => select(sessions),
     useWorkspaces: select => select(workspaces),
     usePanelInfo: select => select({ activePanelId: null }),
@@ -213,7 +214,7 @@ function mount(
 it('waits for the catalog before opening a paused task and returns focus if the next task has disappeared', () => {
   const requests = createSnapshotStore<ScheduleId | undefined>(paused.id)
   const mounted = mount({ status: 'loading', records: [] }, en, {
-    recordRequests: requests,
+    useRecordRequest: bindSnapshotSelector(requests),
     consumeRecordRequest: (id) => { if (requests.getSnapshot() === id) requests.set(undefined) },
   }, { startAtAll: false })
 

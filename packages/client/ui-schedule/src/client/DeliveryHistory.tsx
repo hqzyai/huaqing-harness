@@ -93,20 +93,23 @@ function DeliveryOutcome({ id, messageId, load, t }: ScheduleDeliveryOutcomeRequ
   const [state, setState] = useState<OutcomeState>()
   useEffect(() => () => { pending.current?.abort() }, [])
 
-  const lookup = useCallback(async (): Promise<void> => {
+  const lookup = useCallback((): void => {
     if (pending.current !== null) return
     const controller = new AbortController()
     pending.current = controller
     setState({ kind: 'loading' })
-    try {
-      const result = await load({ id, messageId }, controller.signal)
-      if (controller.signal.aborted) return
-      setState(result.ok ? { kind: 'result', value: result.value } : { kind: 'failure' })
-    } catch (_error: unknown) {
-      if (!controller.signal.aborted) setState({ kind: 'failure' })
-    } finally {
-      pending.current = null
+    const readOutcome = async (): Promise<void> => {
+      try {
+        const result = await load({ id, messageId }, controller.signal)
+        if (controller.signal.aborted) return
+        setState(result.ok ? { kind: 'result', value: result.value } : { kind: 'failure' })
+      } catch (_error: unknown) {
+        if (!controller.signal.aborted) setState({ kind: 'failure' })
+      } finally {
+        pending.current = null
+      }
     }
+    void readOutcome()
   }, [id, load, messageId])
   const value = state?.kind === 'result' ? state.value : undefined
   return <div className={css.deliveryOutcome}>

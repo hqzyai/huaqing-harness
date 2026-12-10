@@ -109,7 +109,7 @@ async function baseContext(
   const panelInfo = createSnapshotStore<PanelInfo>({ activePanelId: null })
   ctx.provide('layout', {
     panelInfo,
-    selectPanel: (id: MainPanelId | null) => panelInfo.set({ activePanelId: id }),
+    selectPanel: (id: MainPanelId | null) => { panelInfo.set({ activePanelId: id }) },
     beginNavigation: () => new AbortController().signal,
     toggleSidebar: vi.fn(), openRightbar: vi.fn(), closeRightbar: vi.fn(),
   })
@@ -243,14 +243,14 @@ describe('ui-schedule browser half', () => {
         const id = 'task-with-records' as ScheduleId
         navigation.openRecords(id)
         expect(ctx.layout.panelInfo.getSnapshot().activePanelId).toBe('schedules')
-        expect(face.recordRequests?.getSnapshot()).toBe(id)
+        expect(face.hooks.recordRequest.getSnapshot()).toBe(id)
         face.consumeRecordRequest?.('another-task' as ScheduleId)
-        expect(face.recordRequests?.getSnapshot()).toBe(id)
+        expect(face.hooks.recordRequest.getSnapshot()).toBe(id)
         ctx.layout.selectPanel(null)
-        expect(face.recordRequests?.getSnapshot()).toBeUndefined()
+        expect(face.hooks.recordRequest.getSnapshot()).toBeUndefined()
         navigation.openRecords(id)
         face.consumeRecordRequest?.(id)
-        expect(face.recordRequests?.getSnapshot()).toBeUndefined()
+        expect(face.hooks.recordRequest.getSnapshot()).toBeUndefined()
       } else {
         expect(navigation).toBeUndefined()
       }

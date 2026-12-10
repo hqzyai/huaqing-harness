@@ -393,7 +393,7 @@ describe('ui-settings-general apply', () => {
   it('removes every seat, group, and child declaration when its row unloads', async ({ mock, start }) => {
     const { c } = await client(mock, start)
     expect(c.ctx.slots.spec('settings.general.item')).toBeDefined()
-    expect(c.ctx.get('settingsNavigation')?.openSection).toBeTypeOf('function')
+    expect(typeof c.ctx.get('settingsNavigation')?.openSection).toBe('function')
     await c.unload(SELF)
     await c.flush()
     expect(c.ctx.get('settingsNavigation')).toBeUndefined()

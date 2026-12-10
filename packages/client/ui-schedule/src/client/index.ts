@@ -243,7 +243,7 @@ export function apply(ctx: ClientContext): void {
       store: createEditorStore(),
       inject: (): TaskManagerInjected => ({
         ...detail,
-        recordRequests: requests,
+        hooks: { ...detail.hooks, recordRequest: requests },
         consumeRecordRequest: (id) => {
           if (requests.getSnapshot() === id) requests.set(undefined)
         },

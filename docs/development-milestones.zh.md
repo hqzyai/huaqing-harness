@@ -52,6 +52,8 @@
 
 `pnpm exec vitest run packages/client/ui-model-selection/tests` 的 115 项测试通过。`node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` 的 9 项测试通过。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/model-only.e2e.ts` 在 Chromium 通过，覆盖目录更新、当前模型被撤回后恢复选择，以及切换到可用模型时保留未发送草稿。插件源码与制品构建通过。
 
+Chromium 夹具通过经过鉴权的 `settings/update` 更新托管模型列表，验证员工可替换已撤回的模型，并保留输入区草稿。
+
 ### EMP-03 credentials-local 与 AgentOS Runtime
 
 AgentOS 模型发现和推理使用实例下发的网关键。[凭据提供方](../packages/credentials/credentials-local/README.zh.md)从启动环境读取 `OPENAI_API_KEY`，将该引用标为只读并拒绝写入。实例数据卷中已有的同名条目保留在磁盘，网关仍使用启动环境值。其他引用沿用原有的凭据解析与写入规则。已有部署可按[凭据迁移指南](upgrade-guide/v0.2.3-alpha.4/agentos-gateway-credential/guide.zh.md)升级。
@@ -75,6 +77,8 @@ v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite �
 入队前确认已有目标会话不存在时，Host 保存未投递记录。仅 owner 可通过 `schedule.runHistory` 读取。**投递记录**显示计划时间、尝试时间、触发来源及重新选择会话的提示。定时触发在同一次写入暂停规则。手动或外部触发保留原计划，并返回原错误。已确认的会话收件箱回执继续由 `schedule.history` 返回。v4 存储可读 v1 至 v3，首次写入后需要支持 v4 的宿主。 [Schedule 存储](../packages/schedule/schedule/README.zh.md#storage-format) · [升级指南](upgrade-guide/v0.2.3-alpha.4/schedule-delivery-triggers/guide.zh.md)
 
 `pnpm exec vitest run --maxWorkers=2 packages/schedule/schedule/tests packages/client/ui-schedule/tests packages/experimental/liveshare/tests/viewer-access-policy.spec.ts packages/storage/storage-json/tests packages/storage/storage-sqlite/tests` 的 1,802 项测试通过，覆盖 owner 权限、游标拒绝、v3 到 v4 存储、重启，以及时钟回拨并裁剪后的顺序。完整构建通过 10 项检查。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/schedule-after.e2e.ts` 的 13 项 Chromium 检查通过。构建后的 CLI 通过 17 项 Runtime 目录与冒烟检查。浏览器已检查桌面宽度和 390px 下浅色及深色显示。
+
+自动化任务页通过插槽注入的 `useRecordRequest` Hook 读取打开「记录」页签的请求。投递记录中的按钮从当前行发起查询，并在该行展示结果。
 
 ### EMP-06 ui-agentos-employee-shell
 
@@ -136,6 +140,8 @@ Runtime 冒烟检查通过构建后的员工 CLI 启动一个已到期且目标�
 
 使用 `pnpm exec vitest run --maxWorkers=2 --coverage --coverage.include 'packages/client/ui-agentos-inbox/src/**/*.{ts,tsx}' packages/client/ui-agentos-inbox/tests packages/schedule/schedule/tests/delivery-outcome.spec.ts packages/experimental/liveshare/tests/endpoint-classification.client.spec.ts` 验证。67 项定向测试通过，消息插件源码覆盖率为 100%。`pnpm run build` 通过全部 10 项检查。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-inbox.e2e.ts apps/web/tests/schedule-after.e2e.ts` 通过 17 项 Chromium 检查，覆盖已保存的额度失败、键盘焦点和 390px 下无横向溢出。已检查桌面及 390px 浅色、深色的展开结果。构建后的 macOS CLI 通过 Runtime 目录和启动测试 17 项。
 
+消息中的执行结果按钮使用稳定的事件回调发起可取消查询。关闭所在行会取消查询，查询期间保留消息已读状态。
+
 ### EMP-05 与 EMP-10 AgentOS Runtime
 
 [员工配置](../deploy/agentos-runtime/README.zh.md)在实例 ID 与 BFF 代理的实例 Web 路径匹配时启用员工壳、产物及通知。实例各自保存会话、附件和已读标记。`pnpm run build` 的 10 项检查通过，该镜像对应版本的 Chromium 合并回放通过 7 个文件中的 21 项。使用构建后的 CLI 运行 Runtime 模型目录与冒烟检查，共 17 项通过，覆盖鉴权 Web、WebSocket、产物、通知及两个内置预设。本地 Linux arm64 镜像从干净的源码归档构建，清单摘要为 `sha256:3588c05fe238c489314259e6859b898c6f360b5d25c3b2e03a7b78cce78da444`。`org.opencontainers.image.revision` 标签记录实际构建提交。该镜像用 `--network none` 通过 17 项检查，包含实际打包的产物搜索、未读计数和批量已读接口。Chromium 另验证了栅格图片预览。同一镜像通过 A 端本地配对验收的 64 项断言。两名隔离测试员工走实际密码登录、会话刷新、工作台 Cookie 和 HTTP、WebSocket 代理。两个独立 Chromium 上下文也使用 A 端现有编译产物提交了员工登录表单，并跳转到各自的 DSH 实例。两人只能读取本人的资料、预算、会话历史、消息和封存产物原件。7 项浏览器断言覆盖双人登录、38/40 元时的 95% 预警、63/60 元时的用尽提醒，以及未读角标和全部已读。A 端代理同时验证一人逐条标记已读后，另一人的未读数维持原值。跨实例访问被拒绝，一人退出后仅该员工的工作台访问失效。OpenSandbox 地址发现和预算网关使用隔离测试夹具。配套部署后仍需两名真实员工账号验收。
@@ -159,6 +165,10 @@ Runtime 冒烟检查通过构建后的员工 CLI 启动一个已到期且目标�
 本地 `pnpm run test:docs` 通过 18 项，开发基线的 3 项检查仍失败，涉及两处相对链接、四份文档缺少另一语言版本，以及根指令文件的字数上限。本次修改的两份双语文档和提交检查通过。
 
 最终合并定向覆盖率检查通过 18 个测试文件中的 247 项。V8 测得三项新增插件、共用 PDF 阅读器及两个新增 Schedule 读取模块的语句、分支、函数和行覆盖率均为 100%。用例覆盖访问授权、取消读取、分页及已读状态持久化。
+
+包含产物来源标题的本地 Linux amd64 镜像通过 7 项构建检查和 17 项断网 Runtime 冒烟检查。OCI 索引为 `sha256:6f01afc36ecd6a8368132dfa712e3e020418485426de58ed34877228b8fb2542`。工作区副本覆盖后，Office Kit 从封存 DOCX 转出 PDF。该镜像早于记录导航和 lint 修正。 [构建与冒烟命令](../deploy/agentos-runtime/README.zh.md)
+
+记录导航和 lint 修正通过 12 个文件中的 525 项定向测试。回调修正后复验 85 项执行结果相关用例，通过全部 10 项 `pnpm run build` 检查，`pnpm run lint:contracts-ready` 退出状态为 0。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-inbox.e2e.ts apps/web/tests/schedule-after.e2e.ts apps/web/tests/model-only.e2e.ts -t 'outcome|quota|withdrawn model'` 通过全部 4 项选定的 Chromium 检查。
 
 ## 联调依赖
 

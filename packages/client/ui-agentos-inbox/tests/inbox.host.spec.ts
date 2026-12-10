@@ -488,7 +488,7 @@ it('reads the recorded outcome of an exact authorized delivery without activatin
 it('paginates same-time missing-target notices and preserves their independent read status after restart', async () => {
   const root = await directory()
   const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
-  onTestFinished(() => clock.mockRestore())
+  onTestFinished(() => { clock.mockRestore() })
   const ctx = await boot(root, true)
   const { inbox, peer } = caller(ctx, { kind: 'owner' })
   const allows = vi.spyOn(ctx.remoteAccess, 'allows')
@@ -514,8 +514,9 @@ it('paginates same-time missing-target notices and preserves their independent r
   expect(all.map(row => row?.kind)).toEqual(['artifact', 'schedule', 'schedule-refusal', 'schedule'])
   const failure = all[2]
   if (failure?.kind !== 'schedule-refusal') throw new Error('Expected a retained rejection')
+  const refusalId: unknown = expect.any(String)
   expect(failure).toEqual({
-    kind: 'schedule-refusal', id: { kind: 'schedule-refusal', taskId: record.id, refusalId: expect.any(String) },
+    kind: 'schedule-refusal', id: { kind: 'schedule-refusal', taskId: record.id, refusalId },
     title: record.title, occurredAt: now, trigger: 'manual',
   })
   allows.mockReturnValue(false)

@@ -1,5 +1,5 @@
 /** Cross-session retained reminders with local search and selection. */
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, MouseEvent } from 'react'
 import clsx from 'clsx'
 import {
@@ -26,10 +26,12 @@ import css from './TaskManagerPage.module.css'
 
 /** Injected catalog and task actions for the management page. */
 export interface TaskManagerInjected extends TaskDetailInjected {
-  /** Host task catalog with its query and deletion state. */
-  readonly hooks: { readonly catalog: HostObservable<CatalogSnapshot<ScheduleCatalogEntry>> }
-  /** An external navigation request for one task's Records view. */
-  readonly recordRequests?: HostObservable<ScheduleId | undefined>
+  readonly hooks: {
+    /** Host task catalog with its query and deletion state. */
+    readonly catalog: HostObservable<CatalogSnapshot<ScheduleCatalogEntry>>
+    /** An external navigation request for one task's Records view. */
+    readonly recordRequest: HostObservable<ScheduleId | undefined>
+  }
   /** Clear the same request after the catalog has handled it. */
   readonly consumeRecordRequest?: (id: ScheduleId) => void
   /**
@@ -64,11 +66,6 @@ export type TaskManagerPageProps = PropsRuntime<'main'>
   & PropsLocale<'schedule.manager'>
 
 type StatusFilter = 'all' | ScheduleCatalogEntry['status']
-
-const NO_RECORD_REQUEST: HostObservable<ScheduleId | undefined> = {
-  getSnapshot: () => undefined,
-  subscribe: () => () => {},
-}
 
 /** One catalog row: its name, live schedule, and next run; selecting it reports the control that holds focus. */
 function TaskRow({ record, selectedId, detailId, frequencyZone, now, t, onSelect }: {
@@ -125,8 +122,8 @@ function TaskRow({ record, selectedId, detailId, frequencyZone, now, t, onSelect
  */
 export function TaskManagerPage(props: TaskManagerPageProps) {
   const { useCatalog, onNewTask, onUseRecommendation, onClearEnded, onRetry, onCreateTask,
-    recordRequests = NO_RECORD_REQUEST, consumeRecordRequest, t } = props
-  const requested = useSyncExternalStore(recordRequests.subscribe, recordRequests.getSnapshot, NO_RECORD_REQUEST.getSnapshot)
+    useRecordRequest, consumeRecordRequest, t } = props
+  const requested = useRecordRequest(id => id)
   const [createMenuOpen, setCreateMenuOpen] = useState(false)
   const [manualOpen, setManualOpen] = useState(false)
   const catalog = useCatalog(snapshot => snapshot)

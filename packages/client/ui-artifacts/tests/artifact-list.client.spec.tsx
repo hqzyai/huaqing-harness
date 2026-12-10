@@ -27,7 +27,10 @@ const workbook: ArtifactListItem = {
 }
 const messages: Readonly<Record<string, string>> = en
 const t: ArtifactPanelProps['t'] = (key, args) => {
-  return (messages[key] ?? key).replace(/\{(name|title)\}/gu, (_match, slot: string) => String(args?.[slot] ?? ''))
+  return (messages[key] ?? key).replace(/\{(name|title)\}/gu, (_match, slot: string) => {
+    const value = args?.[slot]
+    return typeof value === 'string' ? value : ''
+  })
 }
 
 function panel(

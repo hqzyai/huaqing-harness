@@ -644,9 +644,9 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
       target: { kind: 'session', sessionId: afterHandle.agent.id },
     })
     try {
-      await expect.poll(() => scaffold.ctx.schedule.view({ id: record.id })).toMatchObject({
-        status: 'paused', lastRefusalId: expect.any(String),
-      })
+      const read = () => scaffold.ctx.schedule.view({ id: record.id })
+      await expect.poll(read).toMatchObject({ status: 'paused' })
+      expect(await read()).toHaveProperty('lastRefusalId', expect.any(String))
       expect(await scaffold.ctx.schedule.history({ id: record.id, limit: 20 })).toMatchObject({ records: [] })
       await page.getByRole('button', { name: 'Automation tasks', exact: true }).click()
       const manager = page.getByTestId('task-manager-page')

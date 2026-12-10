@@ -27,19 +27,22 @@ export function DeliveryOutcomeControl(props: PropsLocale<'employeeInbox'> & {
   const [state, setState] = useState<State>()
   useEffect(() => () => { pending.current?.abort() }, [])
 
-  const lookup = useCallback(async (): Promise<void> => {
+  const lookup = useCallback((): void => {
     if (pending.current !== null) return
     const controller = new AbortController()
     pending.current = controller
     setState({ kind: 'loading' })
-    try {
-      const outcome = await read(id, controller.signal)
-      if (!controller.signal.aborted) setState(outcome ?? { kind: 'failed' })
-    } catch (_error: unknown) {
-      if (!controller.signal.aborted) setState({ kind: 'failed' })
-    } finally {
-      pending.current = null
+    const readOutcome = async (): Promise<void> => {
+      try {
+        const outcome = await read(id, controller.signal)
+        if (!controller.signal.aborted) setState(outcome ?? { kind: 'failed' })
+      } catch (_error: unknown) {
+        if (!controller.signal.aborted) setState({ kind: 'failed' })
+      } finally {
+        pending.current = null
+      }
     }
+    void readOutcome()
   }, [id, read])
 
   return <div className={css.outcome}>

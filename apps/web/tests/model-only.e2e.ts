@@ -11,7 +11,7 @@ it.skipIf(webSnapshotMode() === 'record')('recovers a withdrawn model selection 
   const scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, replayProviders: [] })
   onTestFinished(() => scaffold.close())
   const setModels = async (models: { id: string; name: string }[]): Promise<void> => {
-    await scaffold.ctx.settings.update('llm-pi-ai', {
+    const patch = {
       providers: {
         'managed-gateway': {
           displayName: 'Managed gateway',
@@ -20,7 +20,18 @@ it.skipIf(webSnapshotMode() === 'record')('recovers a withdrawn model selection 
           models: models.map(model => ({ ...model, reasoningEfforts: { high: 'high' } })),
         },
       },
+    }
+    const method = 'settings/update'
+    const response = await scaffold.hostFetch(`api/${method}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: new URL(scaffold.baseUrl).origin },
+      body: JSON.stringify({
+        type: 'client-request', rpcId: 'model-only-settings', method,
+        payload: { args: { ns: 'llm-pi-ai', patch } },
+      }),
     })
+    expect(response.ok).toBe(true)
+    expect(await response.json()).toMatchObject({ result: { ok: true } })
   }
 
   const assigned = { id: 'assigned', name: 'Assigned model' }

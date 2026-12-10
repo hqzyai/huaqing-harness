@@ -186,7 +186,7 @@ it.skipIf(webSnapshotMode() === 'record')('opens the saved task records from a r
     deliveryHistory: { records: [], earlierRecordsUnavailable: false, earlierRecordsPruned: false },
   })
   await expect(scaffold.ctx.schedule.run({ id })).rejects.toThrow()
-  expect(await scaffold.ctx.schedule.view({ id })).toMatchObject({ lastRefusalId: expect.any(String) })
+  expect(await scaffold.ctx.schedule.view({ id })).toHaveProperty('lastRefusalId', expect.any(String))
 
   const browser = await chromium.launch()
   onTestFinished(() => browser.close())
