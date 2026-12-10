@@ -174,8 +174,12 @@ it.skipIf(webSnapshotMode() === 'record')('keeps employee budget and profile det
     if (screenshots !== undefined) await page.screenshot({ path: join(screenshots, `employee-settings-${colorScheme}.png`) })
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
-    await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).press('Enter')
-    await page.locator('[data-shell-leading]').getByRole('button', { name: 'Open sidebar', exact: true }).waitFor()
+    const drawer = page.locator('[data-sidebar-drawer]')
+    await drawer.waitFor({ state: 'attached' })
+    if (await drawer.getAttribute('data-sidebar-collapsed') === null) {
+      await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).press('Enter')
+    }
+    await page.locator('[data-sidebar-drawer][data-sidebar-collapsed]').waitFor({ state: 'attached' })
   }
   expect(tripwire.pageErrors).toEqual([])
 }, 60_000)
