@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write deploy/agentos-runtime/README.md
 /agentos-harness-runtime-source-build:
-  en: 80bad3353329b2a0
-  zh: de917b80254b4dd8
+  en: c091f0149d0510fc
+  zh: 4b04237eadbfda7f
 /agentos-harness-runtime-source-build/build-and-transfer:
-  en: 4f03499f0c6119e8
-  zh: 62d8aeed8de59ca3
+  en: d0759400c02da37b
+  zh: 8ed9eebf388498fc
 /agentos-harness-runtime-source-build/agentos-configuration:
-  en: 72c00ade6a160a7b
-  zh: 913c3d2ff07a3b1b
+  en: ca98e2f8be0aa753
+  zh: 6b4954db6a622853
 /agentos-harness-runtime-source-build/runtime-behavior:
   en: c75631e39dc5ddf5
   zh: 44bf330cd15ebd00

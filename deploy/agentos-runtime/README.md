@@ -2,7 +2,7 @@
 
 English | [中文](README.zh.md)
 
-Build this image from the `agentos-runtime-dev` checkout, not the old Worker image.
+Build this image from a Harness commit that contains the AgentOS Runtime integration.
 The Web frontend, plugins and CLI are compiled from the same source tree; the
 final image receives the deployed production dependencies and their required workspace peers.
 `package.mjs` assembles those peer providers during deployment and restores the source manifest;
@@ -14,30 +14,34 @@ Linux/amd64 is the initial test target. Do not reuse a Hermes or older Harness v
 
 The Docker build emits the Harness Host and browser artifacts. The Desktop application and its bundle are excluded. BuildKit reuses the pnpm store by target architecture across rebuilds.
 
-Run at the Harness repository root. Uncommitted source changes are included in the
-build; SOURCE_COMMIT identifies the base revision, not proof of a clean checkout.
+Run from the Harness repository root. The archive contains only files tracked at the selected commit. Record the image ID, platform, and OCI revision label together with its acceptance results. Use the same image for the employee Runtime checks and distribution.
 
 ```sh
-docker build --platform linux/amd64 \
-  --build-arg SOURCE_COMMIT="$(git rev-parse HEAD)" \
-  -f deploy/agentos-runtime/Dockerfile \
-  -t hqzyai/agentos-runtime-harness:20261202-143719 .
-docker save hqzyai/agentos-runtime-harness:20261202-143719 | gzip > /tmp/agentos-runtime-harness-20261202-143719.tar.gz
+runtime_revision=$(git rev-parse HEAD)
+runtime_tag=$(git rev-parse --short=10 "$runtime_revision")
+runtime_image="hqzyai/agentos-runtime-harness:$runtime_tag"
+runtime_archive="/tmp/agentos-runtime-harness-$runtime_tag.tar.gz"
+git archive "$runtime_revision" | docker build --platform linux/amd64 \
+  --build-arg "SOURCE_COMMIT=$runtime_revision" \
+  --label "org.opencontainers.image.revision=$runtime_revision" \
+  -f deploy/agentos-runtime/Dockerfile -t "$runtime_image" -
+docker image inspect --format '{{.Id}} {{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$runtime_image"
+docker save "$runtime_image" | gzip > "$runtime_archive"
 ```
 
 Import the archive into the **Docker daemon used by OpenSandbox**, not just a
 separate control-plane daemon. If OpenSandbox uses multiple nodes, make the image
-available on every eligible node or publish it to their configured registry.
+available on every eligible node or publish it to their configured registry. Set `runtime_archive` to the path of the copied archive on the target host.
 
 ```sh
-gunzip -c /tmp/agentos-runtime-harness-20261202-143719.tar.gz | docker load
+gunzip -c "$runtime_archive" | docker load
 ```
 
 ## AgentOS configuration
 
 AgentOS BFF must contain the Harness runtime integration. Set its existing
-AI_AGENT_HARNESS_RUNTIME_IMAGE to `hqzyai/agentos-runtime-harness:20261202-143719` and
-AI_AGENT_HARNESS_PUBLIC_BASE_URL to the actual browser-facing BFF base URL,
+`AI_AGENT_HARNESS_RUNTIME_IMAGE` to the accepted image tag and
+`AI_AGENT_HARNESS_PUBLIC_BASE_URL` to the actual browser-facing BFF base URL,
 including `/api` when present. Restart only the affected BFF service using the
 local server's actual Compose files. No new gateway service is needed.
 
@@ -103,7 +107,7 @@ After building the image, test its actual CLI in an isolated, offline container:
 docker run --rm --network none --cpus 2 --memory 3g \
   --mount type=bind,src="$PWD/deploy/agentos-runtime",dst=/tests,readonly \
   -e AGENTOS_HARNESS_CLI=/opt/dsh/lib/bin.js --entrypoint node \
-  hqzyai/agentos-runtime-harness:20261202-143719 \
+  "$runtime_image" \
   --test /tests/catalog.test.mjs /tests/live-catalog.test.mjs /tests/smoke.test.mjs
 ```
 

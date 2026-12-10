@@ -2,33 +2,38 @@
 
 [English](README.md) | 中文
 
-从 `agentos-runtime-dev` 分支的仓库根目录构建。CLI、Web、插件均来自当前源码，不依赖旧 Worker 镜像。默认 Node 版本在 Dockerfile 中固定，首次验证目标为 Linux/amd64。
+从包含 AgentOS Runtime 接入的 Harness 提交构建。CLI、Web 和插件均来自同一份源码。默认 Node 版本在 Dockerfile 中固定，首次验证目标为 Linux/amd64。
 
 ## 构建与导入
 
 Docker 构建仅生成 Harness Host 和 Web 所需产物，跳过 Desktop 应用的编译和打包。BuildKit 按目标架构复用 pnpm 缓存。
 
-构建包含工作区中尚未提交的代码；SOURCE_COMMIT 仅标识基础提交，不能代表工作区干净。
+在 Harness 仓库根目录运行。源码归档只包含指定提交跟踪的文件。将镜像 ID、平台和 OCI 提交标签与验收结果一起记录。员工 Runtime 验收和分发使用同一镜像。
 
 ```sh
-docker build --platform linux/amd64 \
-  --build-arg SOURCE_COMMIT="$(git rev-parse HEAD)" \
-  -f deploy/agentos-runtime/Dockerfile \
-  -t hqzyai/agentos-runtime-harness:20261202-143719 .
-docker save hqzyai/agentos-runtime-harness:20261202-143719 | gzip > /tmp/agentos-runtime-harness-20261202-143719.tar.gz
+runtime_revision=$(git rev-parse HEAD)
+runtime_tag=$(git rev-parse --short=10 "$runtime_revision")
+runtime_image="hqzyai/agentos-runtime-harness:$runtime_tag"
+runtime_archive="/tmp/agentos-runtime-harness-$runtime_tag.tar.gz"
+git archive "$runtime_revision" | docker build --platform linux/amd64 \
+  --build-arg "SOURCE_COMMIT=$runtime_revision" \
+  --label "org.opencontainers.image.revision=$runtime_revision" \
+  -f deploy/agentos-runtime/Dockerfile -t "$runtime_image" -
+docker image inspect --format '{{.Id}} {{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$runtime_image"
+docker save "$runtime_image" | gzip > "$runtime_archive"
 ```
 
-将文件复制到实际运行 OpenSandbox 容器的 Docker 主机，再导入；多节点时，每个候选节点都必须能获得该镜像。
+将文件复制到实际运行 OpenSandbox 容器的 Docker 主机。每个候选节点都必须能获得该镜像。在目标主机将 `runtime_archive` 设为复制后的文件路径。
 
 ```sh
-gunzip -c /tmp/agentos-runtime-harness-20261202-143719.tar.gz | docker load
+gunzip -c "$runtime_archive" | docker load
 ```
 
 `package.mjs` 按生产依赖图补齐必需的工作区 peer，在导出结束后恢复原源码清单；不需要持续修改上游 CLI 的依赖列表。镜像只保留独立生产运行目录。
 
 ## AgentOS 启用条件
 
-BFF 必须包含 Harness 接入代码。设置 `AI_AGENT_HARNESS_RUNTIME_IMAGE=hqzyai/agentos-runtime-harness:20261202-143719`，将 `AI_AGENT_HARNESS_PUBLIC_BASE_URL` 设置为浏览器实际访问的 BFF 地址，保留 `/api` 等前缀。镜像构建不会自动更新 BFF，也不需要部署额外网关。
+BFF 必须包含 Harness 接入代码。将 `AI_AGENT_HARNESS_RUNTIME_IMAGE` 设为已验收的镜像标签，将 `AI_AGENT_HARNESS_PUBLIC_BASE_URL` 设置为浏览器实际访问的 BFF 地址，保留 `/api` 等前缀。镜像构建不会自动更新 BFF，也不需要部署额外网关。
 
 重启配置变更后的 BFF，通过正常界面创建新智能体，选择实际发布的 AgentSpec 和此 runtime。不要切换现有 Hermes 智能体，也不要复用旧版 Harness 数据卷。
 
@@ -72,7 +77,7 @@ Harness 监听回环地址 3080，内部认证代理为 9119，健康检查为 8
 docker run --rm --network none --cpus 2 --memory 3g \
   --mount type=bind,src="$PWD/deploy/agentos-runtime",dst=/tests,readonly \
   -e AGENTOS_HARNESS_CLI=/opt/dsh/lib/bin.js --entrypoint node \
-  hqzyai/agentos-runtime-harness:20261202-143719 \
+  "$runtime_image" \
   --test /tests/catalog.test.mjs /tests/live-catalog.test.mjs /tests/smoke.test.mjs
 ```
 
