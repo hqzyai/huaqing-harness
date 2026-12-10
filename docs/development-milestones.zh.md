@@ -40,6 +40,8 @@
 
 工作区在切换面板前按当前归档列表检查直达目标。从产物或通知打开已归档的来源时，显示现有归档提醒并保留当前面板。
 
+工作区的 `openLinkedSession(sessionId)` 在缺少来源会话时刷新会话目录，并等待工作区初始归档状态。切换页面、卸载插件或来源不可用时，等待中的请求不会替换当前面板。已归档和不可用的来源分别显示对应提示。 [工作区导航](../packages/client/ui-workspace/README.zh.md)
+
 ### EMP-03 dsh-api-gateway
 
 修复浏览器 Remote 对末尾可省略 JSON 参数的校验。`models.catalog()` 使用默认缓存策略，`models.catalog(true)` 仍可强制刷新。客户端和 Host 继续拒绝缺少必填字段的请求。[Gateway README](../packages/api/gateway/README.zh.md#client-service-clientremote-ctx-key-remote)描述调用规则。
@@ -118,6 +120,8 @@ PNG、JPEG、GIF 和 WebP 预览从 `api/artifacts.download` 读取同一封存�
 
 两名隔离测试员工走 A 端已构建的登录页和 BFF 代理，进入各自的 macOS Runtime 进程。70 项 BFF 断言和 6 项 Chromium 检查通过。两人只看到本人的产物来源标题，点击进入对应会话。覆盖工作区副本后，BFF 仍返回原始封存字节。两名员工的 Bearer 调用任务列表均返回 HTTP 200，同一接口仅使用工作台 Cookie 时均返回 HTTP 401。
 
+产物和通知通过 `openLinkedSession` 打开来源。新增浏览器用例持有会话目录响应，等员工点击来源后才返回。修复前的构建在等待会话打开时超时，修复后的构建在收到响应后打开会话。工作区服务及两个插件注册共 131 项定向检查通过。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-artifacts.e2e.ts apps/web/tests/agentos-inbox.e2e.ts` 通过 6 项 Chromium 检查。
+
 ### EMP-09 ui-agentos-inbox
 
 [通知插件](../packages/client/ui-agentos-inbox/README.zh.md)从仍保留的产物发布和自动化投递回执生成通知。多项自动化共用一次投递时只显示一条。仅 owner 可读取通知或标记已读，写入持久存储后返回确认。插件通过连接通知客户端重新读取，实例重启后可由同一来源记录与已读标记恢复。删除自动化任务会同时移除其中的投递通知。可在通知中打开来源会话。
@@ -169,6 +173,8 @@ Runtime 冒烟检查通过构建后的员工 CLI 启动一个已到期且目标�
 包含产物来源标题的本地 Linux amd64 镜像通过 7 项构建检查和 17 项断网 Runtime 冒烟检查。OCI 索引为 `sha256:6f01afc36ecd6a8368132dfa712e3e020418485426de58ed34877228b8fb2542`。工作区副本覆盖后，Office Kit 从封存 DOCX 转出 PDF。该镜像早于记录导航和 lint 修正。 [构建与冒烟命令](../deploy/agentos-runtime/README.zh.md)
 
 记录导航和 lint 修正通过 12 个文件中的 525 项定向测试。回调修正后复验 85 项执行结果相关用例，通过全部 10 项 `pnpm run build` 检查，`pnpm run lint:contracts-ready` 退出状态为 0。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-inbox.e2e.ts apps/web/tests/schedule-after.e2e.ts apps/web/tests/model-only.e2e.ts -t 'outcome|quota|withdrawn model'` 通过全部 4 项选定的 Chromium 检查。
+
+较早的 Linux 镜像使用两名隔离员工通过 69 项本地 BFF 断言，覆盖来源校验、独立会话目录、封存原件和各自的已读状态。Chromium 在会话目录首次返回前打开来源会报告未知会话。修复后的 macOS Runtime 通过 70 项 BFF 断言和 6 项 Chromium 检查。两名员工在会话目录被延迟时点击来源，目录返回后均进入正确会话。修复版 Linux 镜像和部署环境员工验收待完成。
 
 ## 联调依赖
 

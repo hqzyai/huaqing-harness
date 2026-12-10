@@ -80,7 +80,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
         return result.ok ? result.value : undefined
       },
       follow: signal => followChanges(scope, signal),
-      openSource: (id) => { scope.uiWorkspace.openSession(id) },
+      openSource: (id) => { scope.uiWorkspace.openLinkedSession(id) },
       hooks: {
         language: {
           getSnapshot: () => scope.locale.getLocale().active,

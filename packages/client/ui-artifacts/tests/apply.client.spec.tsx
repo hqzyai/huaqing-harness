@@ -50,13 +50,13 @@ async function browser(allowed: boolean) {
     return unmount
   })
   ctx.provide('remote', { $mount: mount, artifacts: remote } as never)
-  const openSession = vi.fn()
-  ctx.provide('uiWorkspace', { openSession } as never)
+  const openLinkedSession = vi.fn()
+  ctx.provide('uiWorkspace', { openLinkedSession } as never)
   const save = vi.fn<Context['fileActions']['save']>()
   ctx.provide('fileActions', { save } as never)
   const fiber = ctx.plugin({ inject, apply })
   await fiber.await()
-  return { ctx, locale, list, mount, unmount, openSession, save, fiber }
+  return { ctx, locale, list, mount, unmount, openLinkedSession, save, fiber }
 }
 
 afterEach(() => {
@@ -74,7 +74,7 @@ it('shows no navigation for a denied grant and releases its mounted Remote', asy
 })
 
 it('binds the allowed catalog, source navigation, locale and original download', async () => {
-  const { ctx, locale, list, openSession, save, fiber } = await browser(true)
+  const { ctx, locale, list, openLinkedSession, save, fiber } = await browser(true)
   const main = ctx.slots.entries('main')[0]
   const nav = ctx.slots.entries('sidebar.panellist')[0]
   if (main === undefined || nav === undefined) throw new Error('Expected artifact navigation for the owner.')
@@ -93,7 +93,7 @@ it('binds the allowed catalog, source navigation, locale and original download',
   await expect(actions.readPage({}, signal)).resolves.toBeUndefined()
   expect(list).toHaveBeenCalledWith({ includeSourceTitles: true }, signal)
   actions.openSource(item.receipt.sessionId)
-  expect(openSession).toHaveBeenCalledWith(item.receipt.sessionId)
+  expect(openLinkedSession).toHaveBeenCalledWith(item.receipt.sessionId)
 
   const listener = vi.fn()
   const unsubscribe = actions.hooks.language.subscribe(listener)

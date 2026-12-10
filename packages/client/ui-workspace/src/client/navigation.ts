@@ -47,6 +47,13 @@ export interface UiWorkspace {
    */
   openSession(target: SessionTarget): void
   /**
+   * Open a Session linked from a view that can load before the Session catalog.
+   * Wait for archive state and refresh a missing catalog row. A later navigation
+   * supersedes the open. If the link is unavailable, show a notice in the current view.
+   * @param sessionId - linked Session identity.
+   */
+  openLinkedSession(sessionId: SessionId): void
+  /**
    * Connect a Workspace and open its Session unless a later navigation supersedes it.
    * @param workspaceId - target Workspace.
    * @param beforeOpen - optional synchronous preparation for the selected Session,
@@ -186,6 +193,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   private mainReference: SessionReference | undefined
   private readonly recentViews: RecentSessionViews
   private restorationNavigation: AbortSignal | undefined
+  private linkedSessionNavigation: AbortSignal | undefined
 
   /**
    * @param ctx - Client root Context.
@@ -313,6 +321,55 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       return
     }
     this.replaceMain(target, this.lifetime.signal, 'reveal')
+  }
+
+  openLinkedSession(sessionId: SessionId): void {
+    const signal = AbortSignal.any([this.ctx.layout.beginNavigation(), this.lifetime.signal])
+    this.linkedSessionNavigation = signal
+    void this.resolveLinkedSession(sessionId, signal)
+  }
+
+  private async resolveLinkedSession(sessionId: SessionId, signal: AbortSignal): Promise<void> {
+    try {
+      signal.throwIfAborted()
+      if (this.sessions.list.getSnapshot().byId[sessionId] === undefined) await this.sessions.refresh()
+      signal.throwIfAborted()
+      await this.waitForWorkspaceList(signal)
+      signal.throwIfAborted()
+      const workspace = this.workspaces.list.getSnapshot()
+      if (workspace.archivedSessionIds.includes(sessionId)) {
+        this.notify({ kind: 'archivedNotOpenable' })
+      } else if (workspace.phase === 'ready' && this.sessions.list.getSnapshot().byId[sessionId] !== undefined) {
+        this.replaceMain(sessionId, signal, 'reveal')
+      } else {
+        this.notify({ kind: 'linkedSessionUnavailable' })
+      }
+    } catch (error: unknown) {
+      if (!signal.aborted) {
+        console.warn('linked Session could not open:', error)
+        this.notify({ kind: 'linkedSessionUnavailable' })
+      }
+    } finally {
+      if (this.linkedSessionNavigation === signal) this.linkedSessionNavigation = undefined
+    }
+  }
+
+  private waitForWorkspaceList(signal: AbortSignal): Promise<void> {
+    const source = this.workspaces.list
+    return new Promise((resolve) => {
+      const finish = (): void => {
+        unsubscribe()
+        signal.removeEventListener('abort', finish)
+        resolve()
+      }
+      const check = (): void => {
+        const { phase, state } = source.getSnapshot()
+        if (signal.aborted || phase === 'ready' || state === 'error') finish()
+      }
+      const unsubscribe = source.subscribe(check)
+      signal.addEventListener('abort', finish, { once: true })
+      check()
+    })
   }
 
   openWorkspace(
@@ -481,7 +538,8 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     const reconcile = (): void => {
       if (this.lifetime.signal.aborted) return
       if (this.clearArchivedCurrent()) return
-      if (initial !== 'waiting' || this.restorationNavigation?.aborted === true) return
+      if (initial !== 'waiting' || this.restorationNavigation?.aborted === true
+        || this.linkedSessionNavigation?.aborted === false) return
       const workspace = this.workspaces.list.getSnapshot()
       const sessions = this.sessions.list.getSnapshot()
       if (workspace.phase !== 'ready' || sessions.phase !== 'ready') return

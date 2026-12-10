@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Open **Artifacts** to search by filename or source conversation title, filter by file type or publication date, and refresh the list. Each row shows the file name, size, publication time, and the current source conversation title when available. Select the source to open the conversation. Preview supported files or download the sealed version. Sealed files remain available when the source is archived. Restore the Session in Workspace before opening it from Artifacts.
+Open **Artifacts** to search by filename or source conversation title, filter by file type or publication date, and refresh the list. Each row shows the file name, size, publication time, and the current source conversation title when available. Select the source to open the conversation when the Workspace catalog is ready. An unavailable source keeps the Artifacts page open and shows a notice. Preview supported files or download the sealed version. Sealed files remain available when the source is archived. Restore the Session in Workspace before opening it from Artifacts.
 
 ## Table of Contents
 

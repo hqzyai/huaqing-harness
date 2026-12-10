@@ -257,3 +257,34 @@ it.skipIf(webSnapshotMode() === 'record')('previews and downloads the published 
   await page.getByText('Publish the report.', { exact: true }).waitFor()
   expect(tripwire.pageErrors).toEqual([])
 }, 120_000)
+
+it.skipIf(webSnapshotMode() === 'record')('opens the artifact source after the delayed Session catalog arrives', async () => {
+  const scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, publicMount: { prefix: MOUNT } })
+  onTestFinished(() => scaffold.close())
+  await seedPublication(scaffold)
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await newEnglishPage(browser)
+  const tripwire = watchConsole(page)
+  onTestFailed(() => saveFailureShot(page, 'web-e2e-agentos-artifacts-cold-source'))
+  const catalogRequested = Promise.withResolvers<undefined>()
+  const releaseCatalog = Promise.withResolvers<undefined>()
+  await page.route('**/api/session/list', async (route) => {
+    catalogRequested.resolve(undefined)
+    await releaseCatalog.promise
+    await route.continue()
+  })
+  try {
+    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    const navigation = page.getByRole('navigation', { name: 'Global panels' })
+    await navigation.getByRole('button', { name: 'Artifacts', exact: true }).click({ timeout: 30_000 })
+    const artifacts = page.getByRole('region', { name: 'Artifacts', exact: true })
+    await catalogRequested.promise
+    await artifacts.getByRole('button', { name: `Open ${SOURCE_TITLE}, source conversation for ${FILE}`, exact: true }).click()
+    expect(await artifacts.isVisible()).toBe(true)
+  } finally {
+    releaseCatalog.resolve(undefined)
+  }
+  await page.getByText('Publish the report.', { exact: true }).waitFor({ timeout: 20_000 })
+  expect(tripwire.pageErrors).toEqual([])
+}, 90_000)

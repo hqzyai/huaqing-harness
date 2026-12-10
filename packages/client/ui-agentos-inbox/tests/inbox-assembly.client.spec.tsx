@@ -57,8 +57,8 @@ async function fixture(allowed: boolean, rpc: ConnectionHandle['rpc'], allowCoun
   await ctx.plugin({ inject: [...gatewayInject], apply: gatewayApply }).await()
   await ctx.plugin(SlotRegistry).await()
   new StaticRemoteAccess(ctx, action => allowed && (allowCount || action !== 'employeeInbox/unreadCount'))
-  const openSession = vi.fn<(id: SessionId) => void>()
-  ctx.provide('uiWorkspace', { openSession })
+  const openLinkedSession = vi.fn<(id: SessionId) => void>()
+  ctx.provide('uiWorkspace', { openLinkedSession })
   const slots = ctx.get('slots') as SlotRegistry
   const locale = new LocaleRuntime(ctx)
   locale.setLocale('en')
@@ -83,7 +83,7 @@ async function fixture(allowed: boolean, rpc: ConnectionHandle['rpc'], allowCoun
   onTestFinished(disposeRoot)
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber.await()
-  return { ctx, fiber, locale, openSession, slots }
+  return { ctx, fiber, locale, openLinkedSession, slots }
 }
 
 function inboxFace(slots: SlotRegistry): InboxInjected {
@@ -111,7 +111,7 @@ it('registers the real generated namespace, localized navigation, and authorized
       closed.resolve(undefined)
     }
   })
-  const { ctx, fiber, locale, openSession, slots } = await fixture(true, { call, open })
+  const { ctx, fiber, locale, openLinkedSession, slots } = await fixture(true, { call, open })
   const openRecords = vi.fn<(id: ScheduleId) => void>()
   ctx.provide('scheduleNavigation', { openRecords })
   const id = brandString<ScheduleId>('retained-schedule')
@@ -136,7 +136,7 @@ it('registers the real generated namespace, localized navigation, and authorized
   expect(open).toHaveBeenCalledWith('/api', 'employeeInbox/follow', { args: {} }, expect.any(AbortSignal), expect.anything())
   expect(call).toHaveBeenCalledWith('/api', 'employeeInbox/list', { args: { request: { limit: 20 } } }, expect.any(AbortSignal))
   fireEvent.click(screen.getByRole('button', { name: en.openSource }))
-  expect(openSession).toHaveBeenCalledWith(source)
+  expect(openLinkedSession).toHaveBeenCalledWith(source)
   fireEvent.click(screen.getByRole('button', { name: en.markRead }))
   expect(await screen.findByText(en.read)).toBeTruthy()
   expect(call).toHaveBeenCalledWith('/api', 'employeeInbox/markRead', { args: { id: notice.id } }, expect.any(AbortSignal))

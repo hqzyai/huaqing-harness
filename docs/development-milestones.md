@@ -40,6 +40,8 @@ The [Workspace plugin](../packages/client/ui-workspace/README.md) now exposes **
 
 Workspace checks direct links against its current archive list before changing the selected panel. Opening an archived source from Artifacts or Notifications shows the existing archive notice and keeps the current panel visible.
 
+The Workspace `openLinkedSession(sessionId)` action refreshes the Session catalog when a source is missing and waits for the Workspace archive baseline. Navigation, disposal, or an unavailable source leaves the pending request unable to replace the current panel. Archived and unavailable sources show their respective notices. [Workspace navigation](../packages/client/ui-workspace/README.md)
+
 ### EMP-03 dsh-api-gateway
 
 The browser Remote now accepts omitted trailing JSON arguments when their descriptor accepts undefined. `models.catalog()` uses the default cache policy, and `models.catalog(true)` forces a refresh. The Client and Host continue to reject omitted required fields. The [Gateway README](../packages/api/gateway/README.md#client-service-clientremote-ctx-key-remote) describes call semantics.
@@ -118,6 +120,8 @@ The Artifacts coverage run used `pnpm exec vitest run --maxWorkers=2 --coverage 
 
 Two isolated employees used the built A login page and BFF proxy with separate macOS Runtime processes. The run passed 70 BFF assertions and six Chromium checks. Each employee saw only their own source title and opened the matching conversation. The BFF returned the original sealed bytes after the workspace copy was overwritten. Both employee Bearers received HTTP 200 from the task list. Both Dashboard Cookies received HTTP 401 from that same endpoint.
 
+Artifacts and Notifications use `openLinkedSession` for source actions. The new browser regression holds the Session catalog response until the user clicks the source. The earlier build timed out waiting for the conversation. The corrected build opens it after the response arrives. The 131 focused checks cover the Workspace service and both plugin registrations. `DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-artifacts.e2e.ts apps/web/tests/agentos-inbox.e2e.ts` passed six Chromium checks.
+
 ### EMP-09 ui-agentos-inbox
 
 The [Notifications plugin](../packages/client/ui-agentos-inbox/README.md) reads retained artifact publications and acknowledged Schedule deliveries. A shared Schedule message appears once. Owner-only Remotes list notifications, acknowledge individual read timestamps after storage commits, and signal when clients should reload. On restart the instance reuses the same source records and read marks. Deleting a Schedule task also removes its delivery history from Notifications. The view opens the source Session through Workspace navigation.
@@ -169,6 +173,8 @@ The final combined coverage run passed 247 tests across 18 files. V8 measured 10
 The local Linux amd64 image for the source-title revision passed seven build checks and all 17 offline Runtime smoke checks. Its OCI index is `sha256:6f01afc36ecd6a8368132dfa712e3e020418485426de58ed34877228b8fb2542`. Office Kit converted the sealed DOCX after the working copy changed. The image precedes the Slot record-navigation and lint fixes. [Build and smoke commands](../deploy/agentos-runtime/README.md)
 
 The navigation and lint repairs passed a focused run of 525 tests in 12 files and a subsequent run of 85 outcome-related tests after the callback cleanup. `pnpm run build` passed 10 checks and `pnpm run lint:contracts-ready` exited successfully. `DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-inbox.e2e.ts apps/web/tests/schedule-after.e2e.ts apps/web/tests/model-only.e2e.ts -t 'outcome|quota|withdrawn model'` passed all four selected Chromium checks.
+
+The earlier Linux image passed 69 local BFF assertions with two isolated employees, including origin checks, separate Session catalogs, original sealed bytes, and individual read state. In Chromium, opening a source before the initial list arrived reported an unknown Session. The corrected macOS Runtime passed 70 BFF assertions and six Chromium checks. Both employees opened the correct Session after deliberately delaying its catalog response. The corrected Linux image and deployed employee acceptance are pending.
 
 ## Integration dependencies
 

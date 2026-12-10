@@ -40,7 +40,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
         const result = await scope.remote.artifacts.list({ ...request, includeSourceTitles: true }, signal)
         return result.ok ? result.value : undefined
       },
-      openSource: (sessionId) => { scope.uiWorkspace.openSession(sessionId) },
+      openSource: (sessionId) => { scope.uiWorkspace.openLinkedSession(sessionId) },
       download: async (item, signal) => {
         const url = artifactDownloadUrl(item.receipt)
         await scope.fileActions.save({

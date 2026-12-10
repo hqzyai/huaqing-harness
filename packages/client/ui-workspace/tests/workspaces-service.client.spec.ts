@@ -164,7 +164,7 @@ class FakeSessions implements ISessions {
   declare readonly using: ISessions['using']
   declare readonly retainInfo: ISessions['retainInfo']
   declare readonly searchResultLimit: ISessions['searchResultLimit']
-  declare readonly refresh: ISessions['refresh']
+  readonly refresh = vi.fn<ISessions['refresh']>(async () => {})
   declare readonly search: ISessions['search']
   declare readonly scope: ISessions['scope']
   declare readonly scopeOf: ISessions['scopeOf']
@@ -542,6 +542,59 @@ describe('UiWorkspaceService', () => {
     const b = bench()
     b.sessions.retain.mockImplementationOnce(() => { throw new Error('open failed') })
     expect(() => { b.uiWorkspace.openSession(sid('target')) }).toThrow('open failed')
+    expect(b.selectPanel).not.toHaveBeenCalled()
+  })
+
+  it('opens a linked Session only after both catalogs arrive', async () => {
+    const b = bench()
+    const listeners = b.workspaces.list.listenersSnapshot()
+    const refresh = Promise.withResolvers<undefined>()
+    b.sessions.refresh.mockReturnValueOnce(refresh.promise)
+    b.uiWorkspace.openLinkedSession(sid('source'))
+    expect(b.sessions.refresh).toHaveBeenCalledOnce()
+    expect(b.sessions.retain).not.toHaveBeenCalled()
+    b.sessions.list.set(sessionState([summary('source')]))
+    refresh.resolve(undefined)
+    await Promise.resolve()
+    expect(b.sessions.retain).not.toHaveBeenCalled()
+    b.workspaces.list.set(workspaceState())
+    await vi.waitFor(() => {
+      expect(b.sessions.retain).toHaveBeenCalledExactlyOnceWith(sid('source'), { source: 'mainView', facets: { conversation: true } })
+    })
+    expect(b.selectPanel).toHaveBeenCalledExactlyOnceWith(null)
+    expect(b.workspaces.list.listenersSnapshot()).toEqual(listeners)
+  })
+
+  it('reports a linked Session archived during synchronization and keeps the current panel', async () => {
+    const b = bench({ sessions: sessionState([summary('source')]) })
+    b.uiWorkspace.openLinkedSession(sid('source'))
+    b.workspaces.list.set(workspaceState([], [sid('source')]))
+    await vi.waitFor(() => { expect(b.notify).toHaveBeenCalledExactlyOnceWith({ kind: 'archivedNotOpenable' }) })
+    expect(b.sessions.refresh).not.toHaveBeenCalled()
+    expect(b.sessions.retain).not.toHaveBeenCalled()
+    expect(b.selectPanel).not.toHaveBeenCalled()
+  })
+
+  it('discards a linked Session request after a later panel selection', async () => {
+    const b = bench({ sessions: sessionState([summary('source')]) })
+    const listeners = b.workspaces.list.listenersSnapshot()
+    b.uiWorkspace.openLinkedSession(sid('source'))
+    expect(b.workspaces.list.listenersSnapshot()).toHaveLength(listeners.length + 1)
+    b.layout.selectPanel('other-panel' as MainPanelId)
+    b.workspaces.list.set(workspaceState())
+    await Promise.resolve()
+    expect(b.workspaces.list.listenersSnapshot()).toEqual(listeners)
+    expect(b.sessions.retain).not.toHaveBeenCalled()
+    expect(b.notify).not.toHaveBeenCalled()
+    expect(b.selectPanel).toHaveBeenCalledExactlyOnceWith('other-panel')
+  })
+
+  it('reports an unavailable link after the visible Session catalog refreshes', async () => {
+    const b = bench({ workspaces: workspaceState(), sessions: sessionState([summary('another')]) })
+    b.uiWorkspace.openLinkedSession(sid('missing'))
+    await vi.waitFor(() => { expect(b.notify).toHaveBeenCalledExactlyOnceWith({ kind: 'linkedSessionUnavailable' }) })
+    expect(b.sessions.refresh).toHaveBeenCalledOnce()
+    expect(b.sessions.retain).not.toHaveBeenCalled()
     expect(b.selectPanel).not.toHaveBeenCalled()
   })
 
