@@ -70,7 +70,7 @@ v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite �
 
 ### EMP-06 ui-agentos-employee-shell
 
-[员工壳插件](../packages/client/ui-agentos-employee-shell/README.zh.md)增加**设置 → 个人中心**，沿用工作台 Cookie 读取员工身份、部门和人民币预算。浏览器请求实例路径下的 `api/agentos/me`。面板关闭或隐藏后取消请求，临时故障可重试，会话过期时提示从 A 端员工入口重新打开。[Runtime 配置](../deploy/agentos-runtime/README.zh.md)仅在对应实例的 Web 路径启用此插件。独立首页也通过同一员工接口读取姓名，资料不可用时沿用默认标题。近 7 天消耗与按模型用量仍在本次范围内。A 端现有网关用量路由要求员工 Bearer 凭证，接入需要绑定工作台会话的用量接口。个人中心的企业 IM 连接不在本次开发和验收范围。
+[员工壳插件](../packages/client/ui-agentos-employee-shell/README.zh.md)增加**设置 → 个人中心**，沿用工作台 Cookie 读取员工身份、部门和人民币预算。浏览器请求实例路径下的 `api/agentos/me`。面板关闭或隐藏后取消请求，临时故障可重试，会话过期时提示从 A 端员工入口重新打开。[Runtime 配置](../deploy/agentos-runtime/README.zh.md)仅在对应实例的 Web 路径启用此插件。独立首页也通过同一员工接口读取姓名，资料不可用时沿用默认标题。近 7 天消耗与按模型用量仍在本次范围内。A 端现有网关用量路由要求员工 Bearer 凭证，接入需要绑定工作台会话的用量接口。A 端隔离用例从工作台 Cookie 读取了个人资料。同一浏览器会话未附员工 Bearer 凭证时，`/me/usage-summary`、`/ai-gateway/user/daily/activity/aggregated` 和 `/ai-gateway/spend/logs/ui` 均返回 401。个人中心的企业 IM 连接不在本次开发和验收范围。
 
 `pnpm exec vitest run packages/client/ui-agentos-employee-shell/tests` 的 21 项测试通过。`node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` 的 10 项测试通过。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-personal-center.e2e.ts` 验证了实际设置页面、带部署前缀的实例路径、预算临时故障和会话过期。首页新增问候、默认标题及输入框保留也在后续 Chromium 回放通过。A 当前 BFF 工作区的员工工作台协议和任务测试在隔离环境通过，共 14 项。
 
