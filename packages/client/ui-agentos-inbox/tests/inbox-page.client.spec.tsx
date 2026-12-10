@@ -72,6 +72,37 @@ it('shows real receipt details and opens the source Session', async () => {
   expect(list.textContent).not.toContain(delivery.id.messageId)
 })
 
+it.each([true, false])('acknowledges a missing target when records navigation is available: %s', async (canNavigate) => {
+  type Refusal = Extract<EmployeeInboxItem, { kind: 'schedule-refusal' }>
+  const refusal: Refusal = {
+    kind: 'schedule-refusal', title: 'Review the missing conversation', occurredAt, trigger: 'manual',
+    id: { kind: 'schedule-refusal', taskId: 'task-refused' as Refusal['id']['taskId'],
+      refusalId: 'run-refused' as Refusal['id']['refusalId'] },
+  }
+  const openSchedule = vi.fn()
+  const openSource = vi.fn()
+  const markRead = vi.fn<InboxPageProps['markRead']>(async () => occurredAt + 1000)
+  renderInbox({
+    readPage: async () => ({ items: [refusal] }),
+    openSchedule: canNavigate ? openSchedule : undefined, openSource, markRead,
+  })
+  const row = within(await screen.findByRole('listitem'))
+  expect(row.getByRole('heading', { name: refusal.title })).toBeTruthy()
+  expect(row.getByText(en.missingTarget)).toBeTruthy()
+  const open = row.queryByRole('button', { name: en.openSchedule })
+  if (canNavigate) {
+    if (open === null) throw new Error('Expected the run records action')
+    fireEvent.click(open)
+    expect(openSchedule).toHaveBeenCalledWith(refusal.id.taskId)
+  } else {
+    expect(open).toBeNull()
+  }
+  expect(openSource).not.toHaveBeenCalled()
+  fireEvent.click(row.getByRole('button', { name: en.markRead }))
+  await row.findByText(en.read)
+  expect(markRead).toHaveBeenCalledWith(refusal.id, expect.any(AbortSignal))
+})
+
 it('waits for a durable read acknowledgement and retries a failure', async () => {
   const acknowledgement = Promise.withResolvers<number>()
   const markRead = vi.fn<InboxPageProps['markRead']>()

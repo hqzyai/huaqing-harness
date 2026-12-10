@@ -2,7 +2,7 @@
 import type { MessageId } from '@deepseek-ai/dsh-llm/types'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ScheduleTask } from './storage.ts'
-import type { ScheduleDeliveryReceipt } from './types.ts'
+import type { ScheduleDeliveryReceipt, ScheduleId, ScheduleRefusalRecord } from './types.ts'
 
 /** One retained delivery's sort position. */
 export interface ScheduleInboxCursor {
@@ -70,4 +70,27 @@ export function listInboxDeliveries(
     }
   }
   return page
+}
+
+/** Retained, confirmed pre-enqueue failure and the task the owner can inspect. */
+export interface ScheduleInboxRefusal {
+  /** Task whose existing destination Session was missing. */
+  readonly taskId: ScheduleId
+  /** Current task name for the owner to recognize. */
+  readonly title: string
+  /** Stored run identity, time, and trigger without the missing Session id. */
+  readonly refusal: ScheduleRefusalRecord
+}
+
+/**
+ * Project each retained refusal from a current snapshot without activating a Session.
+ * @param tasks - task values from the same owner Runtime.
+ * @returns retained failures with their owning task names.
+ */
+export function* iterateInboxRefusals(tasks: Iterable<readonly [ScheduleId, ScheduleTask]>): Iterable<ScheduleInboxRefusal> {
+  for (const [taskId, task] of tasks) {
+    for (const { afterMessageId: _anchor, ...refusal } of task.refusalHistory?.records ?? []) {
+      yield { taskId, title: task.record.title, refusal }
+    }
+  }
 }

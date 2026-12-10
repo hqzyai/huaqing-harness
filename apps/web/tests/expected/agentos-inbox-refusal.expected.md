@@ -1,0 +1,1 @@
+- text: Not delivered. The target conversation no longer exists.

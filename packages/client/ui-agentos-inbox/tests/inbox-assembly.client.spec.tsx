@@ -9,6 +9,7 @@ import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { createSlotRenderer, StaticRemoteAccess } from '@deepseek-ai/dsh-client-test-runtime'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { ScheduleId } from '@deepseek-ai/dsh-schedule/client'
 import { SessionSeq, type SessionId } from '@deepseek-ai/dsh-session'
 import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
@@ -109,6 +110,11 @@ it('registers the real generated namespace, localized navigation, and authorized
     }
   })
   const { ctx, fiber, locale, openSession, slots } = await fixture(true, { call, open })
+  const openRecords = vi.fn<(id: ScheduleId) => void>()
+  ctx.provide('scheduleNavigation', { openRecords })
+  const id = brandString<ScheduleId>('retained-schedule')
+  inboxFace(slots).openSchedule?.(id)
+  expect(openRecords).toHaveBeenCalledWith(id)
   expect(ctx.get('remote.employeeInbox')).toBeDefined()
   const [nav] = slots.entries('sidebar.panellist')
   if (nav === undefined) throw new Error('Expected notifications navigation')

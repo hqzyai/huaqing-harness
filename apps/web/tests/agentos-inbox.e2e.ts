@@ -7,9 +7,11 @@ import { expect, it, onTestFailed, onTestFinished } from 'vitest'
 import type {} from '@deepseek-ai/dsh-attachment'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { createUserMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
+import { createAfterScheduleRecord } from '@deepseek-ai/dsh-schedule'
+import type { ScheduleId } from '@deepseek-ai/dsh-schedule/client'
 import { SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-tool-present/types'
-import { launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
+import { compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
 import { newEnglishPage, saveFailureShot } from './support.ts'
 import { openSyntheticSession } from './synthetic-session.ts'
 
@@ -164,4 +166,45 @@ it.skipIf(webSnapshotMode() === 'record')('synchronizes bulk reads across open b
   await saved.row(FILE).getByText('Read', { exact: true }).waitFor()
   await saved.row(later).getByText('Unread', { exact: true }).waitFor()
   expect(tripwire.pageErrors).toEqual([])
+}, 120_000)
+
+it.skipIf(webSnapshotMode() === 'record')('opens the saved task records from a real Schedule refusal notice', async () => {
+  const scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, publicMount: { prefix: MOUNT } })
+  onTestFinished(() => scaffold.close())
+  await seedPublication(scaffold)
+  const id = brandString<ScheduleId>('inbox-missing-target-task')
+  const target = brandString<SessionId>('inbox-missing-target-session')
+  const title = 'Review the unavailable conversation'
+  const now = Date.now()
+  const instant = new Date(now).toISOString()
+  const schedule = scaffold.ctx.storageDomain.get('schedule')
+  if (schedule === undefined) throw new Error('Schedule domain was not opened')
+  await schedule.table('tasks').put(id, {
+    record: createAfterScheduleRecord(id, 'Check the missing destination', 3600, now, title),
+    target: { kind: 'session', sessionId: target }, involvedSessionIds: [target], status: 'active',
+    createdAt: instant, updatedAt: instant,
+    deliveryHistory: { records: [], earlierRecordsUnavailable: false, earlierRecordsPruned: false },
+  })
+  await expect(scaffold.ctx.schedule.run({ id })).rejects.toThrow()
+  expect(await scaffold.ctx.schedule.view({ id })).toMatchObject({ lastRefusalId: expect.any(String) })
+
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await newEnglishPage(browser)
+  onTestFailed(() => saveFailureShot(page, 'web-e2e-agentos-inbox-refusal'))
+  const inbox = await openNotification(page, scaffold.authenticatedUrl, 2)
+  const row = inbox.row(title)
+  const reason = row.getByText('Not delivered. The target conversation no longer exists.', { exact: true })
+  await reason.waitFor()
+  const expected = fileURLToPath(new URL('./expected/agentos-inbox-refusal.expected.md', import.meta.url))
+  await compareOrRefreshGolden(expected, await reason.ariaSnapshot(), webSnapshotMode())
+  await row.getByRole('button', { name: 'Mark as read', exact: true }).press('Enter')
+  await row.getByText('Read', { exact: true }).waitFor()
+  const action = row.getByRole('button', { name: 'View run records', exact: true })
+  expect(await action.evaluate(element => element === element.ownerDocument.activeElement)).toBe(true)
+  await notificationsButton(page).getByText('1 unread', { exact: true }).waitFor({ state: 'attached' })
+  await action.press('Enter')
+  const detail = page.getByRole('complementary', { name: 'Task details', exact: true })
+  await detail.getByRole('region', { name: 'Not delivered', exact: true }).waitFor()
+  expect(await detail.getByRole('tab', { name: 'Records', exact: true }).getAttribute('aria-selected')).toBe('true')
 }, 120_000)

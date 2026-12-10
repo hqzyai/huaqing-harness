@@ -1,9 +1,9 @@
 /** Durable read flags keyed by the authoritative publication or delivery identity. */
 import { createHash } from 'node:crypto'
-import type { MessageId } from '@deepseek-ai/dsh-llm/types'
 import type { SessionId, SessionSeq } from '@deepseek-ai/dsh-session/types'
 import { defineDomain } from '@deepseek-ai/dsh-storage-domain'
 import { z } from 'zod/v4'
+import { inboxCoordinate } from './inbox-order.ts'
 import type { EmployeeInboxMessageId } from './types.ts'
 
 const readTime = z.number().int().min(0)
@@ -40,9 +40,7 @@ function hash(coordinate: readonly (string | number)[]): string {
  * @returns key for the owner's read mark.
  */
 export function inboxReadKey(id: EmployeeInboxMessageId): string {
-  return id.kind === 'artifact'
-    ? hash([id.kind, id.sessionId, id.eventSeq, id.fileIndex])
-    : hash([id.kind, id.sessionId, id.messageId])
+  return hash(inboxCoordinate(id))
 }
 
 /**
@@ -52,7 +50,7 @@ export function inboxReadKey(id: EmployeeInboxMessageId): string {
  * @returns its read time if a committed capture covered it.
  */
 export function bulkReadTime(saved: InboxBulkRead, id: EmployeeInboxMessageId): number | undefined {
-  if (id.kind === 'schedule') return saved.deliveries[inboxReadKey(id)]
+  if (id.kind !== 'artifact') return saved.deliveries[inboxReadKey(id)]
   return saved.publications[hash(['artifact-session', id.sessionId])]
     ?.find(({ through }) => id.eventSeq <= through)?.readAt
 }
@@ -61,14 +59,14 @@ export function bulkReadTime(saved: InboxBulkRead, id: EmployeeInboxMessageId): 
  * Extend read coverage to the positions captured by one mark-all action.
  * @param previous - last committed coverage.
  * @param publicationCut - highest retained publication sequence per accessible Session.
- * @param deliveryCut - retained Schedule message identities.
+ * @param scheduleCut - retained delivery and refusal identities.
  * @param readAt - acknowledgment time assigned to new positions.
  * @returns a single value to commit atomically with both sources.
  */
 export function extendBulkRead(
   previous: InboxBulkRead,
   publicationCut: ReadonlyMap<SessionId, SessionSeq>,
-  deliveryCut: readonly { readonly sessionId: SessionId; readonly messageId: MessageId }[],
+  scheduleCut: Iterable<Exclude<EmployeeInboxMessageId, { kind: 'artifact' }>>,
   readAt: number,
 ): InboxBulkRead {
   const publications = { ...previous.publications }
@@ -79,8 +77,8 @@ export function extendBulkRead(
     if (last === undefined || through > last.through) publications[session] = [...ranges, { through, readAt }]
   }
   const deliveries: Record<string, number> = {}
-  for (const { sessionId, messageId } of deliveryCut) {
-    const id = inboxReadKey({ kind: 'schedule', sessionId, messageId })
+  for (const source of scheduleCut) {
+    const id = inboxReadKey(source)
     deliveries[id] = previous.deliveries[id] ?? readAt
   }
   return { publications, deliveries }

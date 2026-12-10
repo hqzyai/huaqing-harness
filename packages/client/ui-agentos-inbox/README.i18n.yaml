@@ -3,23 +3,23 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/ui-agentos-inbox/README.md
 /:
-  en: 60b15201861223b4
-  zh: c036344c31f3cd5d
+  en: ada9738c87c6dd6f
+  zh: bfcc8b6f87982ed1
 /deepseek-ai-dsh-client-ui-agentos-inbox:
   en: 2a7f5bf26fa04c23
   zh: 7dcf4021fa51564f
 /deepseek-ai-dsh-client-ui-agentos-inbox/summary:
-  en: 6211d4e2523c3f5c
-  zh: 52b2ff1ffe4d3dea
+  en: 422ac1bff9f0e870
+  zh: 97388518e045b26c
 /deepseek-ai-dsh-client-ui-agentos-inbox/table-of-contents:
   en: 122f0d41696980b1
   zh: 62a84415d9316418
 /deepseek-ai-dsh-client-ui-agentos-inbox/use-this-package:
-  en: 1c95f73dc99edc29
-  zh: 71ea50e55e7b45a1
+  en: e335cd947db89fb2
+  zh: 4969017af5f895ae
 /deepseek-ai-dsh-client-ui-agentos-inbox/understand-the-implementation:
-  en: b0291da44de4121e
-  zh: 3b0649045c6dadad
+  en: 1b50eac15213f568
+  zh: cd63a08d713ecd15
 /deepseek-ai-dsh-client-ui-agentos-inbox/model-experience:
   en: 065ea6adc3d6ccd2
   zh: 48e5b4fd08aa2fd1
@@ -27,8 +27,8 @@
   en: 2f595a61d49e62b0
   zh: d3fb8ebfa0588259
 /deepseek-ai-dsh-client-ui-agentos-inbox/known-limitations-and-deferred-work:
-  en: 4fb9a31ef502e014
-  zh: 35611fbc3916a2a3
+  en: 57c2f5587ce5360b
+  zh: 64bf58022a37ad80
 /deepseek-ai-dsh-client-ui-agentos-inbox/known-limitations-and-deferred-work/dev-note:
   en: 0bc535a289b49583
   zh: d1a4556895d1b99e

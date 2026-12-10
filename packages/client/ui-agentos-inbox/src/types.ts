@@ -1,5 +1,6 @@
 /** Browser-safe types for the inbox of one employee Runtime. */
 import type { MessageId } from '@deepseek-ai/dsh-llm/types'
+import type { ScheduleId, ScheduleRefusalId, ScheduleRefusalRecord } from '@deepseek-ai/dsh-schedule/client'
 import type { SessionId, SessionSeq } from '@deepseek-ai/dsh-session/types'
 
 /** Position of an explicitly published file in a Session presentation. */
@@ -17,8 +18,18 @@ export interface EmployeeInboxScheduleId {
   readonly messageId: MessageId
 }
 
+/** One confirmed missing-target run in the owner Runtime. */
+export interface EmployeeInboxRefusalId {
+  /** Identifies a run that never entered a Session inbox. */
+  readonly kind: 'schedule-refusal'
+  /** Task that recorded the refusal. */
+  readonly taskId: ScheduleId
+  /** Stable identity of the failed attempt within that task. */
+  readonly refusalId: ScheduleRefusalId
+}
+
 /** Identity of a retained source record in this Runtime. */
-export type EmployeeInboxMessageId = EmployeeInboxArtifactId | EmployeeInboxScheduleId
+export type EmployeeInboxMessageId = EmployeeInboxArtifactId | EmployeeInboxScheduleId | EmployeeInboxRefusalId
 
 interface EmployeeInboxTimedItem {
   /** Time of the persisted publication or delivery, in Unix milliseconds. */
@@ -43,8 +54,18 @@ export interface EmployeeInboxSchedule extends EmployeeInboxTimedItem {
   readonly trigger?: 'scheduled' | 'manual' | 'source'
 }
 
-/** A message projected from a retained publication or delivery. */
-export type EmployeeInboxItem = EmployeeInboxArtifact | EmployeeInboxSchedule
+/** A Schedule attempt that the Host confirmed could not reach its target. */
+export interface EmployeeInboxRefusal extends EmployeeInboxTimedItem {
+  readonly kind: 'schedule-refusal'
+  readonly id: EmployeeInboxRefusalId
+  /** Task name for the employee inbox row. */
+  readonly title: string
+  /** Stored trigger for the refused attempt. */
+  readonly trigger: ScheduleRefusalRecord['trigger']
+}
+
+/** A message projected from a retained publication or Schedule run. */
+export type EmployeeInboxItem = EmployeeInboxArtifact | EmployeeInboxSchedule | EmployeeInboxRefusal
 
 /** Exclusive sort position returned with an inbox page. */
 export interface EmployeeInboxCursor {

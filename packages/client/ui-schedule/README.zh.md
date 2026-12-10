@@ -65,6 +65,8 @@ Peer 可读取 `schedule/catalog` 时，插件注册现有 `schedules` 主面板
 
 管理页、任务页签、行标记和会话页头投影共享一个可观察的 `schedule.catalog` 数据源。页头与会话行按固定投递目标筛选活动记录。修改使用基于任务 id 的 `schedule.create`、`schedule.edit` 和 `schedule.run`；历史使用任务标识和游标，不携带会话所有权参数。修改确认后发起新的权威读取；回读失败仍是目录错误，不将已经确认的写入改判为失败。
 
+Peer 可读取 `schedule/catalog` 时，客户端插件可通过 `ctx.scheduleNavigation.openRecords(id)` 打开自动化主面板并选中指定任务的已保存记录。面板等待目录读取完成，任务不可用时停留在列表。此操作无需激活会话。
+
 侧栏布局记录不保存打开参数，因此 `TaskTabBindings` 按会话和页签 id 在 localStorage 中保存任务标识，不保存任务内容，并清理已关闭页签的关联。可观察目录仅在被读取时订阅，在 Schedule 变更或连接重置时刷新，最后一个订阅退出后使未完成读取失效。
 
 </details>

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type {
   EmployeeInboxCursor, EmployeeInboxItem, EmployeeInboxListRequest, EmployeeInboxMessageId, EmployeeInboxPage,
 } from '@deepseek-ai/dsh-client-ui-agentos-inbox/types'
+import { inboxCoordinate } from '../inbox-order.ts'
 
 /** Owner-authorized operations consumed by the visible notifications page. */
 export interface InboxOperations {
@@ -32,9 +33,7 @@ const PAGE_SIZE = 20
  * @returns its browser-local React key.
  */
 export function inboxKey(id: EmployeeInboxMessageId): string {
-  return id.kind === 'artifact'
-    ? JSON.stringify([id.kind, id.sessionId, id.eventSeq, id.fileIndex])
-    : JSON.stringify([id.kind, id.sessionId, id.messageId])
+  return JSON.stringify(inboxCoordinate(id))
 }
 
 function mergePage(previous: EmployeeInboxPage | undefined, result: EmployeeInboxPage, append: boolean): EmployeeInboxPage {

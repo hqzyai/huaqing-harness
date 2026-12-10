@@ -29,6 +29,7 @@
  */
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
@@ -66,6 +67,19 @@ import { en as managerEn, ja as managerJa, es as managerEs, fr as managerFr, de 
 const MANAGER_NS = 'schedule.manager'
 const PANEL_ID = 'schedules' as MainPanelId
 
+declare module '@deepseek-ai/cordis' {
+  interface Context {
+    /** Open the automation records of a retained task in the main panel. */
+    scheduleNavigation: {
+      /**
+       * Show the task catalog and its recorded runs while the catalog is available.
+       * @param id - task to open.
+       */
+      openRecords(id: ScheduleId): void
+    }
+  }
+}
+
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Active Schedule catalog copy. */
@@ -78,7 +92,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 /** Required services for catalogs, ambient Session marks, the right Sidebar, Remote queries, linked-Session navigation, and access. */
 export const inject = [
   'slots', 'locale', 'remote', 'remote.schedule', 'conversation', 'uiConversation', 'uiWorkspace', 'sessions',
-  'workspaces', 'sidebarRightTabs', 'sidebarRight', 'remoteAccess',
+  'workspaces', 'sidebarRightTabs', 'sidebarRight', 'remoteAccess', 'layout',
 ]
 
 async function settle<T>(call: () => Promise<RemoteResult<T>>): Promise<RemoteResult<T> | undefined> {
@@ -221,6 +235,7 @@ export function apply(ctx: ClientContext): void {
     const startWithPrompt = (prompt: string): void => {
       ctx.uiWorkspace.startSession(undefined, { prompt, whenDraftExists: 'append' })
     }
+    const requests = createSnapshotStore<ScheduleId | undefined>(undefined)
     yield ctx.slots.inject('main', () => ctx.slots.register({
       name: 'main',
       key: PANEL_ID,
@@ -228,6 +243,10 @@ export function apply(ctx: ClientContext): void {
       store: createEditorStore(),
       inject: (): TaskManagerInjected => ({
         ...detail,
+        recordRequests: requests,
+        consumeRecordRequest: (id) => {
+          if (requests.getSnapshot() === id) requests.set(undefined)
+        },
         onNewTask: () => { startWithPrompt(t('host.createPrompt')) },
         onUseRecommendation: startWithPrompt,
         onClearEnded: async () => {
@@ -244,6 +263,15 @@ export function apply(ctx: ClientContext): void {
         },
       }),
     }, TaskManagerPage))
+    yield ctx.effect(() => ctx.provide('scheduleNavigation', {
+      openRecords(id) {
+        ctx.layout.selectPanel(PANEL_ID)
+        requests.set(id)
+      },
+    }), 'ui-schedule: publish records navigation')
+    yield ctx.effect(() => ctx.layout.panelInfo.subscribe(() => {
+      if (ctx.layout.panelInfo.getSnapshot().activePanelId !== PANEL_ID) requests.set(undefined)
+    }), 'ui-schedule: cancel unconsumed records navigation')
     yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
       name: 'sidebar.panellist',
       id: PANEL_ID,

@@ -7,7 +7,8 @@
   },
   "include": [
     "src/client",
-    "src/types.ts"
+    "src/types.ts",
+    "src/inbox-order.ts"
   ],
   "references": [
     {
@@ -29,6 +30,9 @@
       "path": "../../llm/llm"
     },
     {
+      "path": "../../schedule/schedule"
+    },
+    {
       "path": "../../typert/protocol"
     },
     {
@@ -42,6 +46,9 @@
     },
     {
       "path": "../ui-renderer"
+    },
+    {
+      "path": "../ui-schedule"
     },
     {
       "path": "../ui-sidebar"

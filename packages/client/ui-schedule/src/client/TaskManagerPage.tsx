@@ -1,5 +1,5 @@
 /** Cross-session retained reminders with local search and selection. */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { ChangeEvent, MouseEvent } from 'react'
 import clsx from 'clsx'
 import {
@@ -28,6 +28,10 @@ import css from './TaskManagerPage.module.css'
 export interface TaskManagerInjected extends TaskDetailInjected {
   /** Host task catalog with its query and deletion state. */
   readonly hooks: { readonly catalog: HostObservable<CatalogSnapshot<ScheduleCatalogEntry>> }
+  /** An external navigation request for one task's Records view. */
+  readonly recordRequests?: HostObservable<ScheduleId | undefined>
+  /** Clear the same request after the catalog has handled it. */
+  readonly consumeRecordRequest?: (id: ScheduleId) => void
   /**
    * Start a new Session, where a reminder is created by asking the model to
    * schedule it, using the existing new-conversation action.
@@ -60,6 +64,11 @@ export type TaskManagerPageProps = PropsRuntime<'main'>
   & PropsLocale<'schedule.manager'>
 
 type StatusFilter = 'all' | ScheduleCatalogEntry['status']
+
+const NO_RECORD_REQUEST: HostObservable<ScheduleId | undefined> = {
+  getSnapshot: () => undefined,
+  subscribe: () => () => {},
+}
 
 /** One catalog row: its name, live schedule, and next run; selecting it reports the control that holds focus. */
 function TaskRow({ record, selectedId, detailId, frequencyZone, now, t, onSelect }: {
@@ -115,7 +124,9 @@ function TaskRow({ record, selectedId, detailId, frequencyZone, now, t, onSelect
  * @returns the searchable task list beside the selected task's detail.
  */
 export function TaskManagerPage(props: TaskManagerPageProps) {
-  const { useCatalog, onNewTask, onUseRecommendation, onClearEnded, onRetry, onCreateTask, t } = props
+  const { useCatalog, onNewTask, onUseRecommendation, onClearEnded, onRetry, onCreateTask,
+    recordRequests = NO_RECORD_REQUEST, consumeRecordRequest, t } = props
+  const requested = useSyncExternalStore(recordRequests.subscribe, recordRequests.getSnapshot, NO_RECORD_REQUEST.getSnapshot)
   const [createMenuOpen, setCreateMenuOpen] = useState(false)
   const [manualOpen, setManualOpen] = useState(false)
   const catalog = useCatalog(snapshot => snapshot)
@@ -185,6 +196,27 @@ export function TaskManagerPage(props: TaskManagerPageProps) {
     if (selectedId !== null && selected === undefined) setSelectedId(null)
     if (confirmId !== null && confirming === undefined) setConfirmId(null)
   }, [status, selectedId, selected, confirmId, confirming])
+
+  useEffect(() => {
+    if (status !== 'ready' || requested === undefined) return
+    if (!records.some(record => record.id === requested)) {
+      setSelectedId(null)
+      setManualOpen(false)
+      rowRef.current = null
+      consumeRecordRequest?.(requested)
+      headingRef.current?.focus()
+      return
+    }
+    if (selectedId !== requested) {
+      setManualOpen(false)
+      setSearch('')
+      setStatusFilter('all')
+      setSelectedId(requested)
+      return
+    }
+    setTab('records')
+    consumeRecordRequest?.(requested)
+  }, [status, records, requested, selectedId, setTab, consumeRecordRequest])
 
   const closeDetails = useCallback((): void => {
     setSelectedId(null)

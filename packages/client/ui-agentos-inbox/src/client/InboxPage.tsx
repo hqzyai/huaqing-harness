@@ -1,5 +1,6 @@
 /** Open a workspace notification and acknowledge it from the owner inbox. */
 import { useCallback, useId, useMemo, useRef, type RefObject } from 'react'
+import type { ScheduleId } from '@deepseek-ai/dsh-schedule/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { Button, IconAlarmClockOutlineRegular, IconArchiveOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -12,6 +13,8 @@ import css from './InboxPage.module.css'
 export interface InboxInjected extends InboxOperations {
   /** Open the existing Conversation that owns this notification. */
   readonly openSource: (id: SessionId) => void
+  /** Open saved automation runs when the current workspace exposes that panel. */
+  readonly openSchedule?: ((id: ScheduleId) => void) | undefined
   readonly hooks: {
     readonly language: {
       getSnapshot(): string
@@ -26,7 +29,7 @@ export type InboxPageProps = PropsLocale<'employeeInbox'> & InjectFace<InboxInje
 /**
  * Restore focus to the source button when React detaches a focused read control.
  * @param button - mark-as-read button supplied by React.
- * @param source - current button opening the source conversation.
+ * @param source - action opening the source conversation or saved automation runs.
  * @returns a cleanup when React has attached a button.
  */
 export function focusSourceAfterRead(
@@ -38,7 +41,7 @@ export function focusSourceAfterRead(
   }
 }
 
-function InboxRow({ item, t, formats, busy, marking, failed, openSource, acknowledge }: {
+function InboxRow({ item, t, formats, busy, marking, failed, openSource, openSchedule, acknowledge }: {
   item: EmployeeInboxItem
   t: InboxPageProps['t']
   formats: { time: Intl.DateTimeFormat; bytes: Intl.NumberFormat }
@@ -46,20 +49,24 @@ function InboxRow({ item, t, formats, busy, marking, failed, openSource, acknowl
   marking: boolean
   failed: boolean
   openSource: InboxInjected['openSource']
+  openSchedule: InboxInjected['openSchedule']
   acknowledge: ReturnType<typeof useInbox>['acknowledge']
 }) {
   const titleId = useId()
   const openSourceButton = useRef<HTMLButtonElement>(null)
   const markButton = useCallback((button: HTMLButtonElement | null) => focusSourceAfterRead(button, openSourceButton), [])
-  const open = useCallback(() => { openSource(item.id.sessionId) }, [item, openSource])
+  const open = useCallback(() => {
+    if (item.kind === 'schedule-refusal') openSchedule?.(item.id.taskId)
+    else openSource(item.id.sessionId)
+  }, [item, openSchedule, openSource])
   const mark = useCallback(() => { if (!busy) void acknowledge(item.id) }, [acknowledge, busy, item])
   const unread = item.readAt === undefined
   const occurred = new Date(item.occurredAt)
-  const title = item.kind === 'artifact' ? item.name : t('task')
-  const trigger = item.kind === 'schedule' ? item.trigger : undefined
+  const title = item.kind === 'artifact' ? item.name : item.kind === 'schedule-refusal' ? item.title : t('task')
+  const label = item.kind === 'schedule-refusal' ? t('openSchedule') : t('openSource')
   const detail = item.kind === 'artifact'
     ? <>{t('artifact')} · {formats.bytes.format(item.bytes)}</>
-    : trigger && t(trigger)
+    : item.trigger && t(item.trigger)
 
   return (
     <li className={css.row} aria-busy={marking || undefined}>
@@ -69,6 +76,7 @@ function InboxRow({ item, t, formats, busy, marking, failed, openSource, acknowl
           <h2 id={titleId}>{title}</h2>
           <div className={css.metadata}>
             {detail !== undefined && <span>{detail}</span>}
+            {item.kind === 'schedule-refusal' && <span>{t('missingTarget')}</span>}
             <time dateTime={occurred.toISOString()}>{formats.time.format(occurred)}</time>
             <span className={unread ? css.unread : undefined}>{t(unread ? 'unread' : 'read')}</span>
           </div>
@@ -76,9 +84,11 @@ function InboxRow({ item, t, formats, busy, marking, failed, openSource, acknowl
         </div>
       </div>
       <div className={css.actions}>
-        <Button ref={openSourceButton} size="sm" variant="outline" aria-describedby={titleId} onClick={open}>
-          {t('openSource')}
-        </Button>
+        {(item.kind !== 'schedule-refusal' || openSchedule !== undefined) && (
+          <Button ref={openSourceButton} size="sm" variant="outline" aria-describedby={titleId} onClick={open}>
+            {label}
+          </Button>
+        )}
         {unread && (
           <Button ref={markButton} size="sm" variant="outline" aria-describedby={titleId} aria-disabled={busy || undefined}
             onClick={mark}>
@@ -95,7 +105,7 @@ function InboxRow({ item, t, formats, busy, marking, failed, openSource, acknowl
  * @param props - owner-authorized operations and localized text.
  * @returns the notifications panel.
  */
-export function InboxPage({ readPage, follow, markRead, markAllRead, openSource, useLanguage, t }: InboxPageProps) {
+export function InboxPage({ readPage, follow, markRead, markAllRead, openSource, openSchedule, useLanguage, t }: InboxPageProps) {
   const title = useId()
   const language = useLanguage(value => value)
   const formats = useMemo(() => ({
@@ -136,7 +146,8 @@ export function InboxPage({ readPage, follow, markRead, markAllRead, openSource,
             {items.map((item) => {
               const key = inboxKey(item.id)
               return <InboxRow key={key} item={item} t={t} formats={formats} busy={markingAny}
-                marking={marking === key} failed={markFailure === key} openSource={openSource} acknowledge={acknowledge} />
+                marking={marking === key} failed={markFailure === key} openSource={openSource}
+                openSchedule={openSchedule} acknowledge={acknowledge} />
             })}
           </ul>
         )}

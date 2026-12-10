@@ -6,7 +6,7 @@ export const namespace = 'employeeInbox'
 /** English notifications and recovery controls. */
 export const en = {
   title: 'Notifications',
-  summary: 'File publications and task deliveries in this workspace.',
+  summary: 'File publications and automation updates in this workspace.',
   list: 'Workspace notifications',
   empty: 'No notifications yet.',
   loading: 'Loading notifications',
@@ -23,6 +23,8 @@ export const en = {
   markAllFailed: 'Could not mark all notifications as read.',
   markFailed: 'Could not mark this notification as read.',
   openSource: 'Open source conversation',
+  openSchedule: 'View run records',
+  missingTarget: 'Not delivered. The target conversation no longer exists.',
   loadMore: 'Load more',
   loadFailed: 'Could not load notifications.',
   retry: 'Retry',
@@ -33,7 +35,7 @@ export const en = {
 /** Simplified Chinese notifications and recovery controls. */
 export const zh: Record<keyof typeof en, string> = {
   title: '消息',
-  summary: '查看当前工作区的文件发布和任务投递消息。',
+  summary: '查看当前工作区的文件发布和自动化消息。',
   list: '工作区消息',
   empty: '暂无消息',
   loading: '正在加载消息',
@@ -50,6 +52,8 @@ export const zh: Record<keyof typeof en, string> = {
   markAllFailed: '暂时无法将全部消息标为已读',
   markFailed: '暂时无法将这条消息标为已读',
   openSource: '打开来源会话',
+  openSchedule: '查看运行记录',
+  missingTarget: '未投递，目标会话已不存在',
   loadMore: '加载更多',
   loadFailed: '暂时无法加载消息',
   retry: '重试',

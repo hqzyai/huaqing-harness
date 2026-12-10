@@ -4,7 +4,7 @@ English | [中文](development-milestones.zh.md)
 
 ## Goal and scope
 
-Deliver the employee Web plugins in `feat/add-plugin` and verify the employee profile as one Runtime image. A supplies employee login. This delivery covers the employee UI, business tasks, artifacts, inbox, automation, and Runtime composition. The experts and skills plugin and its entry actions are outside this delivery. This milestone defers employee archive management and its acceptance.
+Deliver the employee Web plugins in `feat/add-plugin` and verify the employee profile as one Runtime image. A supplies employee login. This delivery covers the employee UI, business tasks, artifacts, inbox, automation, and Runtime composition. The experts and skills plugin and its entry actions are outside this delivery. This milestone defers the employee settings page for archived conversations and its restore actions. Personal center is in scope. Its enterprise IM connection is deferred.
 
 ## Plugin sequence
 
@@ -18,7 +18,7 @@ Deliver the employee Web plugins in `feat/add-plugin` and verify the employee pr
 | EMP-06 | `ui-agentos-employee-shell` | Mount employee home, authorised navigation and settings with A employee and usage data. | Personal center, home greeting, and monthly budget notice implemented. Integration with A business grants is pending | Cookie contract, local A proxy and narrow-screen Chromium passed; paired deployment pending |
 | EMP-07 | `ui-agentos-tasks` | Persist material and confirmation state and verify an OA draft can be reconciled and corrected. | Pending | Pending |
 | EMP-08 | `dsh-client-ui-artifacts` | List authorised cross-Session deliveries and preview the published file version. | Immutable publication, paged search and filters, text, raster image, PDF and Office previews, and download implemented; OA artifacts pending | Owner access, Chromium and packaged Office conversion passed; paired deployment pending |
-| EMP-09 | `ui-agentos-inbox` | Restore per-employee durable notifications and read state after reconnect. | Instance publications, Schedule deliveries, individual and bulk read state, and unread count implemented; organization messages pending | Restart and Chromium recovery passed; paired deployment pending |
+| EMP-09 | `ui-agentos-inbox` | Restore per-employee durable notifications and read state after reconnect. | Instance publications, Schedule deliveries and missing-target runs, individual and bulk read state, and unread count implemented; organization messages pending | Restart and Chromium recovery passed; paired deployment pending |
 | EMP-10 | AgentOS Runtime composition | Load all feature entries from one built image and verify the A route and two independent employees. | Employee Web mounts the verified components | Built CLI, offline Linux image and isolated A proxy checks passed. Deployed employee acceptance is pending |
 
 ## Plugin development records
@@ -119,6 +119,10 @@ Use **Mark all as read** to acknowledge all retained workspace notifications. Th
 The Notifications navigation entry shows the number of unread retained messages. The owner-only `employeeInbox.unreadCount` Remote counts authorized file publications and distinct Schedule messages from the same read records used by the inbox. The count is refreshed on delivery, read acknowledgment and reconnection. The collapsed sidebar shows 99+ above 99 and its accessible description carries the exact count. Built Chromium verified that two unread items appear before opening Notifications, the badge disappears when both are read, and a later publication displays one unread. In the packaged restart check, a previously read publication kept its acknowledgment time, and the overdue Schedule delivery was the only unread notification. After reading it and restarting again with the same volume, both read times, both Sessions, the sealed bytes and the delivery receipt remained available.
 
 The built Chromium inbox replay opens two independent browser contexts before acknowledging the retained notifications. Both update the read status and clear their counts without a reload. A later publication appears unread in both contexts and stays unread in a fresh context. Both browser tests in `apps/web/tests/agentos-inbox.e2e.ts` passed.
+
+When Schedule confirms an existing target Session is missing, the inbox projects that attempt from the persisted task history. The notice shows the task title, trigger and refusal time. The owner can mark it read by its task and refusal identities, and a bulk acknowledgment includes only the captured attempts. **View run records** opens the task’s Records tab without activating a Session. The organization inbox still needs the A employee notification API. Schedule exposes the stored attempts to the Host through `inboxRefusals()` and `hasInboxRefusal(id, refusalId)`. The client navigation calls `scheduleNavigation.openRecords(id)` while the Peer has Schedule catalog access.
+
+`pnpm exec vitest run --maxWorkers=2 packages/client/ui-agentos-inbox/tests packages/client/ui-schedule/tests packages/schedule/schedule/tests/delivery-history.spec.ts` passed 847 tests. The coverage run for the Inbox source passed at 100%. `pnpm run build` passed all 10 checks. `DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-inbox.e2e.ts apps/web/tests/schedule-after.e2e.ts` passed 16 checks, including saved refusal and notice, read status, and keyboard navigation into the task’s Records tab. The three Runtime catalog and smoke files also passed 17 checks with the built macOS CLI. The packaged Linux revision recorded under EMP-10 precedes this inbox change.
 
 ### EMP-05 and EMP-10 AgentOS Runtime
 

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { contextMenuHook, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -208,6 +209,24 @@ function mount(
     },
   }
 }
+
+it('waits for the catalog before opening a paused task and returns focus if the next task has disappeared', () => {
+  const requests = createSnapshotStore<ScheduleId | undefined>(paused.id)
+  const mounted = mount({ status: 'loading', records: [] }, en, {
+    recordRequests: requests,
+    consumeRecordRequest: (id) => { if (requests.getSnapshot() === id) requests.set(undefined) },
+  }, { startAtAll: false })
+
+  expect(requests.getSnapshot()).toBe(paused.id)
+  mounted.update({ status: 'ready', records: [paused] })
+  expectDetailView(en, 'records')
+  expect(requests.getSnapshot()).toBeUndefined()
+
+  act(() => { requests.set(at.id) })
+  expect(screen.queryByRole('complementary', { name: en['detail.label'] })).toBeNull()
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: en.title }))
+  expect(requests.getSnapshot()).toBeUndefined()
+})
 
 function taskNames(): string[] {
   return within(screen.getByRole('list', { name: en['list.label'] })).queryAllByRole('button')

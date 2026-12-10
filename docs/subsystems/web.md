@@ -165,7 +165,7 @@ List and mark retained notifications for the authenticated owner of this Runtime
 
 ```ts cordis-catalog
 /**
- * Read retained publications and acknowledged Schedule deliveries.
+ * Read retained publications and acknowledged or refused Schedule runs.
  * @param request - bounded page size and optional exclusive cursor.
  * @param signal - caller cancellation.
  * @returns the next page with the owner's recorded read flags.
@@ -175,7 +175,7 @@ List and mark retained notifications for the authenticated owner of this Runtime
 /**
  * Count unread retained notifications from all accessible Sessions.
  * @param signal - caller cancellation.
- * @returns the exact number of unread sealed receipts and distinct delivery messages.
+ * @returns the exact number of unread retained publications and Schedule events.
  */
 @Remote async unreadCount(signal: AbortSignal): Promise<number>
 
@@ -188,7 +188,7 @@ List and mark retained notifications for the authenticated owner of this Runtime
 @Remote async markRead(id: EmployeeInboxMessageId, signal: AbortSignal): Promise<EmployeeInboxReadReceipt>
 
 /**
- * Mark a captured set of retained publications and deliveries read in one durable write.
+ * Mark a captured set of retained publications and Schedule events read in one durable write.
  * @param signal - caller cancellation until the write begins.
  * @returns when the captured records have been durably acknowledged.
  */

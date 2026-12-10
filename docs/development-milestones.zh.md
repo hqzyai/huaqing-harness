@@ -4,7 +4,7 @@
 
 ## 目标和范围
 
-在 `feat/add-plugin` 交付员工 Web 插件，并通过同一 Runtime 镜像验收员工配置。A 端负责员工登录。本次开发包括员工界面、业务任务、产物、消息、自动化和 Runtime 装配。专家与技能插件及其入口不在本次范围。员工版的已归档会话管理及其验收暂缓。
+在 `feat/add-plugin` 交付员工 Web 插件，并通过同一 Runtime 镜像验收员工配置。A 端负责员工登录。本次开发包括员工界面、业务任务、产物、消息、自动化和 Runtime 装配。专家与技能插件及其入口不在本次范围。本期暂缓员工设置中的「已归档会话」页面和恢复操作。个人中心仍在本期范围内，其中的企业 IM 连接暂缓。
 
 ## 插件开发顺序
 
@@ -18,7 +18,7 @@
 | EMP-06 | `ui-agentos-employee-shell` | 接入 A 端员工及用量数据，挂载员工首页、授权导航和设置。 | 个人中心、首页问候和月度预算提示已实现，A 端业务权限待接入 | Cookie 协议、本地 A 端代理和窄屏 Chromium 通过，待配套部署 |
 | EMP-07 | `ui-agentos-tasks` | 持久化材料和确认状态，验证 OA 草稿可对账和更正。 | 待开发 | 待验收 |
 | EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 文件封存、跨会话搜索与分页筛选、文本、栅格图片、PDF 和 Office 预览、下载已实现，OA 产物待联调 | 权限、Chromium 和打包镜像 Office 转换通过，待配套部署 |
-| EMP-09 | `ui-agentos-inbox` | 重连后恢复每位员工的消息及已读状态。 | 实例内产物、自动化投递、逐条及批量已读持久化和未读计数已实现，组织消息待对接 | 重启和 Chromium 恢复通过，待配套部署 |
+| EMP-09 | `ui-agentos-inbox` | 重连后恢复每位员工的消息及已读状态。 | 实例内产物、自动化投递及目标缺失通知、逐条及批量已读持久化和未读计数已实现，组织消息待对接 | 重启和 Chromium 恢复通过，待配套部署 |
 | EMP-10 | AgentOS Runtime 装配 | 从同一制品加载各插件，验证 A 端入口和两位员工的数据隔离。 | 员工 Web 已启用完成的插件 | 构建后 CLI、断网 Linux 镜像及本地 A 端代理联调通过，待部署环境员工验收 |
 
 ## 插件开发记录
@@ -119,6 +119,10 @@ PNG、JPEG、GIF 和 WebP 预览从 `api/artifacts.download` 读取同一封存�
 消息导航显示当前未读总数。仅 owner 可调用 `employeeInbox.unreadCount`。Host 对同一实例内获授权的产物发布与去重后的自动化消息，使用列表共用的持久已读记录统计总数。新投递、标记已读和重连时刷新计数。窄侧栏在未读超过 99 时显示 99+，无障碍描述仍提供精确数字。Chromium 回放验证打开消息页前显示 2 条，全部已读后角标消失，随后发布新产物时显示 1 条。打包镜像挂载同一数据卷重启后，产物消息保留原已读时间，唯一未读项是停机期间到期的自动化通知。标记后再次重启，两个已读时间、两个会话、封存原件和投递回执均可读取。
 
 Chromium 通知回放在两个独立浏览器上下文均已打开时执行全部已读。两个页面无需刷新即同步已读状态和未读角标。随后发布的产物在两个页面均为未读，在新浏览器上下文中也保留未读状态。`apps/web/tests/agentos-inbox.e2e.ts` 的两项 Chromium 测试通过。
+
+Schedule 确认已有目标会话不存在后，消息页从持久化的任务历史读取对应尝试。通知显示任务名称、触发来源和未投递时间。实例所有者可按任务与尝试标识逐条已读，批量已读仅覆盖该次读取捕获的尝试。「查看运行记录」直接打开对应任务的记录页签，无需激活会话。组织消息仍依赖 A 端提供员工消息接口。Schedule 通过宿主方法 `inboxRefusals()` 和 `hasInboxRefusal(id, refusalId)` 提供已保存的尝试。当前 Peer 有任务目录读取权限时，消息页调用 `scheduleNavigation.openRecords(id)`。
+
+`pnpm exec vitest run --maxWorkers=2 packages/client/ui-agentos-inbox/tests packages/client/ui-schedule/tests packages/schedule/schedule/tests/delivery-history.spec.ts` 通过 847 项，消息插件定向源码覆盖率为 100%。`pnpm run build` 通过全部 10 项检查。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-inbox.e2e.ts apps/web/tests/schedule-after.e2e.ts` 通过 16 项，验证未投递记录和通知、已读状态以及键盘打开任务记录。使用构建后的 macOS CLI 运行 Runtime 目录和启动测试，通过 17 项。EMP-10 已记录的 Linux 镜像早于本轮消息改动。
 
 ### EMP-05 与 EMP-10 AgentOS Runtime
 

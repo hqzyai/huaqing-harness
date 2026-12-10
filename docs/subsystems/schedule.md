@@ -253,6 +253,20 @@ async inboxDeliverySnapshot( allows: (id: SessionId) => boolean, ): Promise<read
 async hasInboxDelivery(sessionId: SessionId, messageId: ScheduleInboxDelivery['messageId']): Promise<boolean>
 
 /**
+ * Capture confirmed missing-target runs for the authorized Runtime owner's inbox.
+ * @returns an iterable over the current durable task snapshot without opening target Sessions.
+ */
+async inboxRefusals(): Promise<Iterable<ScheduleInboxRefusal>>
+
+/**
+ * Check that the Runtime still retains a specific refusal for one task.
+ * @param id - task identity.
+ * @param refusalId - stored refusal identity in that task.
+ * @returns whether the task and refusal remain retained.
+ */
+async hasInboxRefusal(id: ScheduleId, refusalId: ScheduleRefusalId): Promise<boolean>
+
+/**
  * Read one page of saved deliveries without activating or reading a target Session.
  * @param request - Task identity, explicit page size, and optional exclusive cursor.
  * @returns Newest-first saved deliveries, or a task/cursor lookup failure.
@@ -331,7 +345,7 @@ async history(request: ScheduleDeliveryHistoryRequest): Promise<ScheduleDelivery
 async edit( request: ScheduleEditRequest, actorSessionId?: SessionId, signal?: AbortSignal, ): Promise<ScheduleEditResult>
 ```
 
-Types: [ScheduleInboxDelivery](../../packages/schedule/schedule/README.md) · [ScheduleInboxRequest](../../packages/schedule/schedule/README.md) · [SessionId](core.md)
+Types: [ScheduleInboxDelivery](../../packages/schedule/schedule/README.md) · [ScheduleInboxRefusal](../../packages/schedule/schedule/README.md) · [ScheduleInboxRequest](../../packages/schedule/schedule/README.md) · [SessionId](core.md)
 
 Source: [`packages/schedule/schedule/src/index.ts`](../../packages/schedule/schedule/src/index.ts)
 

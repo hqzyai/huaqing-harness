@@ -3,6 +3,7 @@ import { Service, type Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remote-access'
 import type {} from '@deepseek-ai/dsh-client-ui-artifacts'
 import type {} from '@deepseek-ai/dsh-schedule'
+import type { ScheduleId, ScheduleRefusalId } from '@deepseek-ai/dsh-schedule/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import type {} from '@deepseek-ai/dsh-tool-present/types'
@@ -10,8 +11,8 @@ import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typer
 import { bulkReadTime, employeeInboxDomain, extendBulkRead, inboxReadKey, type InboxBulkRead } from './domain.ts'
 import { compareInboxItems } from './inbox-order.ts'
 import type {
-  EmployeeInboxArtifact, EmployeeInboxListRequest, EmployeeInboxMessageId,
-  EmployeeInboxPage, EmployeeInboxReadReceipt, EmployeeInboxSchedule,
+  EmployeeInboxArtifact, EmployeeInboxItem, EmployeeInboxListRequest, EmployeeInboxMessageId,
+  EmployeeInboxPage, EmployeeInboxReadReceipt, EmployeeInboxRefusal, EmployeeInboxRefusalId, EmployeeInboxSchedule,
 } from './types.ts'
 
 declare module '@deepseek-ai/cordis' {
@@ -25,11 +26,20 @@ const MAX_PAGE_SIZE = 100
 const MAX_ID_LENGTH = 512
 const MAX_DATE = 8_640_000_000_000_000
 
+function validKey(value: string): boolean {
+  return typeof value === 'string' && value.length !== 0 && value.length <= MAX_ID_LENGTH
+}
+
 function validId(id: EmployeeInboxMessageId): boolean {
-  if (typeof id.sessionId !== 'string' || id.sessionId.length === 0 || id.sessionId.length > MAX_ID_LENGTH) return false
+  if (id.kind === 'schedule-refusal') return validKey(id.taskId) && validKey(id.refusalId)
+  if (!validKey(id.sessionId)) return false
   if (id.kind === 'artifact') return Number.isSafeInteger(id.eventSeq) && id.eventSeq >= 0
     && Number.isSafeInteger(id.fileIndex) && id.fileIndex >= 0
-  return typeof id.messageId === 'string' && id.messageId.length > 0 && id.messageId.length <= MAX_ID_LENGTH
+  return validKey(id.messageId)
+}
+
+function refusalIdentity(taskId: ScheduleId, refusalId: ScheduleRefusalId): EmployeeInboxRefusalId {
+  return { kind: 'schedule-refusal', taskId, refusalId }
 }
 
 /** List and mark retained notifications for the authenticated owner of this Runtime. */
@@ -61,7 +71,7 @@ export class EmployeeInbox extends TypertRemoteService {
   }
 
   /**
-   * Read retained publications and acknowledged Schedule deliveries.
+   * Read retained publications and acknowledged or refused Schedule runs.
    * @param request - bounded page size and optional exclusive cursor.
    * @param signal - caller cancellation.
    * @returns the next page with the owner's recorded read flags.
@@ -81,16 +91,19 @@ export class EmployeeInbox extends TypertRemoteService {
         ? { ...before.id, publishedAt: before.occurredAt } : undefined
       const deliveriesBefore = before?.id.kind === 'schedule'
         ? { ...before.id, occurredAt: before.occurredAt } : undefined
-      const [publications, deliveries] = await Promise.all([
+      const through = before?.id.kind === 'schedule-refusal'
+        ? before.occurredAt - 1 : artifactCursor?.publishedAt
+      const [publications, deliveries, refusals] = await Promise.all([
         this.ctx.artifacts.listPublished(
           { limit, ...(artifactCursor === undefined ? {} : { before: artifactCursor }) },
-          scoped, allows, deliveriesBefore?.occurredAt,
+          scoped, allows, artifactCursor === undefined ? before?.occurredAt : undefined,
         ),
         this.ctx.schedule.inboxDeliveries({
           limit: limit + 1,
           ...(deliveriesBefore === undefined ? {} : { before: deliveriesBefore }),
-          ...(artifactCursor === undefined ? {} : { through: artifactCursor.publishedAt }),
+          ...(through === undefined ? {} : { through }),
         }, allows),
+        this.ctx.schedule.inboxRefusals(),
       ])
       scoped.throwIfAborted()
       const artifacts = publications.items.map(({ receipt, publishedAt, name, bytes }): EmployeeInboxArtifact => ({
@@ -100,7 +113,18 @@ export class EmployeeInbox extends TypertRemoteService {
         kind: 'schedule', id: { kind: 'schedule', sessionId, messageId }, occurredAt,
         ...(trigger === undefined ? {} : { trigger }),
       }))
-      const merged = [...artifacts, ...schedules].sort(compareInboxItems)
+      const merged: EmployeeInboxItem[] = [...artifacts, ...schedules].sort(compareInboxItems).slice(0, limit + 1)
+      for (const { taskId, title, refusal } of refusals) {
+        const row: EmployeeInboxRefusal = {
+          kind: 'schedule-refusal', id: refusalIdentity(taskId, refusal.id),
+          occurredAt: Date.parse(refusal.attemptedAt), title, trigger: refusal.trigger,
+        }
+        if (before !== undefined && compareInboxItems(row, before) <= 0) continue
+        const position = merged.findIndex(item => compareInboxItems(row, item) < 0)
+        if (position >= 0) merged.splice(position, 0, row)
+        else if (merged.length <= limit) merged.push(row)
+        if (merged.length > limit + 1) merged.pop()
+      }
       const domain = this.requireDomain()
       const captured = domain.global.get()
       const items = merged.slice(0, limit).map(item => ({ ...item, ...this.savedRead(item.id, domain, captured) }))
@@ -116,7 +140,7 @@ export class EmployeeInbox extends TypertRemoteService {
   /**
    * Count unread retained notifications from all accessible Sessions.
    * @param signal - caller cancellation.
-   * @returns the exact number of unread sealed receipts and distinct delivery messages.
+   * @returns the exact number of unread retained publications and Schedule events.
    */
   @Remote
   async unreadCount(signal: AbortSignal): Promise<number> {
@@ -124,7 +148,7 @@ export class EmployeeInbox extends TypertRemoteService {
     const scoped = AbortSignal.any([signal, this.lifetime.signal])
     const allows = (id: SessionId) => this.allows(id)
     return this.read(scoped, async () => {
-      const deliveries = await this.ctx.schedule.inboxDeliverySnapshot(allows)
+      const schedules = await this.captureSchedule(allows)
       return this.ctx.artifacts.withPublicationReceipts(scoped, allows, (publications) => {
         const domain = this.requireDomain()
         const captured = domain.global.get()
@@ -132,12 +156,11 @@ export class EmployeeInbox extends TypertRemoteService {
         for (const receipt of publications) {
           if (this.savedRead({ kind: 'artifact', ...receipt }, domain, captured) === undefined) unread++
         }
-        const unreadDeliveries = new Set<string>()
-        for (const delivery of deliveries) {
-          const id = { kind: 'schedule', ...delivery } as const
-          if (this.savedRead(id, domain, captured) === undefined) unreadDeliveries.add(inboxReadKey(id))
+        const unreadSchedules = new Set<string>()
+        for (const id of schedules) {
+          if (this.savedRead(id, domain, captured) === undefined) unreadSchedules.add(inboxReadKey(id))
         }
-        return unread + unreadDeliveries.size
+        return unread + unreadSchedules.size
       })
     })
   }
@@ -154,9 +177,11 @@ export class EmployeeInbox extends TypertRemoteService {
     if (!validId(id)) throw new RemoteError('gateway/bad-request', 'The inbox message identity is invalid.', {})
     const scoped = AbortSignal.any([signal, this.lifetime.signal])
     return this.read(scoped, async () => {
-      const exists = this.allows(id.sessionId) && (id.kind === 'artifact'
-        ? await this.ctx.artifacts.resolve(id, scoped) !== undefined
-        : await this.ctx.schedule.hasInboxDelivery(id.sessionId, id.messageId))
+      const exists = id.kind === 'schedule-refusal'
+        ? await this.ctx.schedule.hasInboxRefusal(id.taskId, id.refusalId)
+        : this.allows(id.sessionId) && (id.kind === 'artifact'
+          ? await this.ctx.artifacts.resolve(id, scoped) !== undefined
+          : await this.ctx.schedule.hasInboxDelivery(id.sessionId, id.messageId))
       scoped.throwIfAborted()
       if (!exists) throw new RemoteError('employee-inbox/not-found', 'The inbox message is unavailable.', {})
       return this.write(scoped, async (domain) => {
@@ -171,7 +196,7 @@ export class EmployeeInbox extends TypertRemoteService {
   }
 
   /**
-   * Mark a captured set of retained publications and deliveries read in one durable write.
+   * Mark a captured set of retained publications and Schedule events read in one durable write.
    * @param signal - caller cancellation until the write begins.
    * @returns when the captured records have been durably acknowledged.
    */
@@ -181,13 +206,13 @@ export class EmployeeInbox extends TypertRemoteService {
     const scoped = AbortSignal.any([signal, this.lifetime.signal])
     return this.read(scoped, () => this.write(scoped, async (domain) => {
       const allows = (id: SessionId) => this.allows(id)
-      const [publications, deliveries] = await Promise.all([
+      const [publications, schedules] = await Promise.all([
         this.ctx.artifacts.publicationWatermarks(scoped, allows),
-        this.ctx.schedule.inboxDeliverySnapshot(allows),
+        this.captureSchedule(allows),
       ])
       scoped.throwIfAborted()
       const readAt = Date.now()
-      await domain.global.set(extendBulkRead(domain.global.get(), publications, deliveries, readAt))
+      await domain.global.set(extendBulkRead(domain.global.get(), publications, schedules, readAt))
       this.invalidate()
       return { readAt }
     }))
@@ -216,6 +241,19 @@ export class EmployeeInbox extends TypertRemoteService {
       scoped.removeEventListener('abort', invalidate)
       this.followers.delete(invalidate)
     }
+  }
+
+  private async captureSchedule(
+    allows: (id: SessionId) => boolean,
+  ): Promise<Iterable<Exclude<EmployeeInboxMessageId, { kind: 'artifact' }>>> {
+    const [deliveries, refusals] = await Promise.all([
+      this.ctx.schedule.inboxDeliverySnapshot(allows),
+      this.ctx.schedule.inboxRefusals(),
+    ])
+    return (function* () {
+      for (const delivery of deliveries) yield { kind: 'schedule' as const, ...delivery }
+      for (const { taskId, refusal } of refusals) yield refusalIdentity(taskId, refusal.id)
+    })()
   }
 
   private requireOwner(): void {

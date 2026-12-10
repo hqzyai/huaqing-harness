@@ -121,6 +121,8 @@ One current JSON task has this envelope; the table key must equal `record.id`:
 
 Current writers store explicit target, status, involvement, and history, omit top-level `sessionId`, and keep timestamps absent when unknown. All admitted versions decode into one task type using optional fields and defaults, without row-level versions. Existing timing kinds and committed occurrences are preserved. Custom text starting with `DTSTART` selects RRULE; other text selects Cron with the chosen zone, and the Host validates it. Model authoring tools expose RRULE only; user labels say Custom/Customize.
 
+The Host methods `inboxRefusals()` and `hasInboxRefusal(id, refusalId)` support authorized consumers of retained missing-target attempts. The first returns an iterable over a captured task snapshot. The second checks the current store for that exact task and attempt. Both read task records without activating a Session.
+
 #### Timing record fields
 
 Every `record` contains the five common fields below, plus exactly the fields selected by `kind`. The decoder rejects missing or extra fields. Stored field names use camelCase; management inputs such as `after_seconds`, `every_seconds`, and `time_zone` are not stored under those names.

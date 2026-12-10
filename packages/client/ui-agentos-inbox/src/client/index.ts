@@ -8,6 +8,7 @@ import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import { IconMailReadOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
+import type {} from '@deepseek-ai/dsh-client-ui-schedule/client'
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import inboxRemote from '@deepseek-ai/dsh-client-ui-agentos-inbox/remote'
@@ -92,7 +93,13 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     }
     scope.remoteAccess.whenAccess('employeeInbox/list', function* () {
       yield scope.slots.inject('main', () => scope.slots.register({
-        name: 'main', key: PANEL_ID, locale: namespace, inject: () => face,
+        name: 'main', key: PANEL_ID, locale: namespace, inject: () => {
+          const target = scope.get('scheduleNavigation')
+          return {
+            ...face,
+            ...(target === undefined ? {} : { openSchedule: (id) => { target.openRecords(id) } }),
+          } satisfies InboxInjected
+        },
       }, InboxPage))
       yield scope.slots.inject('sidebar.panellist', () => scope.slots.register({
         name: 'sidebar.panellist', id: PANEL_ID, order: 16, label: () => t('title'),

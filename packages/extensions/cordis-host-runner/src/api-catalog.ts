@@ -1454,7 +1454,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     methods: [
       {
         signature: '@Remote async list(request: EmployeeInboxListRequest, signal: AbortSignal): Promise<EmployeeInboxPage>',
-        description: 'Read retained publications and acknowledged Schedule deliveries.',
+        description: 'Read retained publications and acknowledged or refused Schedule runs.',
         parameters: [{ name: 'request', description: 'bounded page size and optional exclusive cursor.' }, { name: 'signal', description: 'caller cancellation.' }],
         returns: 'the next page with the owner\'s recorded read flags.',
       },
@@ -1462,7 +1462,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         signature: '@Remote async unreadCount(signal: AbortSignal): Promise<number>',
         description: 'Count unread retained notifications from all accessible Sessions.',
         parameters: [{ name: 'signal', description: 'caller cancellation.' }],
-        returns: 'the exact number of unread sealed receipts and distinct delivery messages.',
+        returns: 'the exact number of unread retained publications and Schedule events.',
       },
       {
         signature: '@Remote async markRead(id: EmployeeInboxMessageId, signal: AbortSignal): Promise<EmployeeInboxReadReceipt>',
@@ -1472,7 +1472,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: '@Remote async markAllRead(signal: AbortSignal): Promise<EmployeeInboxReadReceipt>',
-        description: 'Mark a captured set of retained publications and deliveries read in one durable write.',
+        description: 'Mark a captured set of retained publications and Schedule events read in one durable write.',
         parameters: [{ name: 'signal', description: 'caller cancellation until the write begins.' }],
         returns: 'when the captured records have been durably acknowledged.',
       },
@@ -4094,6 +4094,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Check whether the task store retains the acknowledgment for one delivered message.',
         parameters: [{ name: 'sessionId', description: 'receipt\'s destination Session.' }, { name: 'messageId', description: 'receipt\'s delivered message identity.' }],
         returns: 'whether an acknowledgment with both coordinates exists.',
+      },
+      {
+        signature: 'async inboxRefusals(): Promise<Iterable<ScheduleInboxRefusal>>',
+        description: 'Capture confirmed missing-target runs for the authorized Runtime owner\'s inbox.',
+        parameters: [],
+        returns: 'an iterable over the current durable task snapshot without opening target Sessions.',
+      },
+      {
+        signature: 'async hasInboxRefusal(id: ScheduleId, refusalId: ScheduleRefusalId): Promise<boolean>',
+        description: 'Check that the Runtime still retains a specific refusal for one task.',
+        parameters: [{ name: 'id', description: 'task identity.' }, { name: 'refusalId', description: 'stored refusal identity in that task.' }],
+        returns: 'whether the task and refusal remain retained.',
       },
       {
         signature: 'async history(request: ScheduleDeliveryHistoryRequest): Promise<ScheduleDeliveryHistoryResult>',
@@ -8633,7 +8645,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'EmployeeInboxItem',
-    declaration: 'export type EmployeeInboxItem = EmployeeInboxArtifact | EmployeeInboxSchedule;',
+    declaration: 'export type EmployeeInboxItem = EmployeeInboxArtifact | EmployeeInboxSchedule | EmployeeInboxRefusal;',
   },
   {
     name: 'EmployeeInboxListRequest',
@@ -8641,7 +8653,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'EmployeeInboxMessageId',
-    declaration: 'export type EmployeeInboxMessageId = EmployeeInboxArtifactId | EmployeeInboxScheduleId;',
+    declaration: 'export type EmployeeInboxMessageId = EmployeeInboxArtifactId | EmployeeInboxScheduleId | EmployeeInboxRefusalId;',
   },
   {
     name: 'EmployeeInboxPage',
@@ -8650,6 +8662,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'EmployeeInboxReadReceipt',
     declaration: 'export interface EmployeeInboxReadReceipt {\n    readonly readAt: number;\n}',
+  },
+  {
+    name: 'EmployeeInboxRefusal',
+    declaration: 'export interface EmployeeInboxRefusal extends EmployeeInboxTimedItem {\n    readonly kind: \'schedule-refusal\';\n    readonly id: EmployeeInboxRefusalId;\n    readonly title: string;\n    readonly trigger: ScheduleRefusalRecord[\'trigger\'];\n}',
+  },
+  {
+    name: 'EmployeeInboxRefusalId',
+    declaration: 'export interface EmployeeInboxRefusalId {\n    readonly kind: \'schedule-refusal\';\n    readonly taskId: ScheduleId;\n    readonly refusalId: ScheduleRefusalId;\n}',
   },
   {
     name: 'EmployeeInboxSchedule',
@@ -11482,6 +11502,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ScheduleInboxDelivery',
     declaration: 'export interface ScheduleInboxDelivery extends ScheduleInboxCursor {\n    readonly trigger?: ScheduleDeliveryReceipt[\'trigger\'];\n}',
+  },
+  {
+    name: 'ScheduleInboxRefusal',
+    declaration: 'export interface ScheduleInboxRefusal {\n    readonly taskId: ScheduleId;\n    readonly title: string;\n    readonly refusal: ScheduleRefusalRecord;\n}',
   },
   {
     name: 'ScheduleInboxRequest',

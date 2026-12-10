@@ -20,7 +20,7 @@ import type {} from '@deepseek-ai/dsh-api-session-controller'
 import { ScheduleRuntime, type ScheduleRuntimeLimits } from './runtime.ts'
 import { scheduleDomain, scheduleTaskSchema, type ScheduleTask } from './storage.ts'
 import { deliveryHistoryPage, runHistoryPage } from './delivery-history.ts'
-import { listInboxDeliveries, type ScheduleInboxDelivery, type ScheduleInboxRequest } from './inbox-deliveries.ts'
+import { iterateInboxRefusals, listInboxDeliveries, type ScheduleInboxDelivery, type ScheduleInboxRefusal, type ScheduleInboxRequest } from './inbox-deliveries.ts'
 import { readDeliveryOutcome } from './delivery-outcome.ts'
 import { createScheduleRecord, updateScheduleRecord } from './update.ts'
 import {
@@ -30,7 +30,7 @@ import type {
   ScheduleId, ScheduleCatalogEntry, ScheduleCreateRequest, ScheduleDeleteInactiveResult, ScheduleDeliveryHistoryRequest,
   ScheduleDeliveryHistoryResult, ScheduleDeliveryOutcome, ScheduleDeliveryOutcomeRequest,
   ScheduleEditRequest, ScheduleEditResult, ScheduleListRequest,
-  ScheduleListResult, SchedulePatch, ScheduleRecord, ScheduleRunHistoryRequest, ScheduleRunHistoryResult,
+  ScheduleListResult, SchedulePatch, ScheduleRecord, ScheduleRefusalId, ScheduleRunHistoryRequest, ScheduleRunHistoryResult,
   ScheduleRunRequest, ScheduleRunResult, ScheduleSessionCreateSpec,
   ScheduleTarget, ScheduleTargetRequest, ScheduleViewRequest, ScheduleViewResult,
 } from './types.ts'
@@ -546,6 +546,25 @@ export class ScheduleService extends TypertRemoteService {
       }
     }
     return false
+  }
+
+  /**
+   * Capture confirmed missing-target runs for the authorized Runtime owner's inbox.
+   * @returns an iterable over the current durable task snapshot without opening target Sessions.
+   */
+  async inboxRefusals(): Promise<Iterable<ScheduleInboxRefusal>> {
+    return iterateInboxRefusals((await this.getDomain()).table('tasks').entries())
+  }
+
+  /**
+   * Check that the Runtime still retains a specific refusal for one task.
+   * @param id - task identity.
+   * @param refusalId - stored refusal identity in that task.
+   * @returns whether the task and refusal remain retained.
+   */
+  async hasInboxRefusal(id: ScheduleId, refusalId: ScheduleRefusalId): Promise<boolean> {
+    const task = (await this.getDomain()).table('tasks').get(id)
+    return task?.refusalHistory?.records.some(refusal => refusal.id === refusalId) === true
   }
 
   /**

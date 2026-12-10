@@ -11,6 +11,7 @@ import { apply as applyNode } from '../src/index.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
+import type { MainPanelId, PanelInfo } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {
   ScheduleEditRequest, ScheduleEditResult, ScheduleId, ScheduleInputErrorCode, ScheduleRunRequest, ScheduleRunResult,
   ScheduleCatalogEntry, ScheduleCreateRequest, ScheduleDeleteInactiveResult,
@@ -105,6 +106,13 @@ async function baseContext(
     provider.provide('remote.schedule', (remote.schedule ?? {}) as never)
   } }).await()
   ctx.provide('uiWorkspace', { openSession: vi.fn(), startSession: vi.fn() } as never)
+  const panelInfo = createSnapshotStore<PanelInfo>({ activePanelId: null })
+  ctx.provide('layout', {
+    panelInfo,
+    selectPanel: (id: MainPanelId | null) => panelInfo.set({ activePanelId: id }),
+    beginNavigation: () => new AbortController().signal,
+    toggleSidebar: vi.fn(), openRightbar: vi.fn(), closeRightbar: vi.fn(),
+  })
   ctx.provide('sidebarRightTabs', { register: sidebar.register } as never)
   ctx.provide('sidebarRight', { openTab: sidebar.openTab, tabsIn: sidebar.tabsIn } as never)
   const id = 'cold-original' as SessionId
@@ -206,7 +214,7 @@ describe('ui-schedule browser half', () => {
   it('declares only the services used by registration', () => {
     expect(inject).toEqual([
       'slots', 'locale', 'remote', 'remote.schedule', 'conversation', 'uiConversation', 'uiWorkspace', 'sessions',
-      'workspaces', 'sidebarRightTabs', 'sidebarRight', 'remoteAccess',
+      'workspaces', 'sidebarRightTabs', 'sidebarRight', 'remoteAccess', 'layout',
     ])
   })
 
@@ -215,7 +223,12 @@ describe('ui-schedule browser half', () => {
       const sidebar = sidebarStubs()
       const allows = vi.fn(() => allowed)
       const ctx = await baseContext(undefined, sidebar, allows)
-      const header = declareHeader(ctx)
+      const owner = ctx.slots.register({
+        name: 'root', children: {
+          main: { kind: 'keyed', scope: 'root' },
+          'conversation.session.header.utilities': { kind: 'list', scope: 'session' },
+        },
+      } as never, Empty)
       const fiber = ctx.plugin({ inject: [...inject], apply })
       await fiber.await()
       expect(allows).toHaveBeenCalledWith('schedule/catalog')
@@ -223,8 +236,26 @@ describe('ui-schedule browser half', () => {
       expect(headerEntryIds(ctx)).toEqual(allowed ? ['schedule-catalog'] : [])
       // The task tab type is a definition, registered either way.
       expect(sidebar.register).toHaveBeenCalledOnce()
+      const navigation = ctx.get('scheduleNavigation')
+      if (allowed) {
+        if (navigation === undefined) throw new Error('Expected the records navigation service')
+        const face = injectedFace(ctx.slots.entries('main')[0]!) as TaskManagerInjected
+        const id = 'task-with-records' as ScheduleId
+        navigation.openRecords(id)
+        expect(ctx.layout.panelInfo.getSnapshot().activePanelId).toBe('schedules')
+        expect(face.recordRequests?.getSnapshot()).toBe(id)
+        face.consumeRecordRequest?.('another-task' as ScheduleId)
+        expect(face.recordRequests?.getSnapshot()).toBe(id)
+        ctx.layout.selectPanel(null)
+        expect(face.recordRequests?.getSnapshot()).toBeUndefined()
+        navigation.openRecords(id)
+        face.consumeRecordRequest?.(id)
+        expect(face.recordRequests?.getSnapshot()).toBeUndefined()
+      } else {
+        expect(navigation).toBeUndefined()
+      }
       await fiber.dispose()
-      header()
+      owner()
       await ctx.fiber.dispose()
     }
   })

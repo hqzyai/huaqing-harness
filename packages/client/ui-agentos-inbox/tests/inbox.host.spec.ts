@@ -20,7 +20,7 @@ import SessionStore from '@deepseek-ai/dsh-session-store'
 import Storage from '@deepseek-ai/dsh-storage'
 import * as Domain from '@deepseek-ai/dsh-storage-domain'
 import * as JsonStorage from '@deepseek-ai/dsh-storage-json'
-import type { Principal, RemoteInvocation } from '@deepseek-ai/dsh-typert-protocol'
+import { RemoteError, type Principal, type RemoteInvocation } from '@deepseek-ai/dsh-typert-protocol'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import EmployeeInbox from '../src/index.ts'
 import { compareInboxItems } from '../src/inbox-order.ts'
@@ -163,7 +163,7 @@ it('replays sealed files and distinct saved deliveries, with stable pagination a
   const owner = caller(restarted, { kind: 'owner' })
   const restored = await owner.inbox.list({ limit: 10 }, owner.peer.signal)
   expect(restored.items).toHaveLength(4)
-  expect(restored.items.find(item => item.id.sessionId === session && item.kind === 'artifact')).toMatchObject(firstMark)
+  expect(restored.items.find(item => item.kind === 'artifact' && item.id.sessionId === session)).toMatchObject(firstMark)
   expect(restored.items.filter(item => item.kind === 'schedule')).toEqual([...second.items, ...third.items])
   await expect(owner.inbox.markRead(sealedId, owner.peer.signal)).resolves.toEqual(firstMark)
 })
@@ -202,7 +202,7 @@ it('admits no guests and signals a fresh read on follow, publication and committ
     const afterMark = updates.next()
     const mark = await inbox.markRead(sealedId, peer.signal)
     await expect(afterMark).resolves.toEqual({ value: true, done: false })
-    expect((await inbox.list({ limit: 10 }, peer.signal)).items.find(row => row.id.sessionId === session && row.kind === 'artifact')).toMatchObject(mark)
+    expect((await inbox.list({ limit: 10 }, peer.signal)).items.find(row => row.kind === 'artifact' && row.id.sessionId === session)).toMatchObject(mark)
   } finally {
     disconnect.abort()
     await updates.return?.()
@@ -383,7 +383,7 @@ it('marks both captured sources atomically and leaves same-time arrivals unread 
   expect(bulk).toEqual({ readAt: now + 1_000 })
   const page = await inbox.list({ limit: 100 }, peer.signal)
   const arrivedLater = page.items.filter(item => item.readAt === undefined)
-  expect(arrivedLater.map(item => item.kind === 'artifact' ? item.name : item.id.messageId)).toEqual([
+  expect(arrivedLater.map(item => item.kind === 'artifact' ? item.name : item.kind === 'schedule' ? item.id.messageId : item.id.refusalId)).toEqual([
     'same-time.txt', 'same-time-receipt', 'clock-rollback.txt',
   ])
   const seen = page.items.find(item => item.kind === 'artifact' && item.name === 'before.txt')
@@ -421,7 +421,7 @@ it('protects bulk marking and leaves the retained sources unread when a durable 
   const result = await inbox.markAllRead(peer.signal)
   access.mockRestore()
   expect((await inbox.list({ limit: 100 }, peer.signal)).items).toEqual(original.items.map(item =>
-    item.id.sessionId === deniedSession ? item : { ...item, ...result }))
+    item.kind !== 'schedule-refusal' && item.id.sessionId === deniedSession ? item : { ...item, ...result }))
 })
 
 it('acknowledges retained publications beyond the largest page', async () => {
@@ -442,4 +442,63 @@ it('acknowledges retained publications beyond the largest page', async () => {
   const retained = await inbox.list({ limit: 100, before: page.nextBefore }, peer.signal)
   expect(retained.items).toHaveLength(6)
   expect(retained.items.every(item => item.readAt === receipt.readAt)).toBe(true)
+})
+
+it('paginates same-time missing-target notices and preserves their independent read status after restart', async () => {
+  const root = await directory()
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
+  onTestFinished(() => clock.mockRestore())
+  const ctx = await boot(root, true)
+  const { inbox, peer } = caller(ctx, { kind: 'owner' })
+  const allows = vi.spyOn(ctx.remoteAccess, 'allows')
+    .mockImplementation(resource => resource.kind === 'session' && resource.id === session)
+  const record = await ctx.schedule.create({
+    title: 'Review a missing target', prompt: 'Private failed attempt', timing: { kind: 'after', after_seconds: 3600 },
+    target: { kind: 'session', sessionId: session },
+  })
+  const missing = new RemoteError('session/not-found', 'Private target diagnostic', { sessionId: session })
+  ctx.on('schedule/resolve-agent', (id, next) => id === session ? Promise.reject(missing) : next())
+  await expect(ctx.schedule.run({ id: record.id })).rejects.toBe(missing)
+  await expect(inbox.unreadCount(peer.signal)).resolves.toBe(4)
+  const all = []
+  let before: Awaited<ReturnType<typeof inbox.list>>['nextBefore']
+  for (let index = 0; index < 4; index++) {
+    const page = await inbox.list({ limit: 1, ...(before === undefined ? {} : { before }) }, peer.signal)
+    expect(page.items).toHaveLength(1)
+    if (index < 3) expect(page.nextBefore).toBeDefined()
+    else expect(page.nextBefore).toBeUndefined()
+    before = page.nextBefore
+    all.push(page.items[0])
+  }
+  expect(all.map(row => row?.kind)).toEqual(['artifact', 'schedule', 'schedule-refusal', 'schedule'])
+  const failure = all[2]
+  if (failure?.kind !== 'schedule-refusal') throw new Error('Expected a retained rejection')
+  expect(failure).toEqual({
+    kind: 'schedule-refusal', id: { kind: 'schedule-refusal', taskId: record.id, refusalId: expect.any(String) },
+    title: record.title, occurredAt: now, trigger: 'manual',
+  })
+  allows.mockReturnValue(false)
+  await expect(inbox.list({ limit: 1 }, peer.signal)).resolves.toEqual({ items: [failure] })
+  allows.mockImplementation(resource => resource.kind === 'session' && resource.id === session)
+  await expect(inbox.markRead({ ...failure.id, taskId: ScheduleId('schedule-a') }, peer.signal))
+    .rejects.toMatchObject({ code: 'employee-inbox/not-found' })
+  await expect(inbox.markRead(failure.id, peer.signal)).resolves.toEqual({ readAt: now })
+  clock.mockReturnValue(now + 1)
+  await expect(inbox.markAllRead(peer.signal)).resolves.toEqual({ readAt: now + 1 })
+  await expect(inbox.unreadCount(peer.signal)).resolves.toBe(0)
+  clock.mockReturnValue(now)
+  await expect(ctx.schedule.run({ id: record.id })).rejects.toBe(missing)
+  await expect(inbox.unreadCount(peer.signal)).resolves.toBe(1)
+  await ctx.fiber.dispose()
+
+  const current = await boot(root)
+  const restored = caller(current, { kind: 'owner' })
+  vi.spyOn(current.remoteAccess, 'allows').mockImplementation(resource => resource.kind === 'session' && resource.id === session)
+  const page = await restored.inbox.list({ limit: 10 }, restored.peer.signal)
+  expect(page.items.find(item => item.kind === 'schedule-refusal' && item.readAt === now)).toEqual({ ...failure, readAt: now })
+  expect(page.items.filter(item => item.readAt === undefined)).toMatchObject([{ kind: 'schedule-refusal' }])
+  await expect(restored.inbox.unreadCount(restored.peer.signal)).resolves.toBe(1)
+  await current.schedule.remoteEdit({ id: record.id, action: 'delete' })
+  await expect(restored.inbox.markRead(failure.id, restored.peer.signal)).rejects.toMatchObject({ code: 'employee-inbox/not-found' })
+  await expect(restored.inbox.unreadCount(restored.peer.signal)).resolves.toBe(0)
 })
