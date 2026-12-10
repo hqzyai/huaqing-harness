@@ -22,7 +22,7 @@ The New Session home greets you by your Dashboard display name when it is availa
 <a id="use-this-package"></a>
 ## Use this package
 
-The AgentOS Runtime enables these contributions for its employee Dashboard mount. Open the workspace from the AgentOS employee portal to establish the Dashboard session. If the session expires, reopen the workspace from the same portal. Retry temporary failures from the section.
+The AgentOS Runtime enables these contributions for its employee Dashboard mount. Open the workspace from the AgentOS employee portal to establish the Dashboard session. If the session expires, reopen the workspace from the same portal. Retry temporary failures from the section. In the composer warning, select **View usage** to open Personal center and see the current monthly budget. This action is available when the browser has access to Settings.
 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation

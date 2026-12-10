@@ -78,6 +78,8 @@ v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite �
 
 [模型适配器](../packages/llm/llm-pi-ai/README.zh.md)将 LiteLLM 的支出上限拒绝映射为 `QUOTA`。默认策略结束请求，无自动重试。Web 提示和保存的会话轮次均显示额度耗尽。`pnpm exec vitest run --maxWorkers=2 packages/llm/llm/tests packages/llm/llm-pi-ai/tests/adapter.spec.ts packages/client/ui-agentos-employee-shell/tests` 的 402 项测试通过。构建后的 CLI 通过 17 项 Runtime 目录和冒烟检查。`agentos-personal-center.e2e.ts` 与 `live-interactions.e2e.ts` 共四项 Chromium 回放通过，覆盖资料、预算、额度提示和失败记录。
 
+点击输入区预算提醒中的**查看用量**，可打开个人中心查看当月预算。浏览器有权打开设置时，设置壳提供 `settingsNavigation.openSection(id)`。员工壳观察该服务并传入 `agentos-personal-center` 分区 ID。当前视图和未发送草稿保留，关闭设置后焦点返回预算提醒中的操作按钮。`pnpm exec vitest run --maxWorkers=2 packages/client/ui-agentos-employee-shell/tests packages/client/ui-settings-general/tests` 的 170 项测试通过。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-personal-center.e2e.ts` 的两项 Chromium 检查通过，覆盖键盘操作、草稿保留、浅色及深色主题下的窄屏布局。完整构建通过 10 项检查，构建后的 CLI 通过 17 项 Runtime 目录与冒烟检查。
+
 ### EMP-08 tool-present 与 fs-local
 
 [交付工具](../packages/deliverables/tool-present/README.zh.md)可在交付成功时封存文件。可选的 `snapshot` 配置指定允许发布的绝对目录和单次合计字节上限。[本地文件系统](../packages/fs/fs-local/README.zh.md)会在读取前后校验同一打开文件的版本。Session 交付事件将原文件信息与封存版本关联，旧事件继续保留原文件路径。[持久化记录](persistence-changes/2026-12-09-present-snapshots.zh.md)说明读取兼容性。

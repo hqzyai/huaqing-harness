@@ -25,6 +25,19 @@ export type {
   SettingsDescribeFace, SettingsDescribeView, SettingsMirrorSnapshot,
 } from './settings-mirror.ts'
 
+declare module '@deepseek-ai/cordis' {
+  interface Context {
+    /** Navigation provided while the Settings dialog is available to the current Peer. */
+    settingsNavigation: {
+      /**
+       * Open Settings on a contributed section without switching the active View.
+       * @param id - section registration id. Settings shows its default if the section unmounted.
+       */
+      openSection(id: string): void
+    }
+  }
+}
+
 /**
  * Required services: the Remote namespace the mirror reads through and the
  * forwarded settings invalidation it refreshes on.

@@ -52,6 +52,8 @@ General Settings exposes the root-scoped `settings.general.group` list with regi
 
 A committed write folds its answer into the shared mirror. Refused writes refresh the latest Host values. Browser validation uses the serialized Config schema; the Host validates complete configuration, including checks that cannot be serialized.
 
+Plugins outside Settings can use the optional `ctx.get('settingsNavigation')?.openSection(id)` action to open a contributed section from their own view. Supply the `settings.section` registration ID.
+
 -----
 
 <a id="understand-the-implementation"></a>

@@ -52,6 +52,8 @@ kind: "package-reference"
 
 已提交的写入将应答合入共享镜像。被拒绝的写入刷新最新 Host 值。浏览器使用序列化的 Config schema 校验；Host 校验完整配置，包括无法序列化的检查。
 
+设置以外的插件可通过可选的 `ctx.get('settingsNavigation')?.openSection(id)` 操作，从自身视图打开设置分区。传入 `settings.section` 注册 ID。
+
 -----
 
 <a id="understand-the-implementation"></a>

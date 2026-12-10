@@ -125,6 +125,8 @@ ctx.slots.inject('settings.general.group.acme.item', () => ctx.slots.register({
 
 外壳拥有界面框架与投影，并提供代码工作工具行与当前版本行；功能注册方拥有其余内容与文案。面板的四个座位——标题、头部、导航、分区——是它的直接子节点并按网格落位，因此同一棵标记树同时服务桌面导航栏与移动端条带。
 
+当前 Peer 可以调用 `settings/describe` 时，外壳随侧栏注册一起提供 `settingsNavigation`。该操作打开同一弹窗并选中对应分区，保留当前视图。分区已卸载时，外壳选中默认分区。外壳卸载或访问权限撤销时，操作随之移除。
+
 ### 账本投影
 
 导航是 `settings.section` 账本的投影；导航 label 可以是跟随语言的 thunk，经 `resolveSlotLabel` 解析，并在分区账本更新或 locale revision 变化时重新渲染（`ctx.get('locale')` 可选读取，无硬 locale 依赖）。每行渲染匹配的 `settings.section.icon` 贡献；没有贡献时，已知内置分区使用各自的图标，其他 id 使用设置齿轮。引导账本按升序投影；当前注册方会收到该条目的 id、`complete()` 与 `openSection(id)` 回调，完成或跳过当前步骤后，所有权转交给下一项。

@@ -125,6 +125,8 @@ The shell declares settings.launcher for an account-owned sidebar menu and retai
 
 The shell owns the chrome and the projections; it contributes the Coding Tools and Current version rows, while feature registrants own their additional content and copy. The panel's four seats — title, header, navigation, section — are its direct children and take their places from its grid, so one markup tree serves both the desktop rail and the mobile strip.
 
+The shell provides `settingsNavigation` with its sidebar registration while the current Peer can call `settings/describe`. It opens the same dialog and selects the requested section while leaving the current View in place. If that section has unmounted, the shell selects the default section. Unloading the shell or withdrawing access removes the action.
+
 ### Ledger projections
 
 The navigation is a projection of the `settings.section` ledger; nav labels may be locale-following thunks, resolved through `resolveSlotLabel` and re-rendered on the section ledger bump or the locale revision (an optional `ctx.get('locale')` read; no hard locale dependency). Each row renders its matching `settings.section.icon` contribution; without one, known built-in sections use their own glyph and other ids use the settings gear. The onboarding ledger projects in ascending order; the active registrant receives its id, `complete()`, and an `openSection(id)` callback, and completing or skipping transfers ownership to the next entry.

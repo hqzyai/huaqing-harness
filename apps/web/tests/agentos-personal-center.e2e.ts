@@ -5,7 +5,7 @@ import type { Locator, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { expect, it, onTestFailed, onTestFinished } from 'vitest'
 import { launchWebScaffold, watchConsole, webSnapshotMode } from './scaffold.ts'
-import { newEnglishPage, openSettings, saveFailureShot, startWithSessionPanelHidden } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, openSettings, saveFailureShot, startWithSessionPanelHidden, writeComposerDraft } from './support.ts'
 
 const OVERLAY = fileURLToPath(new URL('./agentos-personal-center.overlay.yml', import.meta.url))
 const MOUNT = '/api/agent-instances/employee-instance/web/'
@@ -66,7 +66,7 @@ it.skipIf(webSnapshotMode() === 'record')('greets the employee, reports monthly 
   const composer = page.locator('[data-composer-seat]')
   await composer.getByText('Hello, Test employee', { exact: true }).waitFor()
   const approaching = 'You’ve used at least 95% of your monthly budget.'
-  await composer.getByRole('status').getByText(approaching).waitFor()
+  await composer.getByRole('status').filter({ hasText: approaching }).waitFor()
   expect(await composer.locator('[data-composer-input]').isVisible()).toBe(true)
   status = 503
   await openPersonalCenter(page)
@@ -79,7 +79,7 @@ it.skipIf(webSnapshotMode() === 'record')('greets the employee, reports monthly 
   await page.getByText('Operations team', { exact: true }).waitFor()
   expect(await page.getByText('employee@example.test', { exact: true }).isVisible()).toBe(true)
   const reached = 'You’ve reached your monthly budget limit. Contact your administrator if you need a higher limit.'
-  await panel.getByRole('status').getByText(reached).waitFor()
+  await panel.getByRole('status').filter({ hasText: reached }).waitFor()
   expect(await panel.getByText(/40[.,]00/u).count()).toBeGreaterThan(0)
 
   status = 401
@@ -91,6 +91,7 @@ it.skipIf(webSnapshotMode() === 'record')('greets the employee, reports monthly 
   await composer.getByText('Huaqing Harness', { exact: true }).waitFor()
   expect(await composer.getByText('Hello, Test employee', { exact: true }).count()).toBe(0)
   expect(await composer.getByText(approaching).count()).toBe(0)
+  expect(await composer.getByRole('button', { name: 'View usage', exact: true }).count()).toBe(0)
   await openPersonalCenter(page)
   await panel.getByRole('alert')
     .getByText('Your workspace session has expired. Reopen the workspace from the AgentOS employee portal.', { exact: true }).waitFor()
@@ -108,7 +109,7 @@ async function fitsEmployeeViewport(locator: Locator): Promise<boolean> {
   })
 }
 
-it.skipIf(webSnapshotMode() === 'record')('keeps employee budget and profile details readable and keyboard reachable at 390px', async () => {
+it.skipIf(webSnapshotMode() === 'record')('opens Personal center from the composer budget notice and restores focus and the draft', async () => {
   const scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, publicMount: { prefix: MOUNT } })
   onTestFinished(() => scaffold.close())
   const browser = await chromium.launch()
@@ -140,15 +141,27 @@ it.skipIf(webSnapshotMode() === 'record')('keeps employee budget and profile det
   const dialog = page.getByRole('dialog', { name: 'Settings', exact: true })
   const section = dialog.getByRole('region', { name: 'Personal center', exact: true })
   const selectSection = dialog.getByRole('button', { name: 'Personal center', exact: true })
+  const viewUsage = composer.getByRole('button', { name: 'View usage', exact: true })
+  const notice = composer.locator('[data-composer-budget]')
+  const draft = 'Keep this unsent draft while checking usage.'
   const screenshots = process.env.DSH_EMPLOYEE_UI_SCREENSHOTS
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+  await connectFreshWorkspace(page, scaffold.workspaceCwd)
+  const drawer = page.locator('[data-sidebar-drawer]')
+  await drawer.waitFor({ state: 'attached' })
+  if (await drawer.getAttribute('data-sidebar-collapsed') === null) {
+    await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
+  }
+  await page.locator('[data-sidebar-drawer][data-sidebar-collapsed]').waitFor({ state: 'attached' })
+  await writeComposerDraft(page, input, draft)
 
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
     await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(colorScheme === 'dark')
-    const notice = composer.getByText(approaching, { exact: true })
-    await notice.waitFor()
+    await notice.getByRole('status').filter({ hasText: approaching }).waitFor()
+    await viewUsage.waitFor()
     expect(await fitsEmployeeViewport(notice)).toBe(true)
+    expect(await fitsEmployeeViewport(viewUsage)).toBe(true)
     expect(await fitsEmployeeViewport(input)).toBe(true)
     const noticeBounds = await notice.boundingBox()
     const cardBounds = await card.boundingBox()
@@ -158,28 +171,27 @@ it.skipIf(webSnapshotMode() === 'record')('keeps employee budget and profile det
     expect(noticeBounds.y + noticeBounds.height).toBeLessThanOrEqual(cardBounds.y)
     if (screenshots !== undefined) await page.screenshot({ path: join(screenshots, `employee-home-${colorScheme}.png`) })
 
-    await openSettings(page, 'en')
-    await selectSection.press('Enter')
+    await viewUsage.press('Enter')
+    await dialog.waitFor()
+    await expect.poll(() => selectSection.getAttribute('aria-current')).toBe('true')
+    expect(await section.getByRole('button', { name: 'View usage', exact: true }).count()).toBe(0)
     expect(await dialog.getByRole('button', { name: 'Models', exact: true }).count()).toBe(0)
     const address = section.getByText(email, { exact: true })
     const group = section.getByText(department, { exact: true })
     await group.waitFor()
+    await section.getByRole('heading', { name: 'Monthly budget', exact: true }).waitFor()
     for (const width of [768, 390]) {
       await page.setViewportSize({ width, height: 844 })
       await expect.poll(() => fitsEmployeeViewport(address)).toBe(true)
       expect(await fitsEmployeeViewport(group)).toBe(true)
-      expect(await fitsEmployeeViewport(section.getByText(approaching, { exact: true }))).toBe(true)
+      expect(await fitsEmployeeViewport(section.locator('[data-reached]'))).toBe(true)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     }
     if (screenshots !== undefined) await page.screenshot({ path: join(screenshots, `employee-settings-${colorScheme}.png`) })
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
-    const drawer = page.locator('[data-sidebar-drawer]')
-    await drawer.waitFor({ state: 'attached' })
-    if (await drawer.getAttribute('data-sidebar-collapsed') === null) {
-      await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).press('Enter')
-    }
-    await page.locator('[data-sidebar-drawer][data-sidebar-collapsed]').waitFor({ state: 'attached' })
+    await expect.poll(() => viewUsage.evaluate(button => button === document.activeElement)).toBe(true)
+    expect(await input.textContent()).toBe(draft)
   }
   expect(tripwire.pageErrors).toEqual([])
 }, 60_000)

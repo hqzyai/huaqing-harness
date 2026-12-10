@@ -1,12 +1,13 @@
 /** Register the employee home greeting and Personal center. */
 import type { Context } from '@deepseek-ai/cordis'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { IconUserOutlineMedium } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { createElement } from 'react'
-import { ComposerBudgetNotice } from './BudgetNotice.tsx'
+import { ComposerBudgetNotice, type ComposerBudgetNoticeInjected } from './BudgetNotice.tsx'
 import { EmployeeCenter, type EmployeeCenterInjected } from './EmployeeCenter.tsx'
 import { EmployeeGreeting } from './EmployeeGreeting.tsx'
 import { en, zh } from './locales.ts'
@@ -46,11 +47,23 @@ export function apply(ctx: Context): void {
     locale: NS,
     inject: () => ({ load }),
   }, EmployeeGreeting))
+  const settingsNavigation = createSnapshotStore(false)
+  ctx.inject(['settingsNavigation'], (scope) => {
+    scope.effect(() => {
+      settingsNavigation.set(true)
+      return () => { settingsNavigation.set(false) }
+    }, 'agentos-employee-shell: Settings navigation presence')
+  })
+  const budgetNotice: ComposerBudgetNoticeInjected = {
+    load,
+    hooks: { settingsNavigation },
+    openPersonalCenter: () => { ctx.get('settingsNavigation')?.openSection(SECTION_ID) },
+  }
   ctx.slots.inject('conversation.composer.notice', () => ctx.slots.register({
     name: 'conversation.composer.notice',
     id: 'agentos-monthly-budget',
     locale: NS,
-    inject: () => ({ load }),
+    inject: () => budgetNotice,
   }, ComposerBudgetNotice))
   ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section',

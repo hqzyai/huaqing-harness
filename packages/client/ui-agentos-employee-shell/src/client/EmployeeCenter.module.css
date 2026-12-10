@@ -97,9 +97,18 @@
 }
 
 .budgetNotice[data-composer-budget] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   box-sizing: border-box;
   width: min(calc(100% - 2 * var(--dsh-composer-side-clearance)), var(--dsh-composer-card-max-width));
   margin-inline: auto;
+}
+
+.budgetNotice[data-composer-budget] > [role='status'] {
+  flex: 1 1 16ch;
+  min-width: 0;
 }
 
 .budgetNotice[data-reached='true'] {

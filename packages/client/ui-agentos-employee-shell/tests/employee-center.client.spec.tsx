@@ -2,6 +2,7 @@
 /** Employee Settings exposes private profile data only for the live section. */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { ComposerBudgetNotice } from '../src/client/BudgetNotice.tsx'
 import { EmployeeCenter, type EmployeeCenterProps } from '../src/client/EmployeeCenter.tsx'
 import { en, zh } from '../src/client/locales.ts'
 import type { EmployeeProfile, EmployeeProfileResult } from '../src/client/personal-center.ts'
@@ -69,6 +70,25 @@ it.each([
   renderCenter(async () => ({ status: 'ready', profile: { ...profile, budget } }))
   expect(await screen.findByText('Lin Chen')).toBeTruthy()
   expect(screen.queryByRole('status')?.textContent).toBe(message)
+})
+
+it('offers the composer usage action only while the Settings dialog is available', async () => {
+  const budget = { ...profile.budget, monthly_budget: 120, used_budget: 120, remaining_budget: 0 }
+  const messages: Readonly<Record<string, string>> = en
+  const load = async (): Promise<EmployeeProfileResult> => ({ status: 'ready', profile: { ...profile, budget } })
+  const openPersonalCenter = vi.fn()
+  const composer = (available: boolean) => <ComposerBudgetNotice
+    load={load} t={key => messages[key] ?? key} openPersonalCenter={openPersonalCenter}
+    useSettingsNavigation={select => select(available)}
+  />
+  const view = render(composer(true))
+  fireEvent.click(await screen.findByRole('button', { name: en.viewUsage }))
+  expect(openPersonalCenter).toHaveBeenCalledOnce()
+  expect(screen.getByRole('status').textContent).toBe(en.budgetReached)
+
+  view.rerender(composer(false))
+  expect(screen.queryByRole('button', { name: en.viewUsage })).toBeNull()
+  expect(screen.getByRole('status').textContent).toBe(en.budgetReached)
 })
 
 it('asks the employee to reopen the workspace after expiration', async () => {

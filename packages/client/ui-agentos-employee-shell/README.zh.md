@@ -22,7 +22,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-AgentOS Runtime 在员工工作台入口启用这些功能。从 AgentOS 员工入口打开工作台，建立工作台会话。会话过期后，从同一入口重新打开工作台。临时故障可在分区内重试。
+AgentOS Runtime 在员工工作台入口启用这些功能。从 AgentOS 员工入口打开工作台，建立工作台会话。会话过期后，从同一入口重新打开工作台。临时故障可在分区内重试。在输入区预算提醒中选择**查看用量**，即可打开个人中心查看当月预算。浏览器有权打开设置时显示此操作。
 
 <a id="understand-the-implementation"></a>
 ## 了解实现
