@@ -174,10 +174,12 @@ Runtime 冒烟检查通过构建后的员工 CLI 启动一个已到期且目标�
 
 记录导航和 lint 修正通过 12 个文件中的 525 项定向测试。回调修正后复验 85 项执行结果相关用例，通过全部 10 项 `pnpm run build` 检查，`pnpm run lint:contracts-ready` 退出状态为 0。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-inbox.e2e.ts apps/web/tests/schedule-after.e2e.ts apps/web/tests/model-only.e2e.ts -t 'outcome|quota|withdrawn model'` 通过全部 4 项选定的 Chromium 检查。
 
-较早的 Linux 镜像使用两名隔离员工通过 69 项本地 BFF 断言，覆盖来源校验、独立会话目录、封存原件和各自的已读状态。Chromium 在会话目录首次返回前打开来源会报告未知会话。修复后的 macOS Runtime 通过 70 项 BFF 断言和 6 项 Chromium 检查。两名员工在会话目录被延迟时点击来源，目录返回后均进入正确会话。修复版 Linux 镜像和部署环境员工验收待完成。
+较早的 Linux 镜像使用两名隔离员工通过 69 项本地 BFF 断言，覆盖来源校验、独立会话目录、封存原件和各自的已读状态。Chromium 在会话目录首次返回前打开来源会报告未知会话。修复后的 macOS Runtime 通过 70 项 BFF 断言和 6 项 Chromium 检查。两名员工在会话目录被延迟时点击来源，目录返回后均进入正确会话。修复版 Linux amd64 镜像的 OCI 索引为 `sha256:21d9f81e1787e9d41d7d51de0df002f75242218dce395bdbffc01708ee855223`。镜像由固定 Node 基础镜像和干净的源码归档构建，OCI 提交标签标识实际源码。通过 7 项构建检查和 17 项断网 Runtime 检查。工作区副本被覆盖后，镜像内 Office Kit 从未变化的封存 DOCX 转出完整的 11,571 字节 PDF。同一 Linux 镜像还通过 70 项本地 A BFF 断言和 6 项 Chromium 检查。两名员工在独立浏览器上下文中等待会话目录时点击来源，目录返回后均进入正确会话，且只看到本人的来源标题和封存原件。部署环境的真实员工验收待完成。 [构建与冒烟命令](../deploy/agentos-runtime/README.zh.md)
+
+同一镜像在独立数据卷通过 7 项 Schedule 升级和重启检查。读取 v3 时保留存储字节，首次写入 v4 时保存手动未投递记录。定时触发保存一条未投递记录，并暂停目标缺失的任务。再次重启后保留两条失败记录、此前的成功投递回执和已读状态。v3 读取器拒绝打开 v4 数据，原字节保留。
 
 ## 联调依赖
 
-A 端 `rbac-dev` 的 `e88adbc2` 及其工作区已暂存改动中的 `docs/employee-client-integration.md` 提供员工工作台接入文档。带工作台 Cookie 的 `GET /agent-instances/{id}/web/api/agentos/me` 返回身份、部门和月度预算，A 端从 `/client/login` 完成登录，在 `/client` 通过 `POST /agent-instances/{id}/dashboard/session` 打开员工默认实例，再跳转到该实例的 Web 路径。配套部署需要包含这些路由的 A 端制品。工作台 Cookie 作用域限于该实例 Web 路径，A 端已有 `/me/task-runs` 任务账本，登记、列表、详情和事件均要求员工 Bearer 凭证，其中产物字段提供元数据。员工办理及补件需要工作台访问方式和可确认的 Harness 事件接口。A 端暂未为 Harness 实例配置上报，现有 Runtime 事件接口接收 Hermes 事件。OA 草稿需要经授权的 OA 操作者绑定及对账来源。组织通知需要员工专属的消息和已读接口。
+A 端 `rbac-dev` 的 `e88adbc2` 及其工作区已暂存改动中的 `docs/employee-client-integration.md` 提供员工工作台接入文档。带工作台 Cookie 的 `GET /agent-instances/{id}/web/api/agentos/me` 返回身份、部门和月度预算，A 端从 `/client/login` 完成登录，在 `/client` 通过 `POST /agent-instances/{id}/dashboard/session` 打开员工默认实例，再跳转到该实例的 Web 路径。配套部署需要包含这些路由的 A 端制品。工作台 Cookie 作用域限于该实例 Web 路径，A 端已有 `/me/task-runs` 任务账本，登记、列表、详情和事件均要求员工 Bearer 凭证，其中产物字段提供元数据。员工办理及补件需要工作台访问方式和可确认的 Harness 事件接口。A 端暂未为 Harness 实例配置上报，现有 Runtime 事件接口接收 Hermes 事件。直接校验当前请求模型，确认其拒绝 DSH 登记插件使用的 `source: harness`。OA 草稿需要经授权的 OA 操作者绑定及对账来源。组织通知需要员工专属的消息和已读接口。
 
 A 端当前工作区还验证了个人访问令牌的 `tasks:read` 权限可以读取本人任务账本。个人访问令牌用于个人 API 客户端，员工工作台入口仅提供实例 Cookie，任务账本目前不接受该 Cookie。两名隔离员工使用工作台 Cookie 请求 `/me/task-runs` 均返回 `401`。A 端隔离回归通过 15 项，跳过 1 项数据库后端用例，覆盖员工工作台、任务账本及令牌的本人权限。
