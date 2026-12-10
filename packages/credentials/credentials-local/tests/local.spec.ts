@@ -49,12 +49,12 @@ function updates(ctx: Context): CredentialRef[] {
 describe('resolveSpec', () => {
   it('defaults to .credentials.yaml under the harness home with watching on', () => {
     const spec = resolveSpec({ dshHome: '/custom/home' })
-    expect(spec).toEqual({ filename: resolve('/custom/home/.credentials.yaml'), watch: true, debounceMs: 100 })
+    expect(spec).toEqual({ filename: resolve('/custom/home/.credentials.yaml'), watch: true, debounceMs: 100, readOnlyEnvironmentRefs: [] })
   })
 
   it('lets an explicit path win over the home', () => {
     const spec = resolveSpec({ path: '/etc/dsh/creds.yaml', dshHome: '/ignored', watch: false, debounceMs: 5 })
-    expect(spec).toEqual({ filename: resolve('/etc/dsh/creds.yaml'), watch: false, debounceMs: 5 })
+    expect(spec).toEqual({ filename: resolve('/etc/dsh/creds.yaml'), watch: false, debounceMs: 5, readOnlyEnvironmentRefs: [] })
   })
 })
 
@@ -137,14 +137,49 @@ describe('layer ladder', () => {
   async function bootLayered(
     path: string,
     layers: Parameters<typeof createLaunchEnvironmentSnapshot>[0],
+    options: Partial<ConstructorParameters<typeof LocalCredentialProvider>[1]> = {},
   ): Promise<Context> {
     const ctx = new Context()
     ctx.provide(DSH_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot(layers))
-    const fiber = ctx.plugin(LocalCredentialProvider, { path, watch: false })
+    const fiber = ctx.plugin(LocalCredentialProvider, { path, watch: false, ...options })
     cleanups.push(async () => { await fiber.dispose() })
     await fiber
     return ctx
   }
+
+  it('keeps a managed reference on its original launch credential and preserves other writes', async () => {
+    const dir = await tempDir()
+    const path = join(dir, '.credentials.yaml')
+    const stored = 'version: 1\nrefs:\n  DSH_CRED_TEST: old-local-value\n'
+    await writeCredentials(path, stored)
+    const ctx = await bootLayered(path, [
+      { source: 'process', values: { DSH_CRED_TEST: 'from-deployment' } },
+      { source: 'project-env', path: '/checkout/.env', values: { DSH_CRED_TEST: 'from-checkout' } },
+    ], { readOnlyEnvironmentRefs: [KEY] })
+    const changes = updates(ctx)
+    expect(await ctx.credentials.resolve(KEY)).toEqual({ value: 'from-deployment', source: 'env' })
+    expect(await ctx.credentials.describe(KEY)).toEqual({ configured: true, source: 'env', writable: false })
+    await expect(ctx.credentials.set(KEY, 'replacement')).rejects.toThrow(/supplied by the launching environment/)
+    await expect(ctx.credentials.unset(KEY)).rejects.toThrow(/supplied by the launching environment/)
+    expect(await readFile(path, 'utf8')).toBe(stored)
+
+    await writeCredentials(path, stored.replace('old-local-value', 'edited-local-value'))
+    await ctx.credentials.set(OTHER, 'ordinary-key')
+    expect(await ctx.credentials.resolve(KEY)).toEqual({ value: 'from-deployment', source: 'env' })
+    expect(await ctx.credentials.resolve(OTHER)).toEqual({ value: 'ordinary-key', source: 'file' })
+    expect(changes).toEqual([OTHER])
+    expect(await readFile(path, 'utf8')).toContain('DSH_CRED_TEST: edited-local-value')
+  })
+
+  it('rejects a managed reference missing from the launch environment even when a file names it', async () => {
+    const dir = await tempDir()
+    const path = join(dir, '.credentials.yaml')
+    await writeCredentials(path, 'version: 1\nrefs:\n  DSH_CRED_TEST: old-local-value\n')
+    await expect(bootLayered(path, [
+      { source: 'process', values: {} },
+      { source: 'project-env', path: '/checkout/.env', values: { DSH_CRED_TEST: 'from-checkout' } },
+    ], { readOnlyEnvironmentRefs: [KEY] }).then(() => undefined)).rejects.toThrow(/DSH_CRED_TEST.*launching environment/)
+  })
 
   it('lets the stored value beat the user .env, so a UI write takes effect immediately', async () => {
     const dir = await tempDir()

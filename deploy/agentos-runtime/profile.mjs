@@ -1,3 +1,5 @@
+const GATEWAY_KEY_REF = 'OPENAI_API_KEY';
+
 /** Build a standalone profile overlay using only the instance-scoped gateway. */
 export function gatewayProfile(models, base, preferred, liveCatalog) {
   return [
@@ -12,6 +14,7 @@ export function gatewayProfile(models, base, preferred, liveCatalog) {
   { id: 'deepseek-account', disabled: true },
   { id: 'llm-deepseek', disabled: true },
   { id: 'llm-deepseek-account', disabled: true },
+  { id: 'credentials', config: { readOnlyEnvironmentRefs: [GATEWAY_KEY_REF] } },
   { id: 'agent-default-model', config: {
     provider: 'agentos',
     model: models.some(model => model.id === preferred) ? preferred : (models[0]?.id ?? ''),
@@ -68,7 +71,7 @@ export function presentSnapshotByteLimit(value) {
 export function gatewayProvider(models, base) {
   return {
     displayName: 'AgentOS', api: 'openai-completions',
-    apiKeyEnv: 'OPENAI_API_KEY', baseURL: base,
+    apiKeyEnv: GATEWAY_KEY_REF, baseURL: base,
     models,
     retryPolicy: { mode: 'normal', maxRetries: 1 },
     compat: { supportsStore: false, supportsDeveloperRole: false, maxTokensField: 'max_tokens' },

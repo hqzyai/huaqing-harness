@@ -9,10 +9,10 @@
  * > $DSH_HOME/.env                   (fallback; this provider never writes it)
  * ```
  *
- * The managed store wins because a credential the user explicitly saved in
- * the product must take effect consistently for every provider. The launch
- * environment, CI secrets included, applies only while the file stores no
- * value for the reference. See
+ * References listed in `readOnlyEnvironmentRefs` use only the inherited
+ * launch environment. For other references, the managed store takes precedence
+ * so credentials saved through the product take effect for every provider.
+ * See
  * `.agents/notes/implemented/architecture/2026-10-09-stored-credential-precedence.md`.
  *
  * The invoking project may supply a key, because the product trusts the
@@ -60,7 +60,7 @@ import type { LaunchEnvironmentEntry } from '@deepseek-ai/dsh-launch-environment
 /** Basename of the credentials document inside the harness home. */
 export const CREDENTIALS_FILENAME = '.credentials.yaml'
 
-/** Plugin config: file location and hot-reload behavior. */
+/** File location, reload behavior, and deployment-managed references. */
 export interface Config {
   /** Credentials document path; defaults to `.credentials.yaml` under the harness home. */
   path?: string
@@ -70,6 +70,8 @@ export interface Config {
   watch?: boolean
   /** Watcher write-settle window in milliseconds; defaults to 100. */
   debounceMs?: number
+  /** References required in the launch environment and protected from local writes. */
+  readOnlyEnvironmentRefs?: string[]
 }
 
 /** Fully resolved provider parameters; defaulting happens here, never inline. */
@@ -77,19 +79,21 @@ interface ResolvedSpec {
   filename: string
   watch: boolean
   debounceMs: number
+  readOnlyEnvironmentRefs: readonly CredentialRef[]
 }
 
 /**
  * Resolve the runtime spec from plugin config: an explicit `path` wins,
  * otherwise the document lives at `<harness home>/.credentials.yaml`.
  * @param config - raw plugin config.
- * @returns the resolved file location and watch behavior.
+ * @returns the resolved file location, watch behavior, and managed reference names.
  */
 export function resolveSpec(config: Config): ResolvedSpec {
   return {
     filename: resolve(config.path ?? join(resolveDshHome(config.dshHome), CREDENTIALS_FILENAME)),
     watch: config.watch ?? true,
     debounceMs: config.debounceMs ?? 100,
+    readOnlyEnvironmentRefs: (config.readOnlyEnvironmentRefs ?? []).map(credentialRef),
   }
 }
 
@@ -534,9 +538,11 @@ export class LocalCredentialProvider extends CredentialProvider {
     dshHome: z.string(),
     watch: z.boolean().default(true),
     debounceMs: z.number().min(0).default(100),
+    readOnlyEnvironmentRefs: z.array(z.string()).default([]),
   })
 
   private readonly spec: ResolvedSpec
+  private readonly readOnlyEnvironment = new Map<CredentialRef, string>()
   /**
    * Raw text of the last read or persisted document; `undefined` while the
    * file is absent. Watcher events whose content equals this cache are no-ops,
@@ -591,6 +597,11 @@ export class LocalCredentialProvider extends CredentialProvider {
       this.closed = true
       await this.operations
     }
+    for (const ref of this.spec.readOnlyEnvironmentRefs) {
+      const value = this.inherited(ref)
+      if (value === undefined) throw new Error(`credentials-local: set "${ref}" in the launching environment`)
+      this.readOnlyEnvironment.set(ref, value)
+    }
     await this.loadInitial()
     if (!this.spec.watch) return
     const watcher = chokidarWatch(await canonicalizeWatchPath(this.spec.filename), {
@@ -636,6 +647,8 @@ export class LocalCredentialProvider extends CredentialProvider {
   }
 
   override resolve(ref: CredentialRef): Promise<ResolvedCredential | undefined> {
+    const managed = this.readOnlyEnvironment.get(ref)
+    if (managed !== undefined) return Promise.resolve({ value: managed, source: 'env' })
     const stored = this.values.get(ref)
     if (stored !== undefined) return Promise.resolve({ value: stored, source: 'file' })
     const inherited = this.inherited(ref)
@@ -646,9 +659,10 @@ export class LocalCredentialProvider extends CredentialProvider {
   }
 
   override describe(ref: CredentialRef): Promise<CredentialInfo> {
+    if (this.readOnlyEnvironment.has(ref)) return Promise.resolve({ configured: true, source: 'env', writable: false })
     const stored = this.values.get(ref)
     if (stored !== undefined) return Promise.resolve({ configured: true, source: 'file', writable: true, masked: maskCredential(stored) })
-    // Every reference is writable: a set writes the managed file, which
+    // Unmanaged references are writable: a set writes the file, which
     // outranks every fallback, and an unset exposes the fallback again.
     if (this.inherited(ref) !== undefined) return Promise.resolve({ configured: true, source: 'env', writable: true })
     const fallback = this.dotenvFallback(ref)
@@ -758,6 +772,9 @@ export class LocalCredentialProvider extends CredentialProvider {
   /** Queue one line edit; disposal is checked on entry and again when the queued edit runs. */
   private async write(ref: CredentialRef, value: string | undefined): Promise<void> {
     const verb = value === undefined ? 'unset' : 'set'
+    if (this.readOnlyEnvironment.has(ref)) {
+      throw new Error(`credentials-local: "${ref}" is supplied by the launching environment`)
+    }
     if (this.isClosed()) {
       throw new Error(`credentials-local is disposed: cannot ${verb} "${ref}"`)
     }
@@ -889,7 +906,9 @@ export class LocalCredentialProvider extends CredentialProvider {
     this.text = text
     this.values = next.refs
     this.records = next.records
-    for (const ref of changedRefs) this.notifyUpdated(ref)
+    for (const ref of changedRefs) {
+      if (!this.readOnlyEnvironment.has(ref)) this.notifyUpdated(ref)
+    }
     for (const key of changedRecords) this.notifyRecordUpdated(key)
   }
 

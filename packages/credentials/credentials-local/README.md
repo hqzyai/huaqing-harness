@@ -45,6 +45,7 @@ Use it as the default local store: the product's base composition loads it, and 
 | `dshHome` | `$DSH_HOME` or `~/.dsh` | Harness home used when `path` is omitted |
 | `watch` | `true` | Reload the file automatically when it changes on disk |
 | `debounceMs` | `100` | Wait this long after a change before reloading, in milliseconds |
+| `readOnlyEnvironmentRefs` | `[]` | Reference names that require a launch environment value and refuse local writes |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-credentials-local) is the exhaustive source for every accepted field and its JSDoc.
 
@@ -68,7 +69,7 @@ A key you save is usable by the next request that names it, and `describe` repor
 
 ### Where keys come from
 
-Keys are resolved in one fixed order — the first place that has a value wins:
+Writable references use the first available value in this order:
 
 | Place | Writable? | Wins over |
 |---|---|---|
@@ -77,7 +78,9 @@ Keys are resolved in one fixed order — the first place that has a value wins:
 | Your project's `.env` (`<invocation cwd>/.env`) | not here | your home `.env` |
 | Your home `.env` (`$DSH_HOME/.env`) | not here | nothing |
 
-The stored file wins because a credential explicitly saved through the product must take effect consistently for every provider ([decision](../../../.agents/notes/implemented/architecture/2026-10-09-stored-credential-precedence.md)). The launching environment — `DEEPSEEK_API_KEY=… dsh`, a CI secret, or a container `-e` — is the fallback when no stored value exists; a project `.env` then outranks the harness-home `.env`. A save always writes the winning layer, so `describe` reports `writable: true` for every reference, and its `source` names the place that currently supplies the value. The environment layer is the launcher's snapshot taken at launch ([environment snapshot](../../util/launch-environment/README.md)), so a variable exported after startup is not seen.
+The stored file wins because a credential explicitly saved through the product must take effect consistently for every provider ([decision](../../../.agents/notes/implemented/architecture/2026-10-09-stored-credential-precedence.md)). The launching environment — `DEEPSEEK_API_KEY=… dsh`, a CI secret, or a container `-e` — is the fallback when no stored value exists; a project `.env` then outranks the harness-home `.env`. A save always writes the winning layer, so `describe` reports `writable: true` for those references, and its `source` names the place that currently supplies the value. The environment layer is the launcher's snapshot taken at launch ([environment snapshot](../../util/launch-environment/README.md)), so a variable exported after startup is not seen.
+
+Each name in `readOnlyEnvironmentRefs` must have a non-empty value in the inherited environment when the provider starts. These references resolve that value even when a file contains the same name. `describe` returns `source: env` and `writable: false`. `set` and `unset` reject writes to the reference. A preexisting local entry remains in the file.
 
 ### The credential file
 

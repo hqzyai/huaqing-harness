@@ -80,6 +80,7 @@ test('AgentOS enables session content search with a lazy in-memory index', () =>
     openAt: 'first-search',
   });
   assert.deepEqual(profile.find(row => row.id === 'ui-workspace')?.config, { defaultGroupBy: 'date' });
+  assert.deepEqual(profile.find(row => row.id === 'credentials')?.config, { readOnlyEnvironmentRefs: ['OPENAI_API_KEY'] });
 });
 
 test('AgentOS hides DeepSeek account and upload settings while keeping default plugin offers', () => {

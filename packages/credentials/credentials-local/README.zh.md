@@ -45,6 +45,7 @@ kind: "package-reference"
 | `dshHome` | `$DSH_HOME` 或 `~/.dsh` | `path` 缺省时使用的 harness home |
 | `watch` | `true` | 文件在磁盘上变化时自动重载 |
 | `debounceMs` | `100` | 变化后等待这么久再重载，单位为毫秒 |
+| `readOnlyEnvironmentRefs` | `[]` | 必须由启动环境提供并拒绝本地写入的引用名称 |
 
 生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-credentials-local)完整列出了所有受支持字段及其 JSDoc，是这些信息的真源。
 
@@ -68,7 +69,7 @@ await ctx.credentials.unset(ref)                // remove
 
 ### 密钥从哪里来
 
-密钥按一个固定顺序解析——先有值的位置胜出：
+可写引用按以下顺序取第一个可用值：
 
 | 位置 | 可写？ | 优先于 |
 |---|---|---|
@@ -77,7 +78,9 @@ await ctx.credentials.unset(ref)                // remove
 | 项目的 `.env`（`<invocation cwd>/.env`） | 不在此处 | 主目录 `.env` |
 | 主目录的 `.env`（`$DSH_HOME/.env`） | 不在此处 | 无 |
 
-存储文件优先，因为通过产品明确保存的凭据必须对每个提供方一致生效（[决策](../../../.agents/notes/implemented/architecture/2026-10-09-stored-credential-precedence.zh.md)）。启动环境——`DEEPSEEK_API_KEY=… dsh`、CI 机密、容器 `-e`——在没有存储值时作为后备；随后是项目 `.env`，最后是 harness home 的 `.env`。保存总是写入胜出的那一层，因此 `describe` 对每个引用都报告 `writable: true`，其 `source` 指明当前提供该值的位置。环境层是启动时拍摄的启动器[环境快照](../../util/launch-environment/README.zh.md)，因此启动之后才导出的变量不会被看到。
+存储文件优先，因为通过产品明确保存的凭据必须对每个提供方一致生效（[决策](../../../.agents/notes/implemented/architecture/2026-10-09-stored-credential-precedence.zh.md)）。启动环境——`DEEPSEEK_API_KEY=… dsh`、CI 机密、容器 `-e`——在没有存储值时作为后备；随后是项目 `.env`，最后是 harness home 的 `.env`。保存总是写入胜出的那一层，因此 `describe` 对这些引用报告 `writable: true`，其 `source` 指明当前提供该值的位置。环境层是启动时拍摄的启动器[环境快照](../../util/launch-environment/README.zh.md)，因此启动之后才导出的变量不会被看到。
+
+`readOnlyEnvironmentRefs` 中的每个名称都必须在提供方启动时拥有非空的继承环境值。文件使用同名引用时，解析仍使用启动环境值。`describe` 返回 `source: env` 和 `writable: false`。`set` 和 `unset` 拒绝写入该引用。原有文件条目继续保存在文件中。
 
 ### 凭据文件本身
 

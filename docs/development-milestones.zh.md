@@ -12,7 +12,7 @@
 | --- | --- | --- | --- | --- |
 | EMP-01 | `ui-conversation` | 独立首页在创建 Session 前即可展示插件内容。进入会话时保留输入框。 | 首页插槽和真实员工问候已实现 | 77 项定向测试和 Chromium 启动检查通过，待员工联调 |
 | EMP-02 | `ui-workspace` | 按日期分组员工会话历史，保留现有会话操作和搜索。 | 日期分组和 Runtime 正文搜索已实现 | 601 项定向测试和 Chromium 历史、搜索检查通过，待员工联调 |
-| EMP-03 | `ui-model-selection` 与 `ui-settings-models` | 读取网关的授权模型，落实员工侧展示和选择规则。 | 托管选择器及模型设置入口已实现，服务端权限待接入 | 选择器、目录撤回恢复及配置检查通过，待员工联调 |
+| EMP-03 | `ui-model-selection` 与 `ui-settings-models` | 读取网关的授权模型，落实员工侧展示和选择规则。 | 托管选择器及模型设置入口已实现。模型目录和网关键已通过本地服务端检查。A 端业务授权待接入 | 选择器、目录撤回恢复及配置检查通过，待员工联调 |
 | EMP-04 | `ui-schedule` 与 `dsh-schedule` | 根据真实记录展示投递与执行结果，验证重启和休眠后的行为。 | 投递时间、触发来源和已保存的会话轮次结果已实现 | Chromium 回放、Schedule 测试和 Runtime 停机恢复通过，待员工联调 |
 | EMP-05 | `agentos-employee-runtime` | 核验员工权限及资源归属，保留可恢复的办理和交付操作记录。 | 已装配员工实例入口与 owner 校验，待接入 A 端现有任务账本并实现 Runtime 内可恢复的任务操作 | 本机构建 CLI 已验证，待 A 端联调 |
 | EMP-06 | `ui-agentos-employee-shell` | 接入 A 端员工及用量数据，挂载员工首页、授权导航和设置。 | 个人中心、首页问候和月度预算提示已实现，A 端业务权限待接入 | Cookie 协议、本地 A 端代理和窄屏 Chromium 通过，待配套部署 |
@@ -51,6 +51,12 @@
 [模型选择插件](../packages/client/ui-model-selection/README.zh.md)通过 [AgentOS Runtime 配置](../deploy/agentos-runtime/README.zh.md)启用 `presentation: model-only`。唯一可用且已选中的模型以只读方式展示；目录有其他模型或需要恢复时，选择器仍可打开。`/model` 可刷新同一模型目录。托管配置停用 `ui-settings-models`，关闭模型设置页和供应商配置引导。服务端权限需使用部署环境的员工授权验收。
 
 `pnpm exec vitest run packages/client/ui-model-selection/tests` 的 115 项测试通过。`node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` 的 9 项测试通过。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/model-only.e2e.ts` 在 Chromium 通过，覆盖目录更新、当前模型被撤回后恢复选择，以及切换到可用模型时保留未发送草稿。插件源码与制品构建通过。
+
+### EMP-03 credentials-local 与 AgentOS Runtime
+
+AgentOS 模型发现和推理使用实例下发的网关键。[凭据提供方](../packages/credentials/credentials-local/README.zh.md)从启动环境读取 `OPENAI_API_KEY`，将该引用标为只读并拒绝写入。实例数据卷中已有的同名条目保留在磁盘，网关仍使用启动环境值。其他引用沿用原有的凭据解析与写入规则。已有部署可按[凭据迁移指南](upgrade-guide/v0.2.3-alpha.4/agentos-gateway-credential/guide.zh.md)升级。
+
+`pnpm exec vitest run --maxWorkers=2 packages/credentials/credentials-local/tests packages/api/settings-controller/tests/credentials-controller.host.spec.ts` 的 131 项通过。用已构建的 CLI 与本地回环网关执行 Runtime 目录和冒烟检查，17 项通过。Web 冒烟验证凭据 API 将托管密钥标为只读、拒绝修改并保留原文件。实际 CLI 推理使用启动密钥。Host 接受已授权模型，拒绝目录外模型，也拒绝再次选择已撤回的模型。部署环境的网关用量归属和 A 端业务授权待验收。
 
 ### EMP-04 ui-schedule
 

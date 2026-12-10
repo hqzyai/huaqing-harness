@@ -1090,7 +1090,7 @@ export interface Config {
 - `source`: [`packages/credentials/credentials-local/src/index.ts:64`](../packages/credentials/credentials-local/src/index.ts)
 
 ```ts config-catalog
-/** Plugin config: file location and hot-reload behavior. */
+/** File location, reload behavior, and deployment-managed references. */
 export interface Config {
   /** Credentials document path; defaults to `.credentials.yaml` under the harness home. */
   path?: string
@@ -1100,6 +1100,8 @@ export interface Config {
   watch?: boolean
   /** Watcher write-settle window in milliseconds; defaults to 100. */
   debounceMs?: number
+  /** References required in the launch environment and protected from local writes. */
+  readOnlyEnvironmentRefs?: string[]
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-credentials-local -->

@@ -9,8 +9,8 @@
   en: 8719123c8c0a5bfc
   zh: 94e5f3ba15a927a7
 /agentos-employee-web-development-milestones/plugin-sequence:
-  en: db14e9dd0daed06f
-  zh: 50a7d01c25fb13f1
+  en: eda11cffaad1ecd6
+  zh: 6ce399aaac44c653
 /agentos-employee-web-development-milestones/plugin-development-records:
   en: 68850133a4f2cb08
   zh: 9a2322d9e4b7cdc7
@@ -26,6 +26,9 @@
 /agentos-employee-web-development-milestones/plugin-development-records/emp-03-ui-model-selection-and-ui-settings-models:
   en: 1ebe3cd31e1c5541
   zh: b6dbfe6688fac664
+/agentos-employee-web-development-milestones/plugin-development-records/emp-03-credentials-local-and-agentos-runtime:
+  en: 6a82a35cb29a6406
+  zh: 4b492b48c5ca0d6e
 /agentos-employee-web-development-milestones/plugin-development-records/emp-04-ui-schedule:
   en: 67864aea136179d3
   zh: 996a809429c6caca

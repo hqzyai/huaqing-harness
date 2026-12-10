@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.3-alpha.4/agentos-gateway-credential/guide.md
+/:
+  en: 1ee94ab5b60903ec
+  zh: 2a4647590deba228
+/agentos-runtime-uses-its-launch-gateway-credential:
+  en: 8cd13268d59f4b5e
+  zh: 76934280f07b3e92
+/agentos-runtime-uses-its-launch-gateway-credential/change:
+  en: d39928720924bc8e
+  zh: f977973c52d19842
+/agentos-runtime-uses-its-launch-gateway-credential/migration:
+  en: 35bd24433d867562
+  zh: 13914b6e1ba73456

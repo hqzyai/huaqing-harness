@@ -66,6 +66,8 @@ Scoped gateway model discovery configures the AgentOS provider. The default is
 
 Opening a model selector rechecks the instance-scoped catalog. The runtime shares concurrent requests and reuses a successful result for 10 seconds by default (`AGENTOS_HARNESS_MODEL_CACHE_MS`). A retry after a catalog error or an API request with `force: true` skips the freshness cache. A successful empty listing withdraws the AgentOS provider until models become available again. A failed listing preserves the current provider and reports the query error. The conversation selector lists only models identified as chat by the gateway metadata. In the managed profile it hides reasoning controls and shows a confirmed single model as read-only. Use `/model` to refresh the catalog when the picker is read-only. The managed profile disables the Models settings page and its provider setup prompt. Session history defaults to date grouping until the employee selects another view.
 
+Model discovery and inference use the instance’s `OPENAI_API_KEY` from the launching environment. The Runtime uses the default credentials document under `DSH_HOME` for other references. The credential API describes the gateway key as read-only and rejects changes to it. Rotate the key through AgentOS and restart the instance. [Credential migration](../../docs/upgrade-guide/v0.2.3-alpha.4/agentos-gateway-credential/guide.md)
+
 Session search also matches visible message content in the current instance. The first content search opens an in-memory SQLite index. The persisted Session log remains the source of the search data.
 
 The native launch token and signed session cookie stay inside the runtime.

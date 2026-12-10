@@ -1,7 +1,7 @@
 import { gatewayProfile, sessionRegistrationRows } from './profile.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdtemp, readFile, realpath, rm, mkdir, writeFile } from 'node:fs/promises';
+import { chown, mkdtemp, readFile, realpath, rm, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
@@ -83,6 +83,9 @@ test('only an employee Runtime passes its workspace and publication cap to the c
 
 test('production employee CLI serves authenticated Web, WebSocket and the sealed artifact catalogue', { skip: !cli, timeout: 60000 }, async () => {
   const home = await mkdtemp(path.join(tmpdir(), 'agentos-harness-smoke-'));
+  const credentialsPath = path.join(home, '.credentials.yaml');
+  await writeFile(credentialsPath, 'version: 1\nrefs:\n  OPENAI_API_KEY: prior-local-value\n', { mode: 0o600 });
+  if (process.getuid() === 0) await chown(credentialsPath, 1000, 1000);
   let offered = ['agentos-smoke-model'];
   let unavailable = false;
   let listingQueries = 0;
@@ -153,6 +156,11 @@ test('production employee CLI serves authenticated Web, WebSocket and the sealed
       const value = await rpc('models/catalog', force ? { force } : {});
       return value.groups.find(group => group.id === 'agentos')?.models.map(model => model.id) ?? [];
     }
+    const credentials = await rpc('credentials/describe', { refs: ['OPENAI_API_KEY'] });
+    assert.deepEqual(credentials, { OPENAI_API_KEY: { configured: true, source: 'env', writable: false } });
+    await assert.rejects(rpc('credentials/set', { ref: 'OPENAI_API_KEY', value: 'different-local-value' }), /credential\/rejected/);
+    await assert.rejects(rpc('credentials/unset', { ref: 'OPENAI_API_KEY' }), /credential\/rejected/);
+    assert.match(await readFile(credentialsPath, 'utf8'), /OPENAI_API_KEY: prior-local-value/);
     assert.deepEqual(await rpc('artifacts/list', { request: {} }), { items: [] });
     assert.deepEqual(await rpc('artifacts/list', { request: { query: 'contract-smoke' } }), { items: [] });
     assert.deepEqual(await rpc('employeeInbox/list', { request: { limit: 20 } }), { items: [] });
@@ -169,6 +177,11 @@ test('production employee CLI serves authenticated Web, WebSocket and the sealed
       assert.match(content, /snapshot: !!js .*AGENTOS_HARNESS_PRESENT_SNAPSHOT/);
     }
     assert.deepEqual(await listedModels(), ['agentos-smoke-model']);
+    const { sessionId } = await rpc('session/create', { request: {} });
+    const assigned = { provider: 'agentos', model: 'agentos-smoke-model' };
+    await assert.rejects(rpc('session/selectModel', { request: { sessionId, provider: 'agentos', model: 'unassigned' } }),
+      /session\/model-unavailable/);
+    assert.deepEqual(await rpc('session/selectModel', { request: { sessionId, ...assigned } }), { selected: assigned });
     offered = ['agentos-smoke-model', 'ocr'];
     assert.deepEqual(await listedModels(), ['agentos-smoke-model']);
     assert.equal(listingQueries, 1);
@@ -180,6 +193,7 @@ test('production employee CLI serves authenticated Web, WebSocket and the sealed
     unavailable = false;
     offered = [];
     assert.deepEqual(await listedModels(true), []);
+    await assert.rejects(rpc('session/selectModel', { request: { sessionId, ...assigned } }), /session\/model-unavailable/);
     offered = ['ocr', 'draw', 'clip', 'listen', 'unclassified'];
     assert.deepEqual(await listedModels(true), ['ocr']);
     assert.doesNotMatch(output, /[?&]token=|smoke-key/);
@@ -197,6 +211,7 @@ test('production profile sends inference and registers its session with AgentOS'
   const home = await mkdtemp(path.join(tmpdir(), 'agentos-harness-inference-'));
   const workspace = path.join(home, 'workspace');
   await mkdir(workspace);
+  await writeFile(path.join(home, '.credentials.yaml'), 'version: 1\nrefs:\n  OPENAI_API_KEY: prior-local-value\n', { mode: 0o600 });
   let requests = 0;
   const sessionEvents = [];
   const gateway = http.createServer(async (req, res) => {
