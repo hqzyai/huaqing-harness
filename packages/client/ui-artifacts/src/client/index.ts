@@ -37,7 +37,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   ctx.inject(['remote.artifacts'], (scope) => {
     const face: ArtifactPanelInjected = {
       readPage: async (request, signal) => {
-        const result = await scope.remote.artifacts.list(request, signal)
+        const result = await scope.remote.artifacts.list({ ...request, includeSourceTitles: true }, signal)
         return result.ok ? result.value : undefined
       },
       openSource: (sessionId) => { scope.uiWorkspace.openSession(sessionId) },

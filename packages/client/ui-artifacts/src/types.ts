@@ -46,6 +46,8 @@ export interface ArtifactListItem {
   readonly receipt: ArtifactReceipt
   /** Sanitized display filename. */
   readonly name: string
+  /** Current source Session title when requested and available. */
+  readonly sourceTitle?: string
   /** Number of bytes in the published file. */
   readonly bytes: number
   /** Publication time in Unix milliseconds. */
@@ -73,6 +75,8 @@ export interface ArtifactFilters {
 
 /** Request a bounded page of the current Runtime's catalogue. */
 export interface ArtifactListRequest extends ArtifactFilters {
+  /** Include current titles for authorized Sessions on the returned page. */
+  readonly includeSourceTitles?: boolean
   /** Number of results to return, from 1 to 100. Defaults to 50. */
   readonly limit?: number
   /** Exclusive position of the last row from the preceding page. */

@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Open **Artifacts** to search by filename or source conversation title, filter by file type or publication date, and refresh the list. Each row shows the file name, size, and publication time. Preview supported files, download the sealed version, or open the source Session. Sealed files remain available when the source is archived. Restore the Session in Workspace before opening it from Artifacts.
+Open **Artifacts** to search by filename or source conversation title, filter by file type or publication date, and refresh the list. Each row shows the file name, size, publication time, and the current source conversation title when available. Select the source to open the conversation. Preview supported files or download the sealed version. Sealed files remain available when the source is archived. Restore the Session in Workspace before opening it from Artifacts.
 
 ## Table of Contents
 
@@ -34,6 +34,8 @@ Closing a preview returns keyboard focus to its Preview button. If the row is no
 The Host rebuilds the catalogue from durable Session events on its first request. It reads one Session at a time in batches and advances the index only for Sessions that announce new sealed publications. Forks contribute their own published events. An unavailable scan fails the request, and a retry resumes from the last indexed position. JSONL may decode a full Session internally on its first read. Memory for the catalogue grows with the number of sealed files and Sessions in the instance. The Notifications Host can count authorized version receipts directly in this index without forming catalogue pages.
 
 The Remote applies file type, publication time, and case-insensitive filename or Session title search before selecting up to 100 rows per page, newest first. Title search uses the Session Query provider to read unique authorized source Sessions in one batch. The search term is limited to 128 UTF-16 code units. The cursor identifies the last returned row. A receipt identifies a version by its publishing Session, event sequence, and file index. The owner-only `GET api/artifacts.download` route resolves that receipt under the current instance Web mount. It verifies the sealed bytes before sending them as a private, uncached response. Each instance serves one verbatim read at a time. The owner-only `GET api/artifacts.officePreview` route separately admits one conversion. It verifies the sealed Office attachment after Office Kit grants input capacity and returns a private PDF up to 16 MiB. `officePreviewTimeoutMs` defaults to 10 seconds, including time waiting for Office Kit. Keep the BFF proxy timeout above this value. The original download preserves the sealed format and bytes.
+
+The Web panel sends `includeSourceTitles: true` to `artifacts.list`. For an unfiltered page, the Host looks up only the distinct authorized Sessions on that page. A title search reuses the titles already read during filtering. The Host checks access again before returning the page. An unavailable title leaves the sealed file and its general source action available. Refresh the list to fetch renamed titles.
 
 <a id="model-experience"></a>
 ## Model Experience

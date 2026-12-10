@@ -11,7 +11,7 @@ import { SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session
 import type {} from '@deepseek-ai/dsh-session-title'
 import type {} from '@deepseek-ai/dsh-tool-present/types'
 import { pdfFixture } from '../../../packages/client/ui-sidebar-documentpreview/tests/pdf-fixture.ts'
-import { launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
+import { compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
 import { newEnglishPage, saveFailureShot } from './support.ts'
 import { openSyntheticSession } from './synthetic-session.ts'
 
@@ -21,7 +21,7 @@ const SESSION_ID = brandString<SessionId>('employee-artifact-web-e2e')
 const FILE = 'published-report.txt'
 const PDF = 'published-pages.pdf'
 const OFFICE = 'published-report.docx'
-const SOURCE_TITLE = 'Board publication review'
+const SOURCE_TITLE = 'Board publication review for the employee workspace project and its related operating reports for the upcoming quarter'
 const PNG = 'published-diagram.png'
 const PUBLISHED_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64',
@@ -222,6 +222,18 @@ it.skipIf(webSnapshotMode() === 'record')('previews and downloads the published 
   await artifacts.getByRole('button', { name: 'Clear search', exact: true }).click()
   await expect.poll(() => list.getByRole('listitem').count()).toBe(4)
 
+  const openSource = artifacts.getByRole('button', { name: `Open ${SOURCE_TITLE}, source conversation for ${FILE}`, exact: true })
+  await openSource.getByText(`From ${SOURCE_TITLE}`, { exact: true }).waitFor()
+  const viewport = page.viewportSize()
+  if (viewport === null) throw new Error('Expected a desktop viewport for the publication list')
+  await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await openSource.evaluate(element => element.getBoundingClientRect().right <= document.documentElement.clientWidth)).toBe(true)
+  const sourceExpected = fileURLToPath(new URL('./expected/agentos-artifact-source.expected.md', import.meta.url))
+  await compareOrRefreshGolden(sourceExpected, await openSource.ariaSnapshot(), webSnapshotMode())
+  await page.setViewportSize(viewport)
+  await page.getByRole('button', { name: 'Open sidebar', exact: true }).click()
+
   await scaffold.ctx.workspaceRegistry.archiveSession(SESSION_ID)
   await page.getByRole('button', { name: 'View options', exact: true }).click()
   await page.getByRole('menuitem', { name: 'All conversations (show archived)', exact: true }).click()
@@ -230,7 +242,6 @@ it.skipIf(webSnapshotMode() === 'record')('previews and downloads the published 
   if (await ungrouped.getAttribute('aria-expanded') === 'false') await ungrouped.click()
   const archived = page.locator(`[data-row-key="session:${SESSION_ID}"][aria-description^="Archived sessions cannot be opened"]`)
   await archived.waitFor()
-  const openSource = artifacts.getByRole('button', { name: `Open source conversation for ${FILE}`, exact: true })
   await openSource.click()
   await page.getByRole('alert').filter({ hasText: 'Archived sessions cannot be opened' }).waitFor()
   expect(await artifacts.isVisible()).toBe(true)

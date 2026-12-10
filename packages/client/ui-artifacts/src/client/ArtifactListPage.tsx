@@ -236,6 +236,9 @@ function ArtifactRow({ item, fileBusy, openFile, openSource, byteFormat, timeFor
   }, [openFile, item])
   const source = useCallback(() => { openSource(item.receipt.sessionId) }, [openSource, item])
   const published = new Date(item.publishedAt)
+  const { sourceTitle } = item
+  const sourceLabel = sourceTitle === undefined ? t('openNamedSource', { name: item.name })
+    : t('openTitledSource', { title: sourceTitle, name: item.name })
   return (
     <li className={css.row}>
       <div className={css.file}>
@@ -246,6 +249,10 @@ function ArtifactRow({ item, fileBusy, openFile, openSource, byteFormat, timeFor
             <span>{byteFormat.format(item.bytes)}</span>
             <time dateTime={published.toISOString()}>{timeFormat.format(published)}</time>
           </div>
+          <Button size="sm" variant="ghost" className={css.sourceButton}
+            aria-label={sourceLabel} title={sourceTitle} onClick={source}>
+            <span className={css.sourceText}>{sourceTitle === undefined ? t('openSource') : t('sourceTitle', { title: sourceTitle })}</span>
+          </Button>
         </div>
       </div>
       <div className={css.actions}>
@@ -258,10 +265,6 @@ function ArtifactRow({ item, fileBusy, openFile, openSource, byteFormat, timeFor
         <Button size="sm" variant="outline" disabled={fileBusy}
           aria-label={t('downloadNamed', { name: item.name })} onClick={download}>
           {t('download')}
-        </Button>
-        <Button size="sm" variant="outline"
-          aria-label={t('openNamedSource', { name: item.name })} onClick={source}>
-          {t('openSource')}
         </Button>
       </div>
     </li>

@@ -91,7 +91,7 @@ it('binds the allowed catalog, source navigation, locale and original download',
   list.mockResolvedValueOnce({ ok: true, value: { items: [item] } }).mockResolvedValueOnce({ ok: false })
   await expect(actions.readPage({}, signal)).resolves.toEqual({ items: [item] })
   await expect(actions.readPage({}, signal)).resolves.toBeUndefined()
-  expect(list).toHaveBeenCalledWith({}, signal)
+  expect(list).toHaveBeenCalledWith({ includeSourceTitles: true }, signal)
   actions.openSource(item.receipt.sessionId)
   expect(openSession).toHaveBeenCalledWith(item.receipt.sessionId)
 

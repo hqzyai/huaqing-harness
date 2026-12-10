@@ -7617,7 +7617,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ArtifactListItem',
-    declaration: 'export interface ArtifactListItem {\n    readonly receipt: ArtifactReceipt;\n    readonly name: string;\n    readonly bytes: number;\n    readonly publishedAt: number;\n}',
+    declaration: 'export interface ArtifactListItem {\n    readonly receipt: ArtifactReceipt;\n    readonly name: string;\n    readonly sourceTitle?: string;\n    readonly bytes: number;\n    readonly publishedAt: number;\n}',
   },
   {
     name: 'ArtifactListPage',
@@ -7625,7 +7625,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ArtifactListRequest',
-    declaration: 'export interface ArtifactListRequest extends ArtifactFilters {\n    readonly limit?: number;\n    readonly before?: ArtifactListCursor;\n}',
+    declaration: 'export interface ArtifactListRequest extends ArtifactFilters {\n    readonly includeSourceTitles?: boolean;\n    readonly limit?: number;\n    readonly before?: ArtifactListCursor;\n}',
   },
   {
     name: 'ArtifactReceipt',

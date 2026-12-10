@@ -17,7 +17,7 @@
 | EMP-05 | `agentos-employee-runtime` | 核验员工权限及资源归属，保留可恢复的办理和交付操作记录。 | 已装配员工实例入口与 owner 校验，待接入 A 端现有任务账本并实现 Runtime 内可恢复的任务操作 | 本机构建 CLI 已验证，待 A 端联调 |
 | EMP-06 | `ui-agentos-employee-shell` | 接入 A 端员工及用量数据，挂载员工首页、授权导航和设置。 | 个人中心、首页问候和月度预算提示已实现，A 端业务权限待接入 | Cookie 协议、本地 A 端代理和窄屏 Chromium 通过，待配套部署 |
 | EMP-07 | `ui-agentos-tasks` | 持久化材料和确认状态，验证 OA 草稿可对账和更正。 | 待开发 | 待验收 |
-| EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 文件封存、跨会话搜索与分页筛选、文本、栅格图片、PDF 和 Office 预览、下载已实现，OA 产物待联调 | 权限、Chromium 和打包镜像 Office 转换通过，待配套部署 |
+| EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 文件封存、来源会话标题、跨会话搜索与分页筛选、文本、栅格图片、PDF 和 Office 预览、下载已实现，OA 产物待联调 | 权限、Chromium 和打包镜像 Office 转换通过，待配套部署 |
 | EMP-09 | `ui-agentos-inbox` | 重连后恢复每位员工的消息及已读状态。 | 实例内产物、自动化投递及已保存的执行结果、目标缺失通知、逐条及批量已读持久化和未读计数已实现，组织消息待对接 | 重启和 Chromium 恢复通过，待配套部署 |
 | EMP-10 | AgentOS Runtime 装配 | 从同一制品加载各插件，验证 A 端入口和两位员工的数据隔离。 | 员工 Web 已启用完成的插件 | 构建后 CLI、断网 Linux 镜像及本地 A 端代理联调通过，待部署环境员工验收 |
 
@@ -107,6 +107,10 @@ PNG、JPEG、GIF 和 WebP 预览从 `api/artifacts.download` 读取同一封存�
 产物可按封存文件名或来源会话当前标题搜索。`artifacts.list` 支持可选的 `query`，最多 128 个 UTF-16 码元。Host 通过 Session Query 批量读取有权限的来源会话标题，统一匹配后再分页。关联业务单号需接入相应发布服务。插件测试覆盖会话改名、查询取消、撤回来源权限和跨页搜索。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-artifacts.e2e.ts` 验证按文件名和已持久化的会话标题搜索，以及清空搜索。
 
 关闭预览时，焦点回到触发预览的按钮。筛选后该文件行已移除时，焦点移至产物标题。来源归档后仍可访问封存文件，取消归档后可再次跳转到来源会话。本轮 `pnpm run build` 的 10 项通过。`pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/workspaces-service.client.spec.ts packages/client/ui-artifacts/tests packages/client/ui-agentos-inbox/tests` 的 235 项通过。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-artifacts.e2e.ts` 验证键盘焦点、归档后的封存文件下载和取消归档后的跳转。现有 Chromium 取消归档用例也通过。
+
+产物行显示可用的最新来源会话标题，点击标题可打开对应会话。浏览器调用 `artifacts.list` 时传入 `includeSourceTitles: true`。Host 批量查询不同的获授权来源，复用标题搜索结果，并在查询期间权限变化时重新计算分页。标题读取失败时仍可获取封存版本，并提供打开来源会话的通用入口。
+
+使用 `pnpm exec vitest run --maxWorkers=2 --coverage --coverage.include 'packages/client/ui-artifacts/src/**/*.{ts,tsx}' packages/client/ui-artifacts/tests packages/client/ui-agentos-inbox/tests` 验证。131 项定向测试通过，产物插件源码覆盖率为 100%。`pnpm run build` 通过全部 10 项检查。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-artifacts.e2e.ts apps/web/tests/agentos-inbox.e2e.ts` 通过五项 Chromium 检查。来源链接打开正确会话、遵循归档会话访问限制，且在 390px 的列表内保留操作。已查看桌面及 390px 浅色、深色的渲染结果。使用构建后的 macOS CLI 运行三份 Runtime 冒烟测试文件，通过 17 项。
 
 ### EMP-09 ui-agentos-inbox
 

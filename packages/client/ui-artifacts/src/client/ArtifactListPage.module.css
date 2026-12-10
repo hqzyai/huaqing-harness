@@ -175,6 +175,21 @@
   line-height: 18px;
 }
 
+.details > .sourceButton {
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: 0;
+}
+
+.sourceText {
+  overflow: hidden;
+  color: var(--dsw-alias-link);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: underline;
+}
+
 .status,
 .empty,
 .retry {

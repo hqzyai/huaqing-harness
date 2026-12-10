@@ -471,6 +471,79 @@ it('matches the latest durable title in one authorized batch before limiting the
   expect((await index.page({ query: 'Old conversation' }, signal, allows)).items).toEqual([])
 })
 
+it('reads titles once per authorized Session on the requested publication page', async () => {
+  const { ctx, index, store } = await searchFixture()
+  const named = sessionId('named-on-page')
+  const denied = sessionId('denied-for-title')
+  const older = sessionId('older-page')
+  await store(named, [namedSession('Quarterly review', 0), presentation('Agenda.pdf', 1, 110), presentation('Minutes.md', 2, 109)])
+  await store(denied, [namedSession('Confidential review', 0), presentation('Private.pdf', 1, 112)])
+  await store(older, [namedSession('Prior review', 0), presentation('Previous.pdf', 1, 108)])
+  const titles = vi.spyOn(ctx.sessionQuery, 'readTitleSnapshots')
+  const allows = (id: SessionId) => id !== denied
+  const request = { includeSourceTitles: true, limit: 2 }
+  const first = await index.page(request, signal, allows)
+  expect(first.items.map(({ name, sourceTitle }) => [name, sourceTitle])).toEqual([
+    ['Agenda.pdf', 'Quarterly review'], ['Minutes.md', 'Quarterly review'],
+  ])
+  expect(titles).toHaveBeenCalledExactlyOnceWith([named], expect.any(AbortSignal))
+  if (first.nextBefore === undefined) throw new Error('Expected another publication page.')
+  const second = await index.page({ ...request, before: first.nextBefore }, signal, allows)
+  expect(second.items).toMatchObject([{ name: 'Previous.pdf', sourceTitle: 'Prior review' }])
+  expect(titles).toHaveBeenLastCalledWith([older], expect.any(AbortSignal))
+
+  titles.mockClear()
+  const matches = await index.page({ includeSourceTitles: true, query: 'review' }, signal, allows)
+  expect(matches.items).toHaveLength(3)
+  expect(titles).toHaveBeenCalledExactlyOnceWith([named, older], expect.any(AbortSignal))
+})
+
+it('keeps a sealed receipt available if its title lookup fails', async () => {
+  const { ctx, index, store } = await searchFixture()
+  const failed = sessionId('unreadable-title')
+  const named = sessionId('available-title')
+  await store(failed, [presentation('Newer.pdf', 0, 101)])
+  await store(named, [namedSession('Available review', 0), presentation('Older.pdf', 1, 100)])
+  const read = ctx.sessionQuery.readTitleSnapshots.bind(ctx.sessionQuery)
+  const titles = vi.spyOn(ctx.sessionQuery, 'readTitleSnapshots')
+    .mockImplementationOnce(async (...args) => (await read(...args)).map(result => result.sessionId === failed
+      ? { status: 'rejected', sessionId: failed, reason: new Error('Private title provider details') } : result))
+    .mockRejectedValueOnce(new Error('Title lookup is offline'))
+  const partial = await index.page({ includeSourceTitles: true }, signal, allow)
+  expect(partial.items[0]).not.toHaveProperty('sourceTitle')
+  expect(partial.items[1]).toMatchObject({ name: 'Older.pdf', sourceTitle: 'Available review' })
+  const offline = await index.page({ includeSourceTitles: true }, signal, allow)
+  expect(offline.items).toHaveLength(2)
+  expect(offline.items.every(item => item.sourceTitle === undefined)).toBe(true)
+  expect(titles).toHaveBeenCalledTimes(2)
+})
+
+it('recomputes the displayed page if Session access is revoked during a title lookup', async () => {
+  const { ctx, index, store } = await searchFixture()
+  const retired = sessionId('revoked-title')
+  const allowed = sessionId('still-visible')
+  await store(retired, [namedSession('Hidden title', 0), presentation('Private.pdf', 1, 101)])
+  await store(allowed, [namedSession('Visible title', 0), presentation('Public.pdf', 1, 100)])
+  const fetching = Promise.withResolvers<undefined>()
+  const finish = Promise.withResolvers<undefined>()
+  const read = ctx.sessionQuery.readTitleSnapshots.bind(ctx.sessionQuery)
+  vi.spyOn(ctx.sessionQuery, 'readTitleSnapshots').mockImplementationOnce(async (...args) => {
+    fetching.resolve(undefined)
+    await finish.promise
+    return read(...args)
+  })
+  let access = true
+  const allows = (id: SessionId) => id !== retired || access
+  const page = index.page({ includeSourceTitles: true, limit: 1 }, signal, allows)
+  await fetching.promise
+  access = false
+  finish.resolve(undefined)
+  const current = await page
+  expect(current.items).toMatchObject([{ name: 'Public.pdf' }])
+  expect(current.items[0]).not.toHaveProperty('sourceTitle')
+  expect(current.nextBefore).toBeUndefined()
+})
+
 it('reflects a later source rename without a new publication or Session lookup per artifact', async () => {
   const { ctx, index } = await searchFixture()
   const live = await createLiveSession(ctx, { id: sessionId('renamed') })
@@ -483,6 +556,8 @@ it('reflects a later source rename without a new publication or Session lookup p
   await expect(ctx.sessions.flush(live)).resolves.toBe(true)
   expect((await index.page({ query: 'Before the meeting' }, signal, allow)).items).toEqual([])
   expect((await index.page({ query: 'BRIEFING' }, signal, allow)).items).toEqual(initial.items)
+  expect((await index.page({ query: 'Agenda.pdf', includeSourceTitles: true }, signal, allow)).items)
+    .toMatchObject([{ name: 'Agenda.pdf', sourceTitle: 'Briefing complete' }])
 })
 
 it('ignores deleted source titles and reports operational title failures without partial pages', async () => {

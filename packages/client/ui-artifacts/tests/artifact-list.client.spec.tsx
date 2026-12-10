@@ -27,8 +27,7 @@ const workbook: ArtifactListItem = {
 }
 const messages: Readonly<Record<string, string>> = en
 const t: ArtifactPanelProps['t'] = (key, args) => {
-  const name = args?.['name']
-  return (messages[key] ?? key).replace('{name}', typeof name === 'string' ? name : '')
+  return (messages[key] ?? key).replace(/\{(name|title)\}/gu, (_match, slot: string) => String(args?.[slot] ?? ''))
 }
 
 function panel(
@@ -54,6 +53,16 @@ it('shows the published name, size and time and opens the source Session', async
   fireEvent.click(screen.getByRole('button', { name: 'Open source conversation for report.pdf' }))
   expect(openSource).toHaveBeenCalledExactlyOnceWith(report.receipt.sessionId)
   expect(readPage).toHaveBeenCalledExactlyOnceWith({ limit: 20 }, expect.any(AbortSignal))
+})
+
+it('labels the link with the current source title and opens the exact source Session', async () => {
+  const sourceTitle = 'Quarterly board publication review'
+  const openSource = vi.fn<ArtifactPanelProps['openSource']>()
+  render(panel(async () => ({ items: [{ ...report, sourceTitle }] }), openSource))
+  const action = await screen.findByRole('button', { name: `Open ${sourceTitle}, source conversation for ${report.name}` })
+  expect(action.textContent).toBe(`From ${sourceTitle}`)
+  fireEvent.click(action)
+  expect(openSource).toHaveBeenCalledExactlyOnceWith(report.receipt.sessionId)
 })
 
 it('shows a successful empty state after loading', async () => {
@@ -192,6 +201,19 @@ it('opens an escaped text preview, focuses its heading, and closes it', async ()
   expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'notes.txt' }))
   fireEvent.click(screen.getByRole('button', { name: en.closePreview }))
   expect(screen.queryByRole('region', { name: 'notes.txt' })).toBeNull()
+})
+
+it('returns focus to the catalogue heading when the previewed row has been filtered out', async () => {
+  const file = { ...report, name: 'notes.txt', sourceTitle: 'Board publication' }
+  const read = vi.fn<ArtifactPanelProps['readFile']>().mockResolvedValue(await new Response('sealed text').blob())
+  render(panel(async request => ({ items: request.query === undefined ? [file] : [] }), undefined, { readFile: read }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Preview notes.txt' }))
+  await screen.findByRole('region', { name: 'notes.txt' })
+  fireEvent.change(screen.getByRole('searchbox', { name: en.searchLabel }), { target: { value: 'unmatched' } })
+  fireEvent.submit(screen.getByRole('search'))
+  await screen.findByText(en.noMatches)
+  fireEvent.click(screen.getByRole('button', { name: en.closePreview }))
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: en.title }))
 })
 
 it('passes exact PDF bytes to the preview factory and displays its fallback if unavailable', async () => {

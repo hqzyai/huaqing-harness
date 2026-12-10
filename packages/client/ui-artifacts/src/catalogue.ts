@@ -115,6 +115,21 @@ function* visibleRows(
   }
 }
 
+function selectPage(
+  rows: Iterable<ArtifactListItem>, limit: number, query: string, titles: ReadonlyMap<SessionId, string | undefined>,
+): ArtifactListPage {
+  const items: ArtifactListItem[] = []
+  let last: ArtifactListItem | undefined
+  for (const item of rows) {
+    const title = titles.get(item.receipt.sessionId)
+    if (query !== '' && !searchText(item.name).includes(query) && (title === undefined || !searchText(title).includes(query))) continue
+    if (items.length === limit && last !== undefined) return { items, nextBefore: cursorOf(last) }
+    items.push(item)
+    last = item
+  }
+  return { items }
+}
+
 function project(id: SessionId, event: SessionEvent): Publication[] {
   if (event.type !== PRESENTED || event.data.snapshots === undefined) return []
   if (!Array.isArray(event.data.snapshots) || event.data.snapshots.length !== event.data.files.length
@@ -185,16 +200,29 @@ export class ArtifactCatalogue {
     const sorted = this.sorted
     const start = pageStart(sorted, request.before, publishedBefore)
     const visible = () => visibleRows(sorted, start, request, allows)
-    const titleMatches = query === '' ? undefined : await this.matchingSourceTitles(visible(), query, signal)
-    const items: ArtifactListItem[] = []
-    let last: ArtifactListItem | undefined
-    for (const item of visible()) {
-      if (titleMatches !== undefined && !titleMatches.has(item.receipt.sessionId) && !searchText(item.name).includes(query)) continue
-      if (items.length === limit && last !== undefined) return { items, nextBefore: cursorOf(last) }
-      items.push(item)
-      last = item
+    const searchIds = new Set<SessionId>()
+    if (query !== '') {
+      for (const item of visible()) {
+        if (!searchText(item.name).includes(query)) searchIds.add(item.receipt.sessionId)
+      }
     }
-    return { items }
+    const searchedTitles = await this.readSourceTitles(searchIds, signal, 'search')
+    const page = selectPage(visible(), limit, query, searchedTitles)
+    if (request.includeSourceTitles !== true) return page
+
+    const pageIds = new Set<SessionId>()
+    for (const { receipt: { sessionId } } of page.items) {
+      if (!searchedTitles.has(sessionId)) pageIds.add(sessionId)
+    }
+    const displayedTitles = await this.readSourceTitles(pageIds, signal, 'display')
+    const current = selectPage(visible(), limit, query, searchedTitles)
+    return {
+      ...current,
+      items: current.items.map((item) => {
+        const sourceTitle = searchedTitles.get(item.receipt.sessionId) ?? displayedTitles.get(item.receipt.sessionId)
+        return sourceTitle === undefined ? item : { ...item, sourceTitle }
+      }),
+    }
   }
 
   /**
@@ -247,37 +275,40 @@ export class ArtifactCatalogue {
     return this.entries.get(receiptKey(receipt))?.snapshot
   }
 
-  private async matchingSourceTitles(
-    rows: Iterable<ArtifactListItem>, query: string, signal: AbortSignal,
-  ): Promise<ReadonlySet<SessionId>> {
-    const candidates = new Set<SessionId>()
-    for (const item of rows) {
-      if (!searchText(item.name).includes(query)) candidates.add(item.receipt.sessionId)
-    }
-    const matches = new Set<SessionId>()
-    if (candidates.size === 0) return matches
+  private async readSourceTitles(
+    ids: ReadonlySet<SessionId>, signal: AbortSignal, purpose: 'search' | 'display',
+  ): Promise<ReadonlyMap<SessionId, string | undefined>> {
+    const titles = new Map<SessionId, string | undefined>()
+    const scoped = AbortSignal.any([signal, this.stop.signal])
+    scoped.throwIfAborted()
+    if (ids.size === 0) return titles
 
-    const searchSignal = AbortSignal.any([signal, this.stop.signal])
     try {
-      const queryService = this.ctx.get('sessionQuery')
-      if (queryService === undefined) throw new Error('Artifact title search requires Session Query.')
-      const snapshots = await queryService.readTitleSnapshots([...candidates], searchSignal)
+      const query = this.ctx.get('sessionQuery')
+      if (query === undefined) throw new Error('Artifact source titles require Session Query.')
+      const snapshots = await query.readTitleSnapshots([...ids], scoped)
       for (const snapshot of snapshots) {
         if (snapshot.status === 'rejected') {
           const reason = snapshot.reason
-          if (reason instanceof Error && 'code' in reason && reason.code === 'SESSION_QUERY_SESSION_NOT_FOUND') continue
-          throw reason
+          if (reason instanceof Error && 'code' in reason && reason.code === 'SESSION_QUERY_SESSION_NOT_FOUND') {
+            titles.set(snapshot.sessionId, undefined)
+            continue
+          }
+          if (purpose === 'search') throw reason
+          this.ctx.logger.warn('Cannot read a published file’s source Session title.', reason)
+          continue
         }
-        const title = snapshot.value.title?.title
-        if (title !== undefined && searchText(title).includes(query)) matches.add(snapshot.sessionId)
+        titles.set(snapshot.sessionId, snapshot.value.title?.title.trim() || undefined)
       }
     } catch (cause: unknown) {
-      searchSignal.throwIfAborted()
-      this.ctx.logger.warn('Cannot read source Session titles for artifact search.', cause)
-      throw new RemoteError('artifacts/unavailable', 'Published files are temporarily unavailable.', {}, { cause })
+      scoped.throwIfAborted()
+      this.ctx.logger.warn('Cannot read source Session titles for published files.', cause)
+      if (purpose === 'search') {
+        throw new RemoteError('artifacts/unavailable', 'Published files are temporarily unavailable.', {}, { cause })
+      }
     }
-    searchSignal.throwIfAborted()
-    return matches
+    scoped.throwIfAborted()
+    return titles
   }
 
   private async readCurrent(signal: AbortSignal): Promise<void> {
