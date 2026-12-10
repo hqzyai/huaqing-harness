@@ -4,7 +4,7 @@
 
 ## 目标和范围
 
-在 `feat/add-plugin` 交付员工 Web 插件，并通过同一 Runtime 镜像验收员工配置。A 端负责员工登录。本次开发包括员工界面、业务任务、产物、消息、自动化和 Runtime 装配。专家与技能插件及其入口不在本次范围。本期暂缓员工设置中的「已归档会话」页面和恢复操作。个人中心仍在本期范围内，其中的企业 IM 连接暂缓。
+在 `feat/add-plugin` 交付员工 Web 插件，并通过同一 Runtime 镜像验收员工配置。A 端负责员工登录。本次开发包括员工界面、业务任务、产物、消息、自动化和 Runtime 装配。专家与技能插件及其入口不在本次范围。本期暂缓员工版专属的归档入口、已归档会话列表和恢复流程，以上各项移出本期开发和验收。既有归档和取消归档操作通过 [DSH 工作区](../packages/client/ui-workspace/README.zh.md)使用。个人中心仍在本期范围内，其中的企业 IM 连接暂缓。
 
 ## 插件开发顺序
 
@@ -112,6 +112,8 @@ PNG、JPEG、GIF 和 WebP 预览从 `api/artifacts.download` 读取同一封存�
 
 使用 `pnpm exec vitest run --maxWorkers=2 --coverage --coverage.include 'packages/client/ui-artifacts/src/**/*.{ts,tsx}' packages/client/ui-artifacts/tests packages/client/ui-agentos-inbox/tests` 验证。131 项定向测试通过，产物插件源码覆盖率为 100%。`pnpm run build` 通过全部 10 项检查。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-artifacts.e2e.ts apps/web/tests/agentos-inbox.e2e.ts` 通过五项 Chromium 检查。来源链接打开正确会话、遵循归档会话访问限制，且在 390px 的列表内保留操作。已查看桌面及 390px 浅色、深色的渲染结果。使用构建后的 macOS CLI 运行三份 Runtime 冒烟测试文件，通过 17 项。
 
+两名隔离测试员工走 A 端已构建的登录页和 BFF 代理，进入各自的 macOS Runtime 进程。70 项 BFF 断言和 6 项 Chromium 检查通过。两人只看到本人的产物来源标题，点击进入对应会话。覆盖工作区副本后，BFF 仍返回原始封存字节。两名员工的 Bearer 调用任务列表均返回 HTTP 200，同一接口仅使用工作台 Cookie 时均返回 HTTP 401。
+
 ### EMP-09 ui-agentos-inbox
 
 [通知插件](../packages/client/ui-agentos-inbox/README.zh.md)从仍保留的产物发布和自动化投递回执生成通知。多项自动化共用一次投递时只显示一条。仅 owner 可读取通知或标记已读，写入持久存储后返回确认。插件通过连接通知客户端重新读取，实例重启后可由同一来源记录与已读标记恢复。删除自动化任务会同时移除其中的投递通知。可在通知中打开来源会话。
@@ -128,7 +130,7 @@ Schedule 确认已有目标会话不存在后，消息页从持久化的任务�
 
 `pnpm exec vitest run --maxWorkers=2 packages/client/ui-agentos-inbox/tests packages/client/ui-schedule/tests packages/schedule/schedule/tests/delivery-history.spec.ts` 通过 847 项，消息插件定向源码覆盖率为 100%。`pnpm run build` 通过全部 10 项检查。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-inbox.e2e.ts apps/web/tests/schedule-after.e2e.ts` 通过 16 项，验证未投递记录和通知、已读状态以及键盘打开任务记录。使用构建后的 macOS CLI 运行 Runtime 目录和启动测试，通过 17 项。EMP-10 已记录的 Linux 镜像早于本轮消息改动。
 
-Runtime 冒烟检查通过构建后的员工 CLI 启动一个已到期且目标会话缺失的 v3 任务，校验定时器写入 v4 未投递记录、消息身份与该运行一致，以及逐条和批量确认后保留首次已读时间。`AGENTOS_HARNESS_CLI="$PWD/apps/cli/lib/bin.js" node --test deploy/agentos-runtime/{catalog,live-catalog,smoke}.test.mjs` 通过 17 项。使用更新后的用例检查 `48a2d9431c` 版 Linux 镜像，在缺少该通知的断言处按预期失败。构建 `b76e5fac82` 版 Linux 镜像时，本机可用空间在安装依赖阶段降至 1,800 MiB 以下，构建终止，未生成新镜像。 [Runtime 冒烟命令](../deploy/agentos-runtime/README.zh.md)
+Runtime 冒烟检查通过构建后的员工 CLI 启动一个已到期且目标会话缺失的 v3 任务，校验定时器写入 v4 未投递记录、消息身份与该运行一致，以及逐条和批量确认后保留首次已读时间。`AGENTOS_HARNESS_CLI="$PWD/apps/cli/lib/bin.js" node --test deploy/agentos-runtime/{catalog,live-catalog,smoke}.test.mjs` 通过 17 项。使用更新后的用例检查 EMP-10 记录的 Schedule v4 Linux 镜像，在缺少该通知的断言处按预期失败。构建包含目标缺失通知的 Linux 镜像时，本机可用空间在安装依赖阶段降至 1,800 MiB 以下，构建终止，未生成新镜像。 [Runtime 冒烟命令](../deploy/agentos-runtime/README.zh.md)
 
 已投递的自动化通知提供**查看执行结果**，调用 `employeeInbox.deliveryOutcome(id, signal)`。Host 核验实例所有者、准确的投递消息标识和目标会话权限。Schedule 读取该回执对应的已保存会话轮次，并返回可识别的失败原因。读取失败可重试，消息离开页面时取消请求。查询保留通知已有的已读状态。
 
