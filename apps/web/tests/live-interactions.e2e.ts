@@ -249,6 +249,8 @@ describe('web e2e: live-turn interactions (cancel / error / retry)', () => {
       onTestFailed(() => saveFailureShot(page, `web-e2e-quota-${code}`))
       const { settled } = await sendPrompt()
       await settled
+      expect(turnEndReasons(sessionEvents).at(-1)).toBe('error')
+      expect(sessionEvents.filter(e => e.type === 'llm/retry')).toHaveLength(0)
       const notice = page.getByRole('alert').filter({ hasText: 'Request quota exhausted.' })
       await notice.waitFor({ timeout: 10_000 })
       expect(await page.getByRole('dialog').count()).toBe(0)

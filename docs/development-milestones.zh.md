@@ -70,11 +70,13 @@ v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite �
 
 ### EMP-06 ui-agentos-employee-shell
 
-[员工壳插件](../packages/client/ui-agentos-employee-shell/README.zh.md)增加**设置 → 个人中心**，沿用工作台 Cookie 读取员工身份、部门和人民币预算。浏览器请求实例路径下的 `api/agentos/me`。面板关闭或隐藏后取消请求，临时故障可重试，会话过期时提示从 A 端员工入口重新打开。[Runtime 配置](../deploy/agentos-runtime/README.zh.md)仅在对应实例的 Web 路径启用此插件。独立首页也通过同一员工接口读取姓名，资料不可用时沿用默认标题。用量趋势需接入员工用量接口。个人中心的企业 IM 连接不在本次开发和验收范围。
+[员工壳插件](../packages/client/ui-agentos-employee-shell/README.zh.md)增加**设置 → 个人中心**，沿用工作台 Cookie 读取员工身份、部门和人民币预算。浏览器请求实例路径下的 `api/agentos/me`。面板关闭或隐藏后取消请求，临时故障可重试，会话过期时提示从 A 端员工入口重新打开。[Runtime 配置](../deploy/agentos-runtime/README.zh.md)仅在对应实例的 Web 路径启用此插件。独立首页也通过同一员工接口读取姓名，资料不可用时沿用默认标题。近 7 天消耗与按模型用量仍在本次范围内。A 端现有网关用量路由要求员工 Bearer 凭证，接入需要绑定工作台会话的用量接口。个人中心的企业 IM 连接不在本次开发和验收范围。
 
 `pnpm exec vitest run packages/client/ui-agentos-employee-shell/tests` 的 21 项测试通过。`node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` 的 10 项测试通过。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-personal-center.e2e.ts` 验证了实际设置页面、带部署前缀的实例路径、预算临时故障和会话过期。首页新增问候、默认标题及输入框保留也在后续 Chromium 回放通过。A 当前 BFF 工作区的员工工作台协议和任务测试在隔离环境通过，共 14 项。
 
 新增 `conversation.composer.notice` 插槽在主输入框上方展示预算提示，保留已挂载的输入框。个人中心共用同一提示。有限月度预算的用量达到 95% 时提示接近上限，用尽或额度为零时提示达到上限，无上限预算不显示预警。可见区域共用重叠的工作台读取，发送权限由网关校验。员工壳和会话定向检查通过 85 项，员工壳定向源码覆盖率为 100%。完整构建和 3 项 Chromium 检查通过，覆盖输入区预警、设置中额度用尽，以及接口失败和会话过期。同一浏览器套件随后验证浅色和深色主题下预算提示在 390px 与输入框两侧对齐，设置中的长文本在 390px 和 768px 换行，并可通过键盘打开和关闭个人中心。
+
+[模型适配器](../packages/llm/llm-pi-ai/README.zh.md)将 LiteLLM 的支出上限拒绝映射为 `QUOTA`。默认策略结束请求，无自动重试。Web 提示和保存的会话轮次均显示额度耗尽。`pnpm exec vitest run --maxWorkers=2 packages/llm/llm/tests packages/llm/llm-pi-ai/tests/adapter.spec.ts packages/client/ui-agentos-employee-shell/tests` 的 402 项测试通过。构建后的 CLI 通过 17 项 Runtime 目录和冒烟检查。`agentos-personal-center.e2e.ts` 与 `live-interactions.e2e.ts` 共四项 Chromium 回放通过，覆盖资料、预算、额度提示和失败记录。
 
 ### EMP-08 tool-present 与 fs-local
 

@@ -139,10 +139,14 @@ describe('LlmRuntime', () => {
       'account balance depleted',
       'usage-limit-exceeded',
       'out of credits',
+      'budget_exceeded',
+      'Budget has been exceeded! Current cost: 40.0, Max budget: 40.0',
       'OpenAI API error (429): You exceeded your current quota, please check your plan and billing details.',
     ]) expect(isQuotaExceededError(detail)).toBe(true)
     expect(isQuotaExceededError('HTTP 429: rate limit reached')).toBe(false)
     expect(isQuotaExceededError('quota resets in one minute')).toBe(false)
+    expect(isQuotaExceededError('HTTP 400: output token budget exceeded')).toBe(false)
+    expect(isQuotaExceededError('HTTP 400: thinking token budget has been exceeded!')).toBe(false)
   })
 
   it('errorChain renders the full cause chain of a wrapped transport failure', () => {
