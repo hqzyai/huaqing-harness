@@ -337,7 +337,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     methods: [
       {
         signature: 'openSession(target: SessionTarget): void',
-        description: 'Select a Session and show its Conversation as one UI navigation action.',
+        description: 'Select a Session and show its Conversation as one UI navigation action. A directly linked archived Session leaves the current panel open and shows the archive notice.',
         parameters: [{ name: 'target', description: 'known Session identity or durable direct-parent subagent address to display.' }],
       },
       {
