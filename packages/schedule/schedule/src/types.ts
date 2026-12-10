@@ -464,13 +464,23 @@ export interface ScheduleDeliveryOutcomeRequest {
   readonly messageId: MessageId
 }
 
+/** User-facing causes derived from known codes in a persisted turn error. */
+export type ScheduleDeliveryFailureReason = 'quota' | 'rate-limit' | 'credentials' | 'model-unavailable' | 'context-window'
+
 /** Persisted conversation outcome for a delivery, independent of the business result. */
 export type ScheduleDeliveryOutcome =
   | { readonly kind: 'unknown' }
   | {
     readonly kind: 'turn'
     readonly turn: number
-    readonly outcome: 'completed' | 'error' | 'aborted' | 'interrupted' | 'blocked' | 'max-tokens'
+    readonly outcome: 'completed' | 'aborted' | 'interrupted' | 'blocked' | 'max-tokens'
+  }
+  | {
+    readonly kind: 'turn'
+    readonly turn: number
+    readonly outcome: 'error'
+    /** Public explanation when the recorded failure code identifies a known cause. */
+    readonly failureReason?: ScheduleDeliveryFailureReason
   }
 
 /** Browser-safe Host task state. */

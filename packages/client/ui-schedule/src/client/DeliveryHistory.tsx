@@ -115,7 +115,12 @@ function DeliveryOutcome({ id, messageId, load, t }: ScheduleDeliveryOutcomeRequ
       {state?.kind === 'loading' && t('delivery.loading')}
       {state?.kind === 'failure' && t('delivery.outcome.readError')}
       {value?.kind === 'unknown' && t('delivery.outcome.unknown')}
-      {value?.kind === 'turn' && t(`delivery.outcome.${value.outcome}`, { turn: value.turn })}
+      {value?.kind === 'turn' && t(
+        value.outcome === 'error' && value.failureReason !== undefined
+          ? `delivery.outcome.error.${value.failureReason}`
+          : `delivery.outcome.${value.outcome}`,
+        { turn: value.turn },
+      )}
     </p>
   </div>
 }

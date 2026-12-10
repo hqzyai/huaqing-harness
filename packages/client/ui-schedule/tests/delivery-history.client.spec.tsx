@@ -76,6 +76,7 @@ it('checks only the selected row and shows a recorded turn, an unknown result, o
     .mockRejectedValueOnce(new Error('Private request detail'))
     .mockResolvedValueOnce({ ok: false, error: new RemoteError('gateway/internal', 'Private Remote detail', {}) })
     .mockResolvedValueOnce({ ok: true, value: { kind: 'turn', turn: 3, outcome: 'error' } })
+    .mockResolvedValueOnce({ ok: true, value: { kind: 'turn', turn: 3, outcome: 'error', failureReason: 'quota' } })
   render(<DeliveryHistory id={id} {...unlinked()} latestMessageId={undefined}
     loadHistory={loadHistory} loadDeliveryOutcome={loadDeliveryOutcome} t={makeTranslate(zh)} />)
   const [first, second] = await screen.findAllByRole('region', { name: zh['delivery.label'] })
@@ -93,6 +94,9 @@ it('checks only the selected row and shows a recorded turn, an unknown result, o
   expect(row.queryByText('Private Remote detail')).toBeNull()
   fireEvent.click(lookup)
   await row.findByText(makeTranslate(zh)('delivery.outcome.error', { turn: 3 }))
+  fireEvent.click(lookup)
+  await row.findByText('会话第 3 轮因模型调用额度耗尽而终止')
+  expect(within(first!).queryByText('会话第 3 轮因模型调用额度耗尽而终止')).toBeNull()
 })
 
 it('cancels a pending outcome request when the records are closed', async () => {

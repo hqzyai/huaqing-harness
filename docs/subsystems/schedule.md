@@ -131,7 +131,7 @@ New tasks start with known empty history. An old row without `deliveryHistory` e
 
 History follows append order despite clock rollback. Acknowledgment appends and prunes in the same task commit, keeping at most 200 records and 30 days by default while retaining the latest receipt. Query pages are newest first and use an exclusive message-id cursor. Hard deletion removes the task and its history without removing already queued Session messages.
 
-The owner can look up one saved receipt by task and inbox message id. The saved target selects the Session to read. The outcome requires a logged scheduled message in an entered step and a recorded end for that turn. Missing receipts or history without both facts return `unknown`. Tasks delivered in one inbox batch may share a turn and its outcome.
+The owner can look up one saved receipt by task and inbox message id. The saved target selects the Session to read. The outcome requires a logged scheduled message in an entered step and a recorded end for that turn. Missing receipts or history without both facts return `unknown`. Tasks delivered in one inbox batch may share a turn and its outcome. For a recognized model error, the response includes a fixed `failureReason` derived from the saved code. Unrecognized errors keep the generic error outcome.
 
 <a id="host-delivery"></a>
 ## Host delivery

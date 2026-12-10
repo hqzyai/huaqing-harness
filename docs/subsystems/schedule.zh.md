@@ -109,7 +109,7 @@ RRULE 接受有界的 RFC 5545 子集，以共享的 [`rrule.ts` 解析器](../.
 | `run({ id }, signal?)` | 经正常准入立即投递，不改变已计划发生时点或生命周期。 |
 | `deliveryLimits()` | 读取 `new` 目标的配置最小间隔。 |
 
-Remote 路由提供 `create`、`list`、`catalog`、`view`、`history`、`deliveryOutcome`、`edit`、`deleteInactive`、`run` 和 `deliveryLimits`；传输包装器委托给相同管理方法。Remote 验证失败使用带 Schedule 输入码的 `schedule/input-invalid`。原生调用方收到 `ScheduleInputError`。
+Remote 路由提供 `create`、`list`、`catalog`、`view`、`history`、`deliveryOutcome`、`edit`、`deleteInactive`、`run` 和 `deliveryLimits`；传输包装器委托给相同管理方法。Remote 验证失败使用带 Schedule 输入码的 `schedule/input-invalid`。原生调用方收到 `ScheduleInputError`。已知模型错误根据已保存的错误码附带固定的 `failureReason`。未识别的错误保留通用失败结果。
 
 非空的 `deleteInactive` 批量写入成功后发出 `schedule/changed`，供读取方刷新；不向 Agent 排入通知。批量写入被拒绝时也发出该事件，让读取方丢弃旧状态。正常失败保留全部行；`unknown-state` 失败可能已移除行，并隔离领域直到重新打开。失败调用以拒绝结束，不返回删除数量。
 

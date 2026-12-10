@@ -1,9 +1,33 @@
 /** Match a saved delivery to an entered step in the target Session's persisted history. */
+import { ACCOUNT_QUOTA_EXCEEDED_CODE, CONTEXT_WINDOW_EXCEEDED_CODE, QUOTA_EXCEEDED_CODE } from '@deepseek-ai/dsh-llm'
 import type { MessageId } from '@deepseek-ai/dsh-llm/types'
 import type { SessionHandle } from '@deepseek-ai/dsh-session-persistence'
-import type { ScheduleDeliveryOutcome } from './types.ts'
+import type { ScheduleDeliveryFailureReason, ScheduleDeliveryOutcome } from './types.ts'
 
 const PAGE_SIZE = 128
+
+function deliveryFailureReason(code: string): ScheduleDeliveryFailureReason | undefined {
+  switch (code) {
+    case QUOTA_EXCEEDED_CODE:
+    case ACCOUNT_QUOTA_EXCEEDED_CODE:
+      return 'quota'
+    case 'RATE_LIMIT':
+      return 'rate-limit'
+    case 'AUTH':
+    case 'ACCOUNT_SIGN_IN_REQUIRED':
+    case 'ACCOUNT_TOKEN_INVALID':
+    case 'MISSING_CREDENTIAL':
+    case 'INVALID_CREDENTIAL':
+      return 'credentials'
+    case 'UNKNOWN_MODEL':
+    case 'MODEL_UNSUPPORTED':
+      return 'model-unavailable'
+    case CONTEXT_WINDOW_EXCEEDED_CODE:
+      return 'context-window'
+    default:
+      return undefined
+  }
+}
 
 /**
  * Read one saved delivery's outcome from the Session's owned log, without activating it.
@@ -45,8 +69,11 @@ export async function readDeliveryOutcome(
             break
           }
           switch (event.data.reason.kind) {
+            case 'error': {
+              const failureReason = deliveryFailureReason(event.data.reason.error.code)
+              return { kind: 'turn', turn, outcome: 'error', ...(failureReason === undefined ? {} : { failureReason }) }
+            }
             case 'completed':
-            case 'error':
             case 'aborted':
             case 'interrupted':
             case 'blocked':

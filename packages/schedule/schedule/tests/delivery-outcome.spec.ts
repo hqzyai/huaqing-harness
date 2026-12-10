@@ -140,6 +140,26 @@ it.each<TurnEndReason>([
 })
 
 it.each([
+  ['QUOTA', 'quota'],
+  ['ACCOUNT_QUOTA', 'quota'],
+  ['RATE_LIMIT', 'rate-limit'],
+  ['AUTH', 'credentials'],
+  ['ACCOUNT_SIGN_IN_REQUIRED', 'credentials'],
+  ['ACCOUNT_TOKEN_INVALID', 'credentials'],
+  ['MISSING_CREDENTIAL', 'credentials'],
+  ['INVALID_CREDENTIAL', 'credentials'],
+  ['UNKNOWN_MODEL', 'model-unavailable'],
+  ['MODEL_UNSUPPORTED', 'model-unavailable'],
+  ['CONTEXT_WINDOW_EXCEEDED', 'context-window'],
+])('reports the safe reason for a saved %s termination without exposing the provider details', async (code, failureReason) => {
+  const first = await fixture({ kind: 'error', error: { code, message: 'Private provider response detail' } })
+  await first.ctx.fiber.dispose()
+  const ctx = await mount(first.root)
+  await expect(caller(ctx).deliveryOutcome({ id: TASK, messageId: first.messageId }, first.signal))
+    .resolves.toEqual({ kind: 'turn', turn: 1, outcome: 'error', failureReason })
+})
+
+it.each([
   { reason: { kind: 'blocked' }, enterStep: false, source: 'schedule' },
   { reason: undefined, enterStep: true, source: 'schedule' },
   { reason: { kind: 'completed' }, enterStep: true, source: 'user' },

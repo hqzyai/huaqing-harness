@@ -11418,6 +11418,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type ScheduleDeleteResult = {\n    readonly id: ScheduleId;\n    readonly deleted: true;\n} | {\n    readonly id: ScheduleId;\n    readonly deleted: false;\n    readonly code: \'schedule_not_found\';\n};',
   },
   {
+    name: 'ScheduleDeliveryFailureReason',
+    declaration: 'export type ScheduleDeliveryFailureReason = \'quota\' | \'rate-limit\' | \'credentials\' | \'model-unavailable\' | \'context-window\';',
+  },
+  {
     name: 'ScheduleDeliveryHistoryMiss',
     declaration: 'export interface ScheduleDeliveryHistoryMiss {\n    readonly id: ScheduleId;\n    readonly code: \'schedule_not_found\' | \'delivery_cursor_not_found\';\n}',
   },
@@ -11435,7 +11439,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ScheduleDeliveryOutcome',
-    declaration: 'export type ScheduleDeliveryOutcome = {\n    readonly kind: \'unknown\';\n} | {\n    readonly kind: \'turn\';\n    readonly turn: number;\n    readonly outcome: \'completed\' | \'error\' | \'aborted\' | \'interrupted\' | \'blocked\' | \'max-tokens\';\n};',
+    declaration: 'export type ScheduleDeliveryOutcome = {\n    readonly kind: \'unknown\';\n} | {\n    readonly kind: \'turn\';\n    readonly turn: number;\n    readonly outcome: \'completed\' | \'aborted\' | \'interrupted\' | \'blocked\' | \'max-tokens\';\n} | {\n    readonly kind: \'turn\';\n    readonly turn: number;\n    readonly outcome: \'error\';\n    readonly failureReason?: ScheduleDeliveryFailureReason;\n};',
   },
   {
     name: 'ScheduleDeliveryOutcomeRequest',

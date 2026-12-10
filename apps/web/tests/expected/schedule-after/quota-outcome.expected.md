@@ -1,0 +1,1 @@
+- status: Session turn 2 stopped because the model request quota was exhausted.

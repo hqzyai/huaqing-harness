@@ -68,6 +68,10 @@ v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite �
 
 合计 2,300 项受影响测试通过。修正类型检查后，完整构建、74 项聚焦回归和 13 项 Chromium 回放通过。浏览器用例通过实际定时投递、会话持久化和单条回执读取，验收已完成的轮次结果。隔离 Linux arm64 镜像在单次自动化到期前停止，挂载同一数据卷恢复后保存一条定时投递回执。计划时间保留，实际投递晚于启动时间。目标会话由隔离的本地模型夹具完成轮次。再次重启后可读取同一回执和已保存的轮次结果。Linux amd64 镜像复验通过，并在冻结同一 Runtime 进程直到另一个单次任务到期后，解冻投递一次且完成对应轮次。仍需在部署环境验证 OpenSandbox 空闲休眠策略下的调度。
 
+仅 owner 可调用 `schedule.deliveryOutcome`。保存的轮次有已知错误时，返回 `failureReason`。在**投递记录 → 查看会话轮次结果**可看到额度耗尽、限流、凭据或授权问题、模型不可用和上下文超限。原因依据回执关联轮次实际记录的结束错误码，其他错误沿用通用提示。响应传回分类和轮次编号。 [Schedule 宿主](../packages/schedule/schedule/README.zh.md) · [自动化页面](../packages/client/ui-schedule/README.zh.md)
+
+`pnpm exec vitest run --maxWorkers=2 packages/schedule/schedule/tests/delivery-outcome.spec.ts packages/client/ui-schedule/tests` 的 812 项测试通过。完整构建通过 10 项检查。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/schedule-after.e2e.ts` 的 12 项 Chromium 检查通过，覆盖自动化已投递后因额度耗尽终止并显示对应记录。构建后的 CLI 通过 17 项 Runtime 目录和冒烟检查。本轮的 Linux 镜像验收待重新打包。
+
 ### EMP-06 ui-agentos-employee-shell
 
 [员工壳插件](../packages/client/ui-agentos-employee-shell/README.zh.md)增加**设置 → 个人中心**，沿用工作台 Cookie 读取员工身份、部门和人民币预算。浏览器请求实例路径下的 `api/agentos/me`。面板关闭或隐藏后取消请求，临时故障可重试，会话过期时提示从 A 端员工入口重新打开。[Runtime 配置](../deploy/agentos-runtime/README.zh.md)仅在对应实例的 Web 路径启用此插件。独立首页也通过同一员工接口读取姓名，资料不可用时沿用默认标题。近 7 天消耗与按模型用量仍在本次范围内。A 端现有网关用量路由要求员工 Bearer 凭证，接入需要绑定工作台会话的用量接口。A 端隔离用例从工作台 Cookie 读取了个人资料。同一浏览器会话未附员工 Bearer 凭证时，`/me/usage-summary`、`/ai-gateway/user/daily/activity/aggregated` 和 `/ai-gateway/spend/logs/ui` 均返回 401。个人中心的企业 IM 连接不在本次开发和验收范围。

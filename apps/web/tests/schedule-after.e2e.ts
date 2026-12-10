@@ -51,6 +51,7 @@ declare module '@deepseek-ai/dsh-llm' {
 const MODE = webSnapshotMode()
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/schedule-after', import.meta.url))
 const AFTER_EXPECTED = join(SNAPSHOT_DIR, 'conversation.expected.md')
+const QUOTA_EXPECTED = join(SNAPSHOT_DIR, 'quota-outcome.expected.md')
 const AT_EXPECTED = join(SNAPSHOT_DIR, 'at-conversation.expected.md')
 const EVERY_EXPECTED = join(SNAPSHOT_DIR, 'every-conversation.expected.md')
 const AFTER_PROVIDER = 'schedule-after-web-test'
@@ -59,6 +60,8 @@ const EVERY_PROVIDER = 'schedule-every-web-test'
 const MODEL = 'reply'
 const AFTER_PROMPT = 'Check the deployment log'
 const AFTER_REPLY = 'Reminder: Check the deployment log.'
+const QUOTA_PROMPT = 'Check the report under a quota-limited gateway'
+const PRIVATE_QUOTA_DETAIL = 'Private upstream budget diagnostics'
 const AT_BROWSER_ZONE = 'Asia/Shanghai'
 const AT_USER_PROMPT = 'Remind me to review the release window in a few seconds in my local time.'
 const AT_PROMPT = 'Review the release window'
@@ -144,6 +147,11 @@ class ReminderAdapter extends LlmAdapter {
 
   override async * stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
     this.requests.push(options)
+    const latest = options.messages.findLast(message => message.source?.kind === 'schedule')
+    if (latest?.content.some(block => block.type === 'text' && block.text.includes(QUOTA_PROMPT))) {
+      yield { type: 'finish', reason: { kind: 'error', failure: { code: 'QUOTA', message: PRIVATE_QUOTA_DETAIL } } }
+      return
+    }
     yield * textResponse(AFTER_REPLY)
   }
 }
@@ -593,6 +601,35 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
     await expectNoReminderEntry(page)
   }, 60_000)
 
+  it('shows the recorded gateway quota failure in an automation delivery', async () => {
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-schedule-quota-outcome'))
+    const task = await scaffold.ctx.schedule.create({
+      title: QUOTA_PROMPT, prompt: QUOTA_PROMPT, timing: { kind: 'after', after_seconds: 1 },
+      target: { kind: 'session', sessionId: afterHandle.agent.id },
+    }, afterHandle.agent.id)
+    await expect.poll(() => afterHandle.agent.session.snapshotEvents().some(event =>
+      event.type === 'turn/end' && event.data.reason.kind === 'error' && event.data.reason.error.code === 'QUOTA',
+    ), { timeout: 15_000 }).toBe(true)
+    await expect(scaffold.ctx.sessions.flush(afterHandle.agent.session)).resolves.toBe(true)
+    await expect.poll(async () => (await scaffold.ctx.schedule.catalog())
+      .find(entry => entry.id === task.id)?.lastDelivery, { timeout: 15_000 }).toBeDefined()
+
+    await page.getByRole('button', { name: 'Automation tasks', exact: true }).click()
+    const manager = page.getByTestId('task-manager-page')
+    await manager.getByRole('button', { name: 'Ended', exact: true }).click()
+    await manager.getByRole('list', { name: 'Task catalog' })
+      .getByRole('button', { name: QUOTA_PROMPT, exact: true }).click()
+    const detail = manager.getByRole('complementary', { name: 'Task details' })
+    await detail.getByRole('tab', { name: 'Records', exact: true }).click()
+    const receipt = detail.getByRole('region', { name: 'Saved delivery record' })
+    await receipt.getByRole('button', { name: 'Check session turn outcome', exact: true }).click()
+    const outcome = receipt.getByRole('status').filter({ hasText: 'the model request quota was exhausted' })
+    await outcome.waitFor()
+    expect(await receipt.getByText(PRIVATE_QUOTA_DETAIL, { exact: true }).count()).toBe(0)
+    await compareOrRefreshGolden(QUOTA_EXPECTED, await outcome.ariaSnapshot(), MODE)
+    await page.getByRole('treeitem', { name: /Explicit local-time reminder/ }).click()
+  }, 60_000)
+
   it('batches one latest occurrence per overdue Every record and advances both schedules', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-schedule-every'))
     const messages = everyHandle.agent.session.snapshotEvents().filter(event => (
@@ -781,6 +818,7 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
       'at-conversation.expected.md',
       'conversation.expected.md',
       'every-conversation.expected.md',
+      'quota-outcome.expected.md',
     ])
   })
 })
