@@ -60,7 +60,7 @@ AgentOS 模型发现和推理使用实例下发的网关键。[凭据提供方](
 
 ### EMP-04 ui-schedule
 
-[自动化插件](../packages/client/ui-schedule/README.zh.md)在**投递记录**中分别显示会话收件箱确认的实际投递时间、计划或请求时间，并保留打开目标会话的入口。[Schedule 宿主](../packages/schedule/schedule/README.zh.md#storage-format)将触发来源与新回执一起保存。旧 v1 和 v2 回执保留原有字段，页面显示来源未知。[v3 升级指南](upgrade-guide/v0.2.3-alpha.4/schedule-delivery-triggers/guide.zh.md)说明了备份和回退步骤。在单条回执点击**查看会话轮次结果**。Host 在目标会话的实际步骤中匹配调度消息，读取该轮已保存的结束原因。缺少对应记录时显示未知。合并投递使用同一条消息，因此共享同一轮次和结果。
+[自动化插件](../packages/client/ui-schedule/README.zh.md)在**投递记录**中分别显示会话收件箱确认的实际投递时间、计划或请求时间，并保留打开目标会话的入口。[Schedule 宿主](../packages/schedule/schedule/README.zh.md#storage-format)将触发来源与新回执一起保存。旧 v1 和 v2 回执保留原有字段，页面显示来源未知。[Schedule 升级指南](upgrade-guide/v0.2.3-alpha.4/schedule-delivery-triggers/guide.zh.md)说明了备份和回退步骤。在单条回执点击**查看会话轮次结果**。Host 在目标会话的实际步骤中匹配调度消息，读取该轮已保存的结束原因。缺少对应记录时显示未知。合并投递使用同一条消息，因此共享同一轮次和结果。
 
 `pnpm exec vitest run packages/client/ui-schedule/tests packages/schedule/schedule/tests` 的 1,614 项测试通过，覆盖重启恢复同一已排队投递、时钟行为和回执分页。重建客户端后执行 `DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/schedule-after.e2e.ts -t 'batches one latest occurrence'`，使用 Runtime 保存的回执及生成的会话完成浏览器回放。
 
@@ -74,7 +74,7 @@ v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite �
 
 入队前确认已有目标会话不存在时，Host 保存未投递记录。仅 owner 可通过 `schedule.runHistory` 读取。**投递记录**显示计划时间、尝试时间、触发来源及重新选择会话的提示。定时触发在同一次写入暂停规则。手动或外部触发保留原计划，并返回原错误。已确认的会话收件箱回执继续由 `schedule.history` 返回。v4 存储可读 v1 至 v3，首次写入后需要支持 v4 的宿主。 [Schedule 存储](../packages/schedule/schedule/README.zh.md#storage-format) · [升级指南](upgrade-guide/v0.2.3-alpha.4/schedule-delivery-triggers/guide.zh.md)
 
-`pnpm exec vitest run --maxWorkers=2 packages/schedule/schedule/tests packages/client/ui-schedule/tests packages/experimental/liveshare/tests/viewer-access-policy.spec.ts packages/storage/storage-json/tests packages/storage/storage-sqlite/tests` 的 1,802 项测试通过，覆盖 owner 权限、游标拒绝、v3 到 v4 存储、重启，以及时钟回拨并裁剪后的顺序。完整构建通过 10 项检查。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/schedule-after.e2e.ts` 的 13 项 Chromium 检查通过。构建后的 CLI 通过 17 项 Runtime 目录与冒烟检查。浏览器已检查桌面宽度和 390px 下浅色及深色显示。先前的 Linux 镜像早于本次改动。
+`pnpm exec vitest run --maxWorkers=2 packages/schedule/schedule/tests packages/client/ui-schedule/tests packages/experimental/liveshare/tests/viewer-access-policy.spec.ts packages/storage/storage-json/tests packages/storage/storage-sqlite/tests` 的 1,802 项测试通过，覆盖 owner 权限、游标拒绝、v3 到 v4 存储、重启，以及时钟回拨并裁剪后的顺序。完整构建通过 10 项检查。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/schedule-after.e2e.ts` 的 13 项 Chromium 检查通过。构建后的 CLI 通过 17 项 Runtime 目录与冒烟检查。浏览器已检查桌面宽度和 390px 下浅色及深色显示。
 
 ### EMP-06 ui-agentos-employee-shell
 
@@ -133,6 +133,12 @@ Chromium 通知回放在两个独立浏览器上下文均已打开时执行全�
 自动化失败原因对应的 Linux amd64 镜像从干净的源码归档构建。OCI 提交标签标识实际源码，本地镜像索引摘要为 `sha256:aafabd713229154c83472240b683b679c78c35e33914d33d1612f12d5d9cb943`。沿用已固定的 Node 基础镜像，通过 7 项构建检查和 17 项断网 CLI 检查。覆盖工作区原件后，镜像内的 Office Kit 从封存 DOCX 转出完整的 11,571 字节 PDF。 [构建与冒烟命令](../deploy/agentos-runtime/README.zh.md)
 
 同一镜像使用两名隔离员工通过 64 项本地 A 端断言和 19 项 Chromium 检查，覆盖实际登录和实例代理。会话和定时任务各有一轮收到回环预算网关的 HTTP 429。自动化投递记录显示额度耗尽，刷新页面后仍能读取，记录中没有原始网关诊断。网关记录每个轮次只请求一次。10 项断网生命周期检查验证了停机和冻结后恢复超期投递，并在再次重启后读回同一份回执和额度失败结果。生产验收需要配套部署的 A 端、网关和 OpenSandbox。
+
+包含 Schedule v4 的 Linux amd64 镜像通过 7 项构建检查和 17 项断网 Runtime 检查。OCI 提交标签与构建所用源码一致，本地镜像索引摘要为 `sha256:ffca7953363e2c170b45546bcd2121b059f4a880bb4d1e04ac01370a6b31e2ce`。覆盖工作区原件后，Office Kit 从封存原件转出完整的 11,571 字节 PDF。 [构建与冒烟命令](../deploy/agentos-runtime/README.zh.md)
+
+7 项升级及重启检查使用打包后的 v3 和 v4 宿主挂载同一个独立数据卷。新版读取旧回执时保持 v3 文件字节不变。首次写入保存手动未投递记录并标记 v4，定时触发后任务暂停。再次重启保留两次未投递记录、旧回执、封存文件和已读时间。打包后的 v3 读取器拒绝打开 v4 文件，字节保持不变。
+
+同一镜像使用两名隔离员工通过 64 项本地 A 端断言及 21 项 Chromium 检查。员工经实际 A 端登录跳转后能查看自己的目标缺失记录。另一名员工用同一个任务 ID 查询时，接口返回任务不存在。回环网关对每个额度拒绝轮次只收到一次请求。生产验收仍需配套部署的 A 端、网关和 OpenSandbox。
 
 本地 `pnpm run test:docs` 通过 18 项，开发基线的 3 项检查仍失败，涉及两处相对链接、四份文档缺少另一语言版本，以及根指令文件的字数上限。本次修改的两份双语文档和提交检查通过。
 
