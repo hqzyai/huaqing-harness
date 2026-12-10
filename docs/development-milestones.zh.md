@@ -122,11 +122,11 @@ Chromium 通知回放在两个独立浏览器上下文均已打开时执行全�
 
 预算提示对齐修复从干净的源码归档成功构建为 Linux amd64 镜像。本地镜像索引摘要为 `sha256:a3733eee0e44a0cbadd47e1d6cbed72560cb5fedb8c8dd6d9116219814638187`，镜像的 `org.opencontainers.image.revision` 标签标识源码版本。按[断网 Docker 冒烟命令](../deploy/agentos-runtime/README.zh.md)执行的 17 项检查全部通过。同一镜像使用两名隔离测试员工通过 64 项本地 A 端 BFF 断言和 8 项 Chromium 断言，覆盖实际登录跳转和经 A 端代理访问时 390px 预算提示对齐。断网 Office 检查在覆盖工作区原文件后下载了字节一致的封存 DOCX，并调用镜像内的 Office Kit 转出完整 PDF。
 
-本轮从提交 `8872ec3e0456f9f4dd688f7191f05eef949b82e0` 的源码归档构建本地 Linux amd64 镜像 `agentos-runtime-harness:employee-amd64-8872ec3e04`。OCI 提交标签与实际源码一致，镜像索引摘要为 `sha256:226d93a1e61760329f8a150e1127d7fa1ebfe53a3d79c7cc01ab34120b3f49d0`。构建固定 Node 基础镜像摘要 `sha256:49f7adaf9f1574bc45c20ea317139b39a59d7e758d0e93745e112fd85cb42623`。通过 7 项镜像构建门禁、gzip 导出流检查和 17 项断网容器检查。覆盖工作区原件后，镜像内的 Office Kit 仍能从封存 DOCX 生成完整的 11,571 字节 PDF。 [构建与冒烟命令](../deploy/agentos-runtime/README.zh.md)
+预算操作对应的本地 Linux amd64 镜像从干净的源码归档构建。OCI 提交标签标识实际源码，镜像索引摘要为 `sha256:226d93a1e61760329f8a150e1127d7fa1ebfe53a3d79c7cc01ab34120b3f49d0`。构建固定 Node 基础镜像摘要 `sha256:49f7adaf9f1574bc45c20ea317139b39a59d7e758d0e93745e112fd85cb42623`。通过 7 项镜像构建门禁、gzip 导出流检查和 17 项断网容器检查。覆盖工作区原件后，镜像内的 Office Kit 仍能从封存 DOCX 生成完整的 11,571 字节 PDF。 [构建与冒烟命令](../deploy/agentos-runtime/README.zh.md)
 
 同一镜像使用两名隔离员工通过 64 项本地 A 端断言及 15 项 Chromium 检查。两人通过 A 端已构建的密码登录表单进入各自的 DSH 实例，均可用**查看用量**打开个人中心并在关闭后恢复焦点。A 端代理核验本人资料、预算、会话历史、消息和封存文件的访问。额度用尽场景下，打包后的 Runtime 向回环网关夹具发送一次推理请求。收到 HTTP 429 预算拒绝后，界面显示 `QUOTA`，未自动重试，刷新来源会话后仍可读取失败结果。同一镜像在独立卷通过 9 项断网重启检查，保留来源会话、封存原件、已读时间、调度回执和轮次结果。停机和冻结两种场景均恢复了一次超期投递。生产验收仍需使用配套部署的 A 端、网关和 OpenSandbox。
 
-本地 Linux amd64 镜像 `agentos-runtime-harness:employee-amd64-1086133389` 从提交 `10861333898e8fabd83e046a8dfb7b5ef36edd6b` 的源码归档构建。OCI 提交标签与源码一致，本地镜像索引摘要为 `sha256:aafabd713229154c83472240b683b679c78c35e33914d33d1612f12d5d9cb943`。沿用已固定的 Node 基础镜像，通过 7 项构建检查和 17 项断网 CLI 检查。覆盖工作区原件后，镜像内的 Office Kit 从封存 DOCX 转出完整的 11,571 字节 PDF。 [构建与冒烟命令](../deploy/agentos-runtime/README.zh.md)
+自动化失败原因对应的 Linux amd64 镜像从干净的源码归档构建。OCI 提交标签标识实际源码，本地镜像索引摘要为 `sha256:aafabd713229154c83472240b683b679c78c35e33914d33d1612f12d5d9cb943`。沿用已固定的 Node 基础镜像，通过 7 项构建检查和 17 项断网 CLI 检查。覆盖工作区原件后，镜像内的 Office Kit 从封存 DOCX 转出完整的 11,571 字节 PDF。 [构建与冒烟命令](../deploy/agentos-runtime/README.zh.md)
 
 同一镜像使用两名隔离员工通过 64 项本地 A 端断言和 19 项 Chromium 检查，覆盖实际登录和实例代理。会话和定时任务各有一轮收到回环预算网关的 HTTP 429。自动化投递记录显示额度耗尽，刷新页面后仍能读取，记录中没有原始网关诊断。网关记录每个轮次只请求一次。10 项断网生命周期检查验证了停机和冻结后恢复超期投递，并在再次重启后读回同一份回执和额度失败结果。生产验收需要配套部署的 A 端、网关和 OpenSandbox。
 
