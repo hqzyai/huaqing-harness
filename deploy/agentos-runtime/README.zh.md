@@ -49,7 +49,7 @@ BFF 传入 `AGENTOS_AGENT_INSTANCE_ID` 和以对应实例 `/web/` 路径结尾�
 
 员工实例还启用[成果物](../../packages/client/ui-artifacts/README.zh.md)。标准和 PTC 预设中的 `present` 会封存从实例工作区发布的文件，并在成果物页面列出已保存的版本。Runtime 的 `AGENTOS_HARNESS_PRESENT_MAX_TOTAL_BYTES` 限制单次 `present` 发布文件的总字节数，默认 16 MiB，可配置为 1 至 67108864 的十进制整数。无效值会阻止员工 Runtime 启动。
 
-员工实例还启用[通知](../../packages/client/ui-agentos-inbox/README.zh.md)。使用同一员工数据卷重启 Runtime 后，仍可查看发布的文件、已确认的日程投递和保存的已读状态。
+员工实例还启用[通知](../../packages/client/ui-agentos-inbox/README.zh.md)。使用同一员工数据卷重启 Runtime 后，仍可查看发布的文件、已确认的日程投递、目标会话缺失的未投递记录和保存的已读状态。
 
 打开模型选择器时，Runtime 会查询实例可见的模型目录，合并并发请求，默认复用 10 秒内的成功结果，可用 `AGENTOS_HARNESS_MODEL_CACHE_MS` 调整。目录加载失败后重试，或在 API 请求中传入 `force: true`，可跳过缓存。查询成功但目录为空时，AgentOS 提供方暂停展示，直到有模型可用。查询失败时保留当前提供方并报告错误。对话选择器只列出网关元数据确认属于 chat 的模型。托管配置中的选择器隐藏推理强度控件，确认唯一模型后以只读方式展示。只读状态下可通过 `/model` 刷新目录。托管配置关闭模型设置页及供应商配置引导。首次打开会话历史时按日期分组，员工切换后以所选视图为准。
 
@@ -81,7 +81,7 @@ docker run --rm --network none --cpus 2 --memory 3g \
   --test /tests/catalog.test.mjs /tests/live-catalog.test.mjs /tests/smoke.test.mjs
 ```
 
-测试使用临时目录、测试凭证和回环服务，覆盖模型目录鉴权失败、Web 和 WebSocket 启动、内部会话交换、产物搜索、未读计数、批量已读、模型调用及会话登记。
+测试使用临时目录、测试凭证和回环服务，覆盖模型目录鉴权失败、Web 和 WebSocket 启动、内部会话交换、产物搜索、未读计数、批量已读、模型调用及会话登记。员工用例从已到期且目标会话缺失的 v3 调度任务启动，检查宿主保存的 v4 未投递记录、对应消息标识，以及逐条和批量确认后保留的首次已读时间。
 
 网关声明支持图片输入的对话模型可以接收图片附件。在 AgentOS 中为对话模型组勾选「支持图片输入」，再重新打开 Harness 的模型选择器。对于已验证支持图片输入但网关缺少能力元数据的模型，可在 runtime 的 `AGENTOS_HARNESS_VISION_MODELS` 中填写模型 ID，多个 ID 用逗号分隔。
 

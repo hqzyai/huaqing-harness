@@ -53,7 +53,7 @@ When the BFF supplies `AGENTOS_AGENT_INSTANCE_ID` and an `AGENTOS_HARNESS_PUBLIC
 
 The employee instance also enables [Artifacts](../../packages/client/ui-artifacts/README.md). The standard and PTC presets seal files published with `present` from the instance workspace and list the saved versions in Artifacts. Set `AGENTOS_HARNESS_PRESENT_MAX_TOTAL_BYTES` on the Runtime to limit the combined file bytes per `present` call. The default is 16 MiB and accepted values are decimal integers from 1 to 67108864. An invalid limit prevents employee Runtime startup.
 
-The employee instance also enables [Notifications](../../packages/client/ui-agentos-inbox/README.md). Published files, acknowledged Schedule deliveries, and saved read status are available after the Runtime restarts from the same employee data volume.
+The employee instance also enables [Notifications](../../packages/client/ui-agentos-inbox/README.md). Published files, acknowledged Schedule deliveries, retained attempts with missing destination Sessions, and saved read status are available after the Runtime restarts from the same employee data volume.
 
 When the BFF supplies its runtime event endpoint and instance credential, the managed runtime registers completed Harness sessions and title updates with AgentOS. The observability plugin continues to write traces directly to Langfuse. Enable Langfuse export on the managed profile to see the traces in the agent's session details.
 
@@ -111,7 +111,7 @@ docker run --rm --network none --cpus 2 --memory 3g \
   --test /tests/catalog.test.mjs /tests/live-catalog.test.mjs /tests/smoke.test.mjs
 ```
 
-The tests cover failed catalog authentication, Web and WebSocket startup, internal session exchange, artifact search, unread count, bulk inbox acknowledgment, model completion, and session registration. They use temporary homes, test credentials and loopback services.
+The tests cover failed catalog authentication, Web and WebSocket startup, internal session exchange, artifact search, unread count, bulk inbox acknowledgment, model completion, and session registration. They use temporary homes, test credentials and loopback services. The employee smoke starts with a due v3 Schedule task whose existing destination is absent. It verifies the saved v4 refusal, its notification identity and the retained first-read timestamp after individual and bulk acknowledgment.
 
 A scoped chat model accepts picture attachments when its gateway metadata declares image support. In AgentOS, enable Supports image input for the chat model group, then reopen the Harness picker. When the gateway omits the capability for a verified image-input model, list its exact ID in the runtime’s comma-separated `AGENTOS_HARNESS_VISION_MODELS` setting.
 

@@ -81,8 +81,29 @@ test('only an employee Runtime passes its workspace and publication cap to the c
   }
 });
 
-test('production employee CLI serves authenticated Web, WebSocket and the sealed artifact catalogue', { skip: !cli, timeout: 60000 }, async () => {
+test('production employee CLI exposes authenticated Web, sealed artifacts and retained notices', { skip: !cli, timeout: 60000 }, async t => {
   const home = await mkdtemp(path.join(tmpdir(), 'agentos-harness-smoke-'));
+  t.after(() => rm(home, { recursive: true, force: true }));
+  const taskId = 'runtime-smoke-missing-target';
+  const taskTitle = 'Inspect the retired conversation';
+  const targetSessionId = 'runtime-smoke-retired-conversation';
+  const schedulePath = path.join(home, 'storages', 'schedule.json');
+  const scheduledAt = new Date(Date.now() - 60000).toISOString();
+  await mkdir(path.dirname(schedulePath), { mode: 0o700 });
+  await writeFile(schedulePath, JSON.stringify({
+    unit: { name: 'schedule', version: 3 }, global: null, tables: { tasks: {
+      [taskId]: {
+        record: { id: taskId, kind: 'after', title: taskTitle, prompt: taskTitle, afterSeconds: 1, scheduledAt },
+        status: 'active', target: { kind: 'session', sessionId: targetSessionId },
+        involvedSessionIds: [targetSessionId],
+        deliveryHistory: { records: [], earlierRecordsUnavailable: false, earlierRecordsPruned: false },
+      },
+    } },
+  }), { flag: 'wx', mode: 0o600 });
+  if (process.getuid() === 0) {
+    await chown(path.dirname(schedulePath), 1000, 1000);
+    await chown(schedulePath, 1000, 1000);
+  }
   const credentialsPath = path.join(home, '.credentials.yaml');
   await writeFile(credentialsPath, 'version: 1\nrefs:\n  OPENAI_API_KEY: prior-local-value\n', { mode: 0o600 });
   if (process.getuid() === 0) await chown(credentialsPath, 1000, 1000);
@@ -163,11 +184,31 @@ test('production employee CLI serves authenticated Web, WebSocket and the sealed
     assert.match(await readFile(credentialsPath, 'utf8'), /OPENAI_API_KEY: prior-local-value/);
     assert.deepEqual(await rpc('artifacts/list', { request: {} }), { items: [] });
     assert.deepEqual(await rpc('artifacts/list', { request: { query: 'contract-smoke' } }), { items: [] });
-    assert.deepEqual(await rpc('employeeInbox/list', { request: { limit: 20 } }), { items: [] });
+    const request = { limit: 20 };
+    let items = [];
+    for (let attempt = 0; attempt < 100 && items.length === 0; attempt++) {
+      ({ items } = await rpc('employeeInbox/list', { request }));
+      if (items.length === 0) await delay(100);
+    }
+    assert.equal(items.length, 1, 'the employee inbox must retain the timer’s refusal');
+    const [notice] = items;
+    const history = await rpc('schedule/runHistory', { request: { id: taskId, limit: 20 } });
+    assert.equal(history.records.length, 1);
+    const [run] = history.records;
+    assert.equal(run.kind, 'target-missing');
+    assert.equal(run.trigger, 'scheduled');
+    assert.deepEqual(notice, {
+      kind: 'schedule-refusal', id: { kind: 'schedule-refusal', taskId, refusalId: run.id },
+      title: taskTitle, occurredAt: Date.parse(run.attemptedAt), trigger: 'scheduled',
+    });
+    assert.equal(JSON.parse(await readFile(schedulePath, 'utf8')).unit.version, 4);
+    assert.equal(await rpc('employeeInbox/unreadCount', {}), 1);
+    const { readAt } = await rpc('employeeInbox/markRead', { id: notice.id });
+    assert.ok(Number.isSafeInteger(readAt));
     assert.equal(await rpc('employeeInbox/unreadCount', {}), 0);
     const bulkRead = await rpc('employeeInbox/markAllRead', {});
     assert.ok(Number.isSafeInteger(bulkRead.readAt));
-    assert.deepEqual(await rpc('employeeInbox/list', { request: { limit: 20 } }), { items: [] });
+    assert.deepEqual(await rpc('employeeInbox/list', { request }), { items: [{ ...notice, readAt }] });
     const { presets } = await rpc('agentPresets/list', {});
     for (const agentPreset of ['standard', 'ptc']) {
       const preset = presets.find(item => item.id === agentPreset);
@@ -203,7 +244,6 @@ test('production employee CLI serves authenticated Web, WebSocket and the sealed
     child.kill('SIGTERM');
     await Promise.race([once(child, 'exit'), delay(5000).then(() => child.kill('SIGKILL'))]);
     gateway.close();
-    await rm(home, { recursive: true, force: true });
   }
 });
 

@@ -124,6 +124,8 @@ Schedule 确认已有目标会话不存在后，消息页从持久化的任务�
 
 `pnpm exec vitest run --maxWorkers=2 packages/client/ui-agentos-inbox/tests packages/client/ui-schedule/tests packages/schedule/schedule/tests/delivery-history.spec.ts` 通过 847 项，消息插件定向源码覆盖率为 100%。`pnpm run build` 通过全部 10 项检查。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-inbox.e2e.ts apps/web/tests/schedule-after.e2e.ts` 通过 16 项，验证未投递记录和通知、已读状态以及键盘打开任务记录。使用构建后的 macOS CLI 运行 Runtime 目录和启动测试，通过 17 项。EMP-10 已记录的 Linux 镜像早于本轮消息改动。
 
+Runtime 冒烟检查通过构建后的员工 CLI 启动一个已到期且目标会话缺失的 v3 任务，校验定时器写入 v4 未投递记录、消息身份与该运行一致，以及逐条和批量确认后保留首次已读时间。`AGENTOS_HARNESS_CLI="$PWD/apps/cli/lib/bin.js" node --test deploy/agentos-runtime/{catalog,live-catalog,smoke}.test.mjs` 通过 17 项。使用更新后的用例检查 `48a2d9431c` 版 Linux 镜像，在缺少该通知的断言处按预期失败。构建 `b76e5fac82` 版 Linux 镜像时，本机可用空间在安装依赖阶段降至 1,800 MiB 以下，构建终止，未生成新镜像。 [Runtime 冒烟命令](../deploy/agentos-runtime/README.zh.md)
+
 ### EMP-05 与 EMP-10 AgentOS Runtime
 
 [员工配置](../deploy/agentos-runtime/README.zh.md)在实例 ID 与 BFF 代理的实例 Web 路径匹配时启用员工壳、产物及通知。实例各自保存会话、附件和已读标记。`pnpm run build` 的 10 项检查通过，该镜像对应版本的 Chromium 合并回放通过 7 个文件中的 21 项。使用构建后的 CLI 运行 Runtime 模型目录与冒烟检查，共 17 项通过，覆盖鉴权 Web、WebSocket、产物、通知及两个内置预设。本地 Linux arm64 镜像从干净的源码归档构建，清单摘要为 `sha256:3588c05fe238c489314259e6859b898c6f360b5d25c3b2e03a7b78cce78da444`。`org.opencontainers.image.revision` 标签记录实际构建提交。该镜像用 `--network none` 通过 17 项检查，包含实际打包的产物搜索、未读计数和批量已读接口。Chromium 另验证了栅格图片预览。同一镜像通过 A 端本地配对验收的 64 项断言。两名隔离测试员工走实际密码登录、会话刷新、工作台 Cookie 和 HTTP、WebSocket 代理。两个独立 Chromium 上下文也使用 A 端现有编译产物提交了员工登录表单，并跳转到各自的 DSH 实例。两人只能读取本人的资料、预算、会话历史、消息和封存产物原件。7 项浏览器断言覆盖双人登录、38/40 元时的 95% 预警、63/60 元时的用尽提醒，以及未读角标和全部已读。A 端代理同时验证一人逐条标记已读后，另一人的未读数维持原值。跨实例访问被拒绝，一人退出后仅该员工的工作台访问失效。OpenSandbox 地址发现和预算网关使用隔离测试夹具。配套部署后仍需两名真实员工账号验收。
