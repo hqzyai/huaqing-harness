@@ -316,13 +316,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   const toastActions = {
     undoArchive: unarchiveSession,
     showArchived: () => { viewInstance.actions.setArchivedFilter('show') },
-    openForkSource: (sessionId: SessionId) => {
-      if (workspaces.list.getSnapshot().archivedSessionIds.includes(sessionId)) {
-        notify({ kind: 'archivedNotOpenable' })
-        return
-      }
-      openSession(sessionId)
-    },
+    openForkSource: openSession,
   }
   registerToasts(ctx, viewStore, toastActions)
   const rowToastInjected = (): Pick<RowToastInjected, 'hooks' | 'dismissToast'> => ({

@@ -1,5 +1,5 @@
 /** Render the employee Artifact catalog and link to its publishing Sessions. */
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type MouseEvent, type SubmitEvent } from 'react'
 import { Button, FileTypeIcon, IconArchiveOutlineRegular, IconSearchOutlineRegular, Input, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
 import type { InjectFace, PropsLocale, PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -16,7 +16,11 @@ type PreviewContent =
   | { readonly kind: 'text'; readonly text: string }
   | { readonly kind: 'pdf'; readonly data: Uint8Array<ArrayBuffer> }
   | { readonly kind: 'image'; readonly file: Blob }
-type Preview = PreviewContent & { readonly key: string; readonly name: string }
+type Preview = PreviewContent & {
+  readonly key: string
+  readonly name: string
+  readonly trigger: HTMLButtonElement
+}
 
 async function previewContent(mode: ArtifactPreviewKind, file: Blob): Promise<PreviewContent> {
   switch (mode) {
@@ -58,6 +62,7 @@ export type ArtifactPanelProps = PropsLocale<typeof namespace> & InjectFace<Arti
  */
 export function ArtifactPanel({ readPage, openSource, download, readFile, renderFactorySlot, useLanguage, t }: ArtifactPanelProps) {
   const titleId = useId()
+  const titleHeading = useRef<HTMLHeadingElement>(null)
   const previewId = useId()
   const previewHeading = useRef<HTMLHeadingElement>(null)
   const searchInput = useRef<HTMLInputElement>(null)
@@ -74,7 +79,9 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
     if (preview !== undefined) previewHeading.current?.focus()
   }, [preview])
 
-  const openFile = useCallback(async (item: ArtifactListItem, mode: 'download' | ArtifactPreviewKind): Promise<void> => {
+  const openFile = useCallback(async (
+    item: ArtifactListItem, mode: 'download' | ArtifactPreviewKind, trigger: HTMLButtonElement,
+  ): Promise<void> => {
     if (active.current !== undefined) return
     const request = new AbortController()
     active.current = request
@@ -86,7 +93,7 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
         const file = await readFile(item, request.signal)
         const content = await previewContent(mode, file)
         request.signal.throwIfAborted()
-        setPreview({ ...content, key: artifactRowKey(item), name: item.name })
+        setPreview({ ...content, key: artifactRowKey(item), name: item.name, trigger })
       }
     } catch (_error: unknown) {
       if (!request.signal.aborted) setFileError(mode === 'download' ? 'downloadFailed' : 'previewFailed')
@@ -95,7 +102,12 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
       if (!request.signal.aborted) setFileBusy(false)
     }
   }, [download, readFile])
-  const closePreview = useCallback(() => { setPreview(undefined) }, [])
+  const closePreview = useCallback(() => {
+    const trigger = preview?.trigger
+    setPreview(undefined)
+    if (trigger?.isConnected && !trigger.disabled) trigger.focus()
+    else titleHeading.current?.focus()
+  }, [preview])
 
   const language = useLanguage(value => value)
   const { state, load } = useArtifactList(readPage, kind, date.since, query)
@@ -136,7 +148,7 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
     <section className={css.panel} aria-labelledby={titleId}>
       <div className={css.content}>
         <div className={css.heading}>
-          <h1 id={titleId}>{t('title')}</h1>
+          <h1 id={titleId} ref={titleHeading} tabIndex={-1}>{t('title')}</h1>
           <Button size="sm" variant="outline" disabled={state.status === 'loading'} onClick={refresh}>{t('refresh')}</Button>
         </div>
         <div className={css.filters}>
@@ -207,17 +219,21 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
 function ArtifactRow({ item, fileBusy, openFile, openSource, byteFormat, timeFormat, t }: {
   readonly item: ArtifactListItem
   readonly fileBusy: boolean
-  readonly openFile: (item: ArtifactListItem, mode: 'download' | ArtifactPreviewKind) => Promise<void>
+  readonly openFile: (
+    item: ArtifactListItem, mode: 'download' | ArtifactPreviewKind, trigger: HTMLButtonElement,
+  ) => Promise<void>
   readonly openSource: ArtifactPanelInjected['openSource']
   readonly byteFormat: Intl.NumberFormat
   readonly timeFormat: Intl.DateTimeFormat
   readonly t: ArtifactPanelProps['t']
 }) {
   const previewKind = artifactPreviewKind(item)
-  const preview = useMemo(() => previewKind === undefined ? undefined : () => {
-    void openFile(item, previewKind)
+  const preview = useMemo(() => previewKind === undefined ? undefined : (event: MouseEvent<HTMLButtonElement>) => {
+    void openFile(item, previewKind, event.currentTarget)
   }, [item, openFile, previewKind])
-  const download = useCallback(() => { void openFile(item, 'download') }, [openFile, item])
+  const download = useCallback((event: MouseEvent<HTMLButtonElement>) => {
+    void openFile(item, 'download', event.currentTarget)
+  }, [openFile, item])
   const source = useCallback(() => { openSource(item.receipt.sessionId) }, [openSource, item])
   const published = new Date(item.publishedAt)
   return (

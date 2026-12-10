@@ -42,6 +42,7 @@ export interface StartSessionOptions extends DraftInitializationOptions {
 export interface UiWorkspace {
   /**
    * Select a Session and show its Conversation as one UI navigation action.
+   * A directly linked archived Session leaves the current panel open and shows the archive notice.
    * @param target - known Session identity or durable direct-parent subagent address to display.
    */
   openSession(target: SessionTarget): void
@@ -307,6 +308,10 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   }
 
   openSession(target: SessionTarget): void {
+    if (typeof target === 'string' && this.workspaces.list.getSnapshot().archivedSessionIds.includes(target)) {
+      this.notify({ kind: 'archivedNotOpenable' })
+      return
+    }
     this.replaceMain(target, this.lifetime.signal, 'reveal')
   }
 

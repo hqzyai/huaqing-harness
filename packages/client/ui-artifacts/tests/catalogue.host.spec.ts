@@ -224,7 +224,8 @@ it('converts the sealed DOCX through the native provider for the owner', async (
   await ctx.plugin(OfficeKit, OfficeKitConfig({ outputDirectory: join(root, 'outputs') }))
   const engine = await ctx.officeKit.discoverRuntime()
   if (engine?.backend !== 'native') return skip('Native LibreOffice Kit is not installed on this host')
-  await ctx.plugin(Artifacts)
+  // This native startup shares CPU with the rest of the test lane. The deadline has separate tests.
+  await ctx.plugin(Artifacts, { officePreviewTimeoutMs: 25_000 })
 
   const name = 'published.docx'
   const original = await readFile(new URL('../../../bundle/web-app/tests/fixtures/document-conversion.docx', import.meta.url))
@@ -256,7 +257,7 @@ it('converts the sealed DOCX through the native provider for the owner', async (
   const source = await handler.fetch(url(ARTIFACT_DOWNLOAD_PATH), owner)
   expect(Buffer.from(await source.arrayBuffer())).toEqual(original)
   expect(await readFile(workspacePath, 'utf8')).toBe(overwritten)
-}, 30_000)
+}, 45_000)
 
 it('orders equal publication times by session, descending event sequence, and file index', async () => {
   const { index, store } = await fixture()

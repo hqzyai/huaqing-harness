@@ -11,6 +11,8 @@ English | [中文](README.zh.md)
 
 Open **Artifacts** to search by file name or current source conversation title. Filter by file type or date and select **Refresh** to see new publications. Each row shows its name, size, and publication time, with actions to download the sealed version or open its source Session. Preview plain text, Markdown, CSV, TSV, log, and JSON files up to 1 MiB. Sealed PDF, PNG, JPEG, GIF, and WebP files up to 16 MiB can be previewed. PDFs render page by page. DOC, DOCX, XLS, XLSX, PPT, and PPTX files within the same limit preview as PDF through Office Kit.
 
+Closing a preview returns keyboard focus to its Preview button, or to the Artifacts heading if the row is no longer visible. Sealed files remain available when a source Session is archived. Restore the Session in Workspace before opening it from Artifacts.
+
 ## Table of Contents
 
 - [Use this package](#use-this-package)

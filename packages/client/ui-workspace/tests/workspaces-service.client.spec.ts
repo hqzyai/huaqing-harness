@@ -436,6 +436,17 @@ describe('UiWorkspaceService', () => {
     expect(b.sessions.refreshProjections).not.toHaveBeenCalled()
   })
 
+  it('keeps the current panel visible when a direct link targets an archived Session', () => {
+    const target = sid('archived')
+    const b = bench({ workspaces: workspaceState([], [target]) })
+
+    b.uiWorkspace.openSession(target)
+
+    expect(b.notify).toHaveBeenCalledExactlyOnceWith({ kind: 'archivedNotOpenable' })
+    expect(b.selectPanel).not.toHaveBeenCalled()
+    expect(b.sessions.retain).not.toHaveBeenCalled()
+  })
+
   it('keeps a left Session as a recent view until navigation returns to it or disposes', async () => {
     const b = bench({ sessions: sessionState([summary('a'), summary('b'), summary('blank', { blank: true })]) })
     const live = (): SessionId[] => b.sessions.retained

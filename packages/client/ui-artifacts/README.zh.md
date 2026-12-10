@@ -11,6 +11,8 @@ kind: "package-reference"
 
 打开**产物**，可按文件名或来源会话当前标题搜索，也可按文件类型和发布时间筛选。点击**刷新**查看新发布的文件。列表显示文件名、大小和发布时间，可以下载封存版本或打开来源 Session。可用纯文本预览不超过 1 MiB 的文本、Markdown、CSV、TSV、日志和 JSON 文件。不超过 16 MiB 的封存 PDF、PNG、JPEG、GIF 和 WebP 文件可预览，PDF 按页显示。相同大小限制内的 DOC、DOCX、XLS、XLSX、PPT 和 PPTX 文件通过 Office Kit 转成 PDF 预览。
 
+关闭预览时，键盘焦点回到打开预览的按钮。筛选后该文件行已移除时，焦点移至产物标题。来源会话归档后仍可获取封存文件。在工作区取消归档后，可从产物页打开来源会话。
+
 ## 目录
 
 - [使用此包](#use-this-package)

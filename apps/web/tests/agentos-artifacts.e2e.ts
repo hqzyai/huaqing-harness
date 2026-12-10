@@ -106,9 +106,10 @@ it.skipIf(webSnapshotMode() === 'record')('previews and downloads the published 
   await list.getByText(FILE, { exact: true }).waitFor({ timeout: 15_000 })
 
   const endpoint = `${MOUNT}api/artifacts.download`
+  const previewFile = list.getByRole('button', { name: `Preview ${FILE}`, exact: true })
   const [response] = await Promise.all([
     page.waitForResponse(candidate => new URL(candidate.url()).pathname === endpoint, { timeout: 15_000 }),
-    list.getByRole('button', { name: `Preview ${FILE}`, exact: true }).click(),
+    previewFile.press('Enter'),
   ])
   expect(Object.fromEntries(new URL(response.url()).searchParams)).toEqual({
     sessionId: SESSION_ID, eventSeq: String(eventSeq), fileIndex: '0',
@@ -119,7 +120,8 @@ it.skipIf(webSnapshotMode() === 'record')('previews and downloads the published 
   const preview = artifacts.getByRole('region', { name: FILE, exact: true })
   await preview.waitFor({ timeout: 15_000 })
   expect(await preview.locator('pre').textContent()).toBe(PUBLISHED)
-  await preview.getByRole('button', { name: 'Close preview', exact: true }).click()
+  await preview.getByRole('button', { name: 'Close preview', exact: true }).press('Enter')
+  await expect.poll(() => previewFile.evaluate(button => button === button.ownerDocument.activeElement)).toBe(true)
 
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 15_000 }),
@@ -188,8 +190,12 @@ it.skipIf(webSnapshotMode() === 'record')('previews and downloads the published 
   expect(await rendered.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1)
   const imageUrl = await rendered.getAttribute('src')
   if (imageUrl === null || !imageUrl.startsWith('blob:')) throw new Error('Expected an image Blob URL')
-  await imagePanel.getByRole('button', { name: 'Close preview', exact: true }).click()
+  await type.selectOption('spreadsheet')
+  await artifacts.getByText('No artifacts match these filters').waitFor()
+  await imagePanel.getByRole('button', { name: 'Close preview', exact: true }).press('Enter')
   await rendered.waitFor({ state: 'detached' })
+  const title = artifacts.getByRole('heading', { name: 'Artifacts', exact: true })
+  await expect.poll(() => title.evaluate(element => element === element.ownerDocument.activeElement)).toBe(true)
   const connected = await page.evaluate(async (url) => {
     try {
       await fetch(url)
@@ -215,5 +221,28 @@ it.skipIf(webSnapshotMode() === 'record')('previews and downloads the published 
   await artifacts.getByText('No artifacts match these filters').waitFor()
   await artifacts.getByRole('button', { name: 'Clear search', exact: true }).click()
   await expect.poll(() => list.getByRole('listitem').count()).toBe(4)
+
+  await scaffold.ctx.workspaceRegistry.archiveSession(SESSION_ID)
+  await page.getByRole('button', { name: 'View options', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'All conversations (show archived)', exact: true }).click()
+  const ungrouped = page.locator('[data-row-key="workspace:"]')
+  await ungrouped.waitFor()
+  if (await ungrouped.getAttribute('aria-expanded') === 'false') await ungrouped.click()
+  const archived = page.locator(`[data-row-key="session:${SESSION_ID}"][aria-description^="Archived sessions cannot be opened"]`)
+  await archived.waitFor()
+  const openSource = artifacts.getByRole('button', { name: `Open source conversation for ${FILE}`, exact: true })
+  await openSource.click()
+  await page.getByRole('alert').filter({ hasText: 'Archived sessions cannot be opened' }).waitFor()
+  expect(await artifacts.isVisible()).toBe(true)
+  const [archivedDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    list.getByRole('button', { name: `Download ${FILE}`, exact: true }).click(),
+  ])
+  expect(await readFile(await archivedDownload.path(), 'utf8')).toBe(PUBLISHED)
+
+  await scaffold.ctx.workspaceRegistry.unarchiveSession(SESSION_ID)
+  await archived.waitFor({ state: 'detached' })
+  await openSource.click()
+  await page.getByText('Publish the report.', { exact: true }).waitFor()
   expect(tripwire.pageErrors).toEqual([])
 }, 120_000)
