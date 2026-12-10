@@ -9,9 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-打开**产物**，可按文件名或来源会话当前标题搜索，也可按文件类型和发布时间筛选。点击**刷新**查看新发布的文件。列表显示文件名、大小和发布时间，可以下载封存版本或打开来源 Session。可用纯文本预览不超过 1 MiB 的文本、Markdown、CSV、TSV、日志和 JSON 文件。不超过 16 MiB 的封存 PDF、PNG、JPEG、GIF 和 WebP 文件可预览，PDF 按页显示。相同大小限制内的 DOC、DOCX、XLS、XLSX、PPT 和 PPTX 文件通过 Office Kit 转成 PDF 预览。
-
-关闭预览时，键盘焦点回到打开预览的按钮。筛选后该文件行已移除时，焦点移至产物标题。来源会话归档后仍可获取封存文件。在工作区取消归档后，可从产物页打开来源会话。
+打开**产物**，可按文件名或来源会话标题搜索，按文件类型或发布时间筛选，也可刷新列表。每行显示文件名、大小和发布时间，可以预览受支持的文件、下载封存版本或打开来源会话。来源会话归档后仍可获取封存文件。在工作区取消归档后，可从产物页打开来源会话。
 
 ## 目录
 
@@ -25,6 +23,10 @@ kind: "package-reference"
 ## 使用此包
 
 [AgentOS Runtime](../../../deploy/agentos-runtime/README.zh.md)在具有独立 Session 存储的员工实例上启用此插件。standard 和 PTC 预设通过[交付工具](../../deliverables/tool-present/README.zh.md)封存实例工作区内的文件。浏览器以 Runtime owner 身份连接。
+
+可用纯文本预览不超过 1 MiB 的文本、Markdown、CSV、TSV、日志和 JSON 文件。不超过 16 MiB 的封存 PDF、PNG、JPEG、GIF 和 WebP 文件可预览。PDF 按页显示。相同大小限制内的 DOC、DOCX、XLS、XLSX、PPT 和 PPTX 文件由 Office Kit 转成 PDF 预览。
+
+关闭预览时，键盘焦点回到打开预览的按钮。该文件行已不可见时，焦点移至产物标题。
 
 <a id="understand-the-implementation"></a>
 ## 了解实现

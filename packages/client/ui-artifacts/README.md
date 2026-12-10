@@ -9,9 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Open **Artifacts** to search by file name or current source conversation title. Filter by file type or date and select **Refresh** to see new publications. Each row shows its name, size, and publication time, with actions to download the sealed version or open its source Session. Preview plain text, Markdown, CSV, TSV, log, and JSON files up to 1 MiB. Sealed PDF, PNG, JPEG, GIF, and WebP files up to 16 MiB can be previewed. PDFs render page by page. DOC, DOCX, XLS, XLSX, PPT, and PPTX files within the same limit preview as PDF through Office Kit.
-
-Closing a preview returns keyboard focus to its Preview button, or to the Artifacts heading if the row is no longer visible. Sealed files remain available when a source Session is archived. Restore the Session in Workspace before opening it from Artifacts.
+Open **Artifacts** to search by filename or source conversation title, filter by file type or publication date, and refresh the list. Each row shows the file name, size, and publication time. Preview supported files, download the sealed version, or open the source Session. Sealed files remain available when the source is archived. Restore the Session in Workspace before opening it from Artifacts.
 
 ## Table of Contents
 
@@ -25,6 +23,10 @@ Closing a preview returns keyboard focus to its Preview button, or to the Artifa
 ## Use this package
 
 The [AgentOS Runtime](../../../deploy/agentos-runtime/README.md) enables this plugin for an identified employee instance with private Session storage. Its standard and PTC presets seal files in the instance workspace through the [present tool](../../deliverables/tool-present/README.md). The browser connects as the Runtime owner.
+
+Preview plain text, Markdown, CSV, TSV, log, and JSON files up to 1 MiB. Sealed PDF, PNG, JPEG, GIF, and WebP files up to 16 MiB can be previewed. PDFs render page by page. Office Kit converts DOC, DOCX, XLS, XLSX, PPT, and PPTX files within the same limit to PDF for preview.
+
+Closing a preview returns keyboard focus to its Preview button. If the row is no longer visible, focus moves to the Artifacts heading.
 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
