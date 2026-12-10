@@ -173,6 +173,14 @@ List and mark retained notifications for the authenticated owner of this Runtime
 @Remote async list(request: EmployeeInboxListRequest, signal: AbortSignal): Promise<EmployeeInboxPage>
 
 /**
+ * Read the saved Session turn for an authorized delivery notification.
+ * @param id - exact destination and message identities from the notification.
+ * @param signal - cancels the Session history read.
+ * @returns The observed turn outcome or unknown when its execution cannot be established.
+ */
+@Remote async deliveryOutcome(id: EmployeeInboxScheduleId, signal: AbortSignal): Promise<ScheduleDeliveryOutcome>
+
+/**
  * Count unread retained notifications from all accessible Sessions.
  * @param signal - caller cancellation.
  * @returns the exact number of unread retained publications and Schedule events.
@@ -202,7 +210,7 @@ List and mark retained notifications for the authenticated owner of this Runtime
 @Remote({ mode: 'stream' }) async *follow(signal: AbortSignal): AsyncIterable<true>
 ```
 
-Types: [EmployeeInboxListRequest](../../packages/client/ui-agentos-inbox/README.zh.md#understand-the-implementation) · [EmployeeInboxMessageId](../../packages/client/ui-agentos-inbox/README.zh.md#understand-the-implementation) · [EmployeeInboxPage](../../packages/client/ui-agentos-inbox/README.zh.md#understand-the-implementation) · [EmployeeInboxReadReceipt](../../packages/client/ui-agentos-inbox/README.zh.md#understand-the-implementation)
+Types: [EmployeeInboxListRequest](../../packages/client/ui-agentos-inbox/README.zh.md#understand-the-implementation) · [EmployeeInboxMessageId](../../packages/client/ui-agentos-inbox/README.zh.md#understand-the-implementation) · [EmployeeInboxPage](../../packages/client/ui-agentos-inbox/README.zh.md#understand-the-implementation) · [EmployeeInboxReadReceipt](../../packages/client/ui-agentos-inbox/README.zh.md#understand-the-implementation) · [EmployeeInboxScheduleId](../../packages/client/ui-agentos-inbox/README.zh.md#understand-the-implementation) · [ScheduleDeliveryOutcome](schedule.zh.md)
 
 Source: [`packages/client/ui-agentos-inbox/src/index.ts`](../../packages/client/ui-agentos-inbox/src/index.ts)
 

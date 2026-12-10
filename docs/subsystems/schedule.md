@@ -253,6 +253,15 @@ async inboxDeliverySnapshot( allows: (id: SessionId) => boolean, ): Promise<read
 async hasInboxDelivery(sessionId: SessionId, messageId: ScheduleInboxDelivery['messageId']): Promise<boolean>
 
 /**
+ * Read the persisted turn outcome for one retained inbox message in its exact Session.
+ * @param sessionId - authorized destination Session.
+ * @param messageId - retained delivery identity.
+ * @param signal - cancels the stored Session read.
+ * @returns The observed outcome, or undefined when the receipt is unavailable.
+ */
+async inboxDeliveryOutcome( sessionId: SessionId, messageId: ScheduleInboxDelivery['messageId'], signal: AbortSignal, ): Promise<ScheduleDeliveryOutcome | undefined>
+
+/**
  * Capture confirmed missing-target runs for the authorized Runtime owner's inbox.
  * @returns an iterable over the current durable task snapshot without opening target Sessions.
  */

@@ -388,6 +388,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   EmployeeInboxPage: '../../packages/client/ui-agentos-inbox/README.md#understand-the-implementation',
   EmployeeInboxMessageId: '../../packages/client/ui-agentos-inbox/README.md#understand-the-implementation',
   EmployeeInboxReadReceipt: '../../packages/client/ui-agentos-inbox/README.md#understand-the-implementation',
+  EmployeeInboxScheduleId: '../../packages/client/ui-agentos-inbox/README.md#understand-the-implementation',
   ScheduleInboxRequest: '../../packages/schedule/schedule/README.md',
   ScheduleInboxDelivery: '../../packages/schedule/schedule/README.md',
   ScheduleInboxRefusal: '../../packages/schedule/schedule/README.md',

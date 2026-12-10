@@ -208,3 +208,62 @@ it.skipIf(webSnapshotMode() === 'record')('opens the saved task records from a r
   await detail.getByRole('region', { name: 'Not delivered', exact: true }).waitFor()
   expect(await detail.getByRole('tab', { name: 'Records', exact: true }).getAttribute('aria-selected')).toBe('true')
 }, 120_000)
+
+it.skipIf(webSnapshotMode() === 'record')('reads the recorded execution outcome from a delivery notification', async () => {
+  const scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, publicMount: { prefix: MOUNT } })
+  onTestFinished(() => scaffold.close())
+  await seedPublication(scaffold)
+  const id = brandString<ScheduleId>('inbox-outcome-task')
+  const target = brandString<SessionId>('inbox-outcome-session')
+  const title = 'Scheduled employee report'
+  const privateDetail = 'private provider payload must not render'
+  const message = createUserMessage({ content: [{ type: 'text', text: title }], source: { kind: 'schedule' } })
+  const now = Date.now()
+  const instant = new Date(now).toISOString()
+  await using fixture = await openSyntheticSession(target)
+  fixture.session.append('turn/start', { turn: 1 })
+  fixture.session.append('step/start', { turn: 1, step: 1 })
+  fixture.session.append('user/message', message, { surfaceOp: 'append' })
+  fixture.session.append('step/end', { turn: 1, step: 1 })
+  fixture.session.append('turn/end', { turn: 1, reason: { kind: 'error', error: { code: 'QUOTA', message: privateDetail } } })
+  {
+    await using writer = await scaffold.ctx.sessionPersistence.create({
+      version: SESSION_FORMAT_VERSION, id: target, createdAt: now, cwd: scaffold.workspaceCwd,
+      isSeeded: false, delegationDepth: 0,
+    })
+    await writer.append(fixture.session.snapshotEvents())
+    await writer.flush()
+  }
+  const schedule = scaffold.ctx.storageDomain.get('schedule')
+  if (schedule === undefined) throw new Error('Schedule domain was not opened')
+  const receipt = { messageId: message.id, targetSessionId: target, scheduledAt: instant, deliveredAt: instant, trigger: 'scheduled' } as const
+  await schedule.table('tasks').put(id, {
+    record: createAfterScheduleRecord(id, title, 1, now - 1000, title),
+    target: { kind: 'session', sessionId: target }, involvedSessionIds: [target], status: 'ended',
+    createdAt: instant, updatedAt: instant, lastDelivery: receipt,
+    deliveryHistory: { records: [receipt], earlierRecordsUnavailable: false, earlierRecordsPruned: false },
+  })
+
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await newEnglishPage(browser)
+  onTestFailed(() => saveFailureShot(page, 'web-e2e-agentos-inbox-delivery-outcome'))
+  const inbox = await openNotification(page, scaffold.authenticatedUrl, 2)
+  const row = inbox.row('Task delivery')
+  const action = row.getByRole('button', { name: 'Check run outcome', exact: true })
+  const status = row.getByRole('status')
+  await action.waitFor()
+  expect(await status.textContent()).toBe('')
+  const collapse = page.getByRole('button', { name: 'Collapse sidebar', exact: true })
+  if (await collapse.isVisible()) await collapse.click()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await action.press('Enter')
+  await status.getByText('The conversation turn failed because the model request quota was exhausted.', { exact: true }).waitFor()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  expect(await row.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+  expect(await action.evaluate(element => element === element.ownerDocument.activeElement)).toBe(true)
+  expect(await row.getByText('Unread', { exact: true }).isVisible()).toBe(true)
+  expect(await page.getByText(privateDetail, { exact: true }).count()).toBe(0)
+  const expected = fileURLToPath(new URL('./expected/agentos-inbox-delivery-outcome.expected.md', import.meta.url))
+  await compareOrRefreshGolden(expected, await status.ariaSnapshot(), webSnapshotMode())
+}, 120_000)

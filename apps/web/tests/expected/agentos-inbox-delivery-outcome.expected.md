@@ -1,0 +1,1 @@
+- status: The conversation turn failed because the model request quota was exhausted.

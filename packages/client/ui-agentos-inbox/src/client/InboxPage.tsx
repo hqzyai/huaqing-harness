@@ -6,11 +6,14 @@ import { Button, IconAlarmClockOutlineRegular, IconArchiveOutlineRegular } from 
 import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { EmployeeInboxItem } from '@deepseek-ai/dsh-client-ui-agentos-inbox/types'
 import type {} from './locales.ts'
+import { DeliveryOutcomeControl, type ReadDeliveryOutcome } from './DeliveryOutcomeControl.tsx'
 import { inboxKey, useInbox, type InboxOperations } from './use-inbox.ts'
 import css from './InboxPage.module.css'
 
 /** Source navigation, notification operations, and the current locale. */
 export interface InboxInjected extends InboxOperations {
+  /** Read the persisted outcome of a visible Schedule delivery. */
+  readonly readDeliveryOutcome: ReadDeliveryOutcome
   /** Open the existing Conversation that owns this notification. */
   readonly openSource: (id: SessionId) => void
   /** Open saved automation runs when the current workspace exposes that panel. */
@@ -41,7 +44,7 @@ export function focusSourceAfterRead(
   }
 }
 
-function InboxRow({ item, t, formats, busy, marking, failed, openSource, openSchedule, acknowledge }: {
+function InboxRow({ item, t, formats, busy, marking, failed, openSource, openSchedule, acknowledge, readDeliveryOutcome }: {
   item: EmployeeInboxItem
   t: InboxPageProps['t']
   formats: { time: Intl.DateTimeFormat; bytes: Intl.NumberFormat }
@@ -51,6 +54,7 @@ function InboxRow({ item, t, formats, busy, marking, failed, openSource, openSch
   openSource: InboxInjected['openSource']
   openSchedule: InboxInjected['openSchedule']
   acknowledge: ReturnType<typeof useInbox>['acknowledge']
+  readDeliveryOutcome: ReadDeliveryOutcome
 }) {
   const titleId = useId()
   const openSourceButton = useRef<HTMLButtonElement>(null)
@@ -80,6 +84,7 @@ function InboxRow({ item, t, formats, busy, marking, failed, openSource, openSch
             <time dateTime={occurred.toISOString()}>{formats.time.format(occurred)}</time>
             <span className={unread ? css.unread : undefined}>{t(unread ? 'unread' : 'read')}</span>
           </div>
+          {item.kind === 'schedule' && <DeliveryOutcomeControl id={item.id} read={readDeliveryOutcome} t={t} />}
           {failed && unread && <p className={css.error} role="alert">{t('markFailed')}</p>}
         </div>
       </div>
@@ -105,7 +110,8 @@ function InboxRow({ item, t, formats, busy, marking, failed, openSource, openSch
  * @param props - owner-authorized operations and localized text.
  * @returns the notifications panel.
  */
-export function InboxPage({ readPage, follow, markRead, markAllRead, openSource, openSchedule, useLanguage, t }: InboxPageProps) {
+export function InboxPage(props: InboxPageProps) {
+  const { readPage, follow, markRead, markAllRead, openSource, openSchedule, useLanguage, t, readDeliveryOutcome } = props
   const title = useId()
   const language = useLanguage(value => value)
   const formats = useMemo(() => ({
@@ -147,7 +153,7 @@ export function InboxPage({ readPage, follow, markRead, markAllRead, openSource,
               const key = inboxKey(item.id)
               return <InboxRow key={key} item={item} t={t} formats={formats} busy={markingAny}
                 marking={marking === key} failed={markFailure === key} openSource={openSource}
-                openSchedule={openSchedule} acknowledge={acknowledge} />
+                openSchedule={openSchedule} acknowledge={acknowledge} readDeliveryOutcome={readDeliveryOutcome} />
             })}
           </ul>
         )}

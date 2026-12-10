@@ -2,6 +2,7 @@
 /** The employee inbox displays and acknowledges receipts owned by this workspace. */
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import type { ScheduleDeliveryOutcome } from '@deepseek-ai/dsh-schedule/client'
 import type { EmployeeInboxCursor, EmployeeInboxItem, EmployeeInboxPage } from '@deepseek-ai/dsh-client-ui-agentos-inbox/types'
 import { focusSourceAfterRead, InboxPage, type InboxPageProps } from '../src/client/InboxPage.tsx'
 import { en } from '../src/client/locales.ts'
@@ -50,7 +51,7 @@ function renderInbox(options: Partial<InboxPageProps> = {}) {
   return render(<InboxPage
     readPage={async () => ({ items: [publication, delivery] })} follow={followOnMount}
     markRead={async () => undefined} markAllRead={async () => undefined}
-    openSource={() => {}} useLanguage={select => select('en-US')} t={key => messages[key] ?? key}
+    readDeliveryOutcome={async () => undefined} openSource={() => {}} useLanguage={select => select('en-US')} t={key => messages[key] ?? key}
     {...options}
   />)
 }
@@ -70,6 +71,52 @@ it('shows real receipt details and opens the source Session', async () => {
   expect(openSource.mock.calls).toEqual([[publication.id.sessionId], [delivery.id.sessionId]])
   expect(list.textContent).not.toContain(publication.id.sessionId)
   expect(list.textContent).not.toContain(delivery.id.messageId)
+})
+
+it('waits for a stored run outcome and keeps a failed lookup retryable', async () => {
+  const outcome = Promise.withResolvers<ScheduleDeliveryOutcome>()
+  const readDeliveryOutcome = vi.fn<InboxPageProps['readDeliveryOutcome']>()
+    .mockRejectedValueOnce(new Error('Temporary read failure'))
+    .mockResolvedValueOnce(undefined)
+    .mockResolvedValueOnce({ kind: 'unknown' })
+    .mockReturnValueOnce(outcome.promise)
+  renderInbox({ readDeliveryOutcome })
+  const lookup = await screen.findByRole('button', { name: en['outcome.lookup'] })
+  expect(readDeliveryOutcome).not.toHaveBeenCalled()
+  fireEvent.click(lookup)
+  await screen.findByText(en['outcome.unavailable'])
+  fireEvent.click(lookup)
+  await screen.findByText(en['outcome.unavailable'])
+  fireEvent.click(lookup)
+  await screen.findByText(en['outcome.unknown'])
+  lookup.focus()
+  fireEvent.click(lookup)
+  fireEvent.click(lookup)
+  expect(lookup.getAttribute('aria-disabled')).toBe('true')
+  expect(document.activeElement).toBe(lookup)
+  expect(screen.getByText(en['outcome.loading'])).toBeTruthy()
+  expect(readDeliveryOutcome).toHaveBeenCalledTimes(4)
+  expect(readDeliveryOutcome).toHaveBeenLastCalledWith(delivery.id, expect.any(AbortSignal))
+  await act(async () => { outcome.resolve({ kind: 'turn', turn: 1, outcome: 'error', failureReason: 'quota' }) })
+  expect(screen.getByRole('status').textContent).toBe(en['outcome.quota'])
+  expect(lookup.getAttribute('aria-disabled')).toBeNull()
+  readDeliveryOutcome.mockResolvedValueOnce({ kind: 'turn', turn: 1, outcome: 'completed' })
+  fireEvent.click(lookup)
+  await screen.findByText(en['outcome.completed'])
+})
+
+it.each(['resolved', 'rejected'] as const)('aborts the lookup when its row is removed and its read is later %s', async (settled) => {
+  const pending = Promise.withResolvers<ScheduleDeliveryOutcome>()
+  const readDeliveryOutcome = vi.fn<InboxPageProps['readDeliveryOutcome']>().mockReturnValue(pending.promise)
+  const view = renderInbox({ readDeliveryOutcome })
+  fireEvent.click(await screen.findByRole('button', { name: en['outcome.lookup'] }))
+  const signal = readDeliveryOutcome.mock.calls[0]![1]
+  view.unmount()
+  expect(signal.aborted).toBe(true)
+  await act(async () => {
+    if (settled === 'resolved') pending.resolve({ kind: 'turn', turn: 1, outcome: 'completed' })
+    else pending.reject(new Error('Read settled after unmount'))
+  })
 })
 
 it.each([true, false])('acknowledges a missing target when records navigation is available: %s', async (canNavigate) => {

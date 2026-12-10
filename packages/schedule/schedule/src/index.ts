@@ -549,6 +549,21 @@ export class ScheduleService extends TypertRemoteService {
   }
 
   /**
+   * Read the persisted turn outcome for one retained inbox message in its exact Session.
+   * @param sessionId - authorized destination Session.
+   * @param messageId - retained delivery identity.
+   * @param signal - cancels the stored Session read.
+   * @returns The observed outcome, or undefined when the receipt is unavailable.
+   */
+  async inboxDeliveryOutcome(
+    sessionId: SessionId, messageId: ScheduleInboxDelivery['messageId'], signal: AbortSignal,
+  ): Promise<ScheduleDeliveryOutcome | undefined> {
+    return this.readRetainedOutcome(messageId, signal, async () => (
+      await this.hasInboxDelivery(sessionId, messageId) ? sessionId : undefined
+    ))
+  }
+
+  /**
    * Capture confirmed missing-target runs for the authorized Runtime owner's inbox.
    * @returns an iterable over the current durable task snapshot without opening target Sessions.
    */
@@ -628,13 +643,22 @@ export class ScheduleService extends TypertRemoteService {
     if (this.ctx.invocation?.peer.principal.kind !== 'owner') {
       throw new RemoteError('schedule/owner-required', 'Only the authenticated Runtime owner can inspect delivery outcomes.', {})
     }
+    return (await this.readRetainedOutcome(request.messageId, signal, async () => {
+      const task = (await this.getDomain()).table('tasks').get(request.id)
+      return task?.deliveryHistory.records.find(record => record.messageId === request.messageId)?.targetSessionId
+    })) ?? { kind: 'unknown' }
+  }
+
+  private async readRetainedOutcome(
+    messageId: ScheduleInboxDelivery['messageId'], signal: AbortSignal,
+    resolveSessionId: () => Promise<SessionId | undefined>,
+  ): Promise<ScheduleDeliveryOutcome | undefined> {
     signal.throwIfAborted()
     try {
-      const task = (await this.getDomain()).table('tasks').get(request.id)
-      const receipt = task?.deliveryHistory.records.find(record => record.messageId === request.messageId)
-      if (receipt === undefined) return { kind: 'unknown' }
-      await using handle = await this.ctx.sessionPersistence.open(receipt.targetSessionId, 'read', { signal })
-      return await readDeliveryOutcome(handle, receipt.messageId, signal)
+      const sessionId = await resolveSessionId()
+      if (sessionId === undefined) return undefined
+      await using handle = await this.ctx.sessionPersistence.open(sessionId, 'read', { signal })
+      return await readDeliveryOutcome(handle, messageId, signal)
     } catch (error: unknown) {
       signal.throwIfAborted()
       if (error instanceof SessionPersistenceNotFoundError || error instanceof SessionFormatUnsupportedError) {

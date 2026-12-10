@@ -68,7 +68,7 @@
 .details {
   display: flex;
   flex: 1 1 230px;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   min-width: 0;
 }
@@ -104,7 +104,8 @@
 }
 
 .actions,
-.notice {
+.notice,
+.outcome {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -115,7 +116,12 @@
   justify-content: center;
 }
 
-.actions button[aria-disabled='true'] {
+.outcome {
+  margin-block-start: 8px;
+}
+
+.actions button[aria-disabled='true'],
+.outcome button[aria-disabled='true'] {
   cursor: not-allowed;
   opacity: 0.4;
 }

@@ -75,6 +75,10 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
         const result = await scope.remote.employeeInbox.markAllRead(signal)
         return result.ok ? result.value.readAt : undefined
       },
+      readDeliveryOutcome: async (id, signal) => {
+        const result = await scope.remote.employeeInbox.deliveryOutcome(id, signal)
+        return result.ok ? result.value : undefined
+      },
       follow: signal => followChanges(scope, signal),
       openSource: (id) => { scope.uiWorkspace.openSession(id) },
       hooks: {

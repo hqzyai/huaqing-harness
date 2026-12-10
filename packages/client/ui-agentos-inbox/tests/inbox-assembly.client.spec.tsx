@@ -9,6 +9,7 @@ import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { createSlotRenderer, StaticRemoteAccess } from '@deepseek-ai/dsh-client-test-runtime'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { MessageId } from '@deepseek-ai/dsh-llm/types'
 import type { ScheduleId } from '@deepseek-ai/dsh-schedule/client'
 import { SessionSeq, type SessionId } from '@deepseek-ai/dsh-session'
 import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
@@ -97,6 +98,7 @@ it('registers the real generated namespace, localized navigation, and authorized
   const call = vi.fn<ConnectionHandle['rpc']['call']>().mockImplementation(async (_channel, endpoint) => {
     if (endpoint === 'employeeInbox/list') return { ok: true, value: { items: [notice] } }
     if (endpoint === 'employeeInbox/unreadCount') return { ok: true, value: 153 }
+    if (endpoint === 'employeeInbox/deliveryOutcome') return { ok: true, value: { kind: 'unknown' } }
     return { ok: true, value: { readAt: Date.UTC(2026, 11, 10) } }
   })
   const open = vi.fn<NonNullable<ConnectionHandle['rpc']['open']>>().mockImplementation(async function* (_channel, _endpoint, _args, signal) {
@@ -115,6 +117,12 @@ it('registers the real generated namespace, localized navigation, and authorized
   const id = brandString<ScheduleId>('retained-schedule')
   inboxFace(slots).openSchedule?.(id)
   expect(openRecords).toHaveBeenCalledWith(id)
+  const delivery = { kind: 'schedule', sessionId: source, messageId: brandString<MessageId>('delivery-1') } as const
+  await expect(inboxFace(slots).readDeliveryOutcome(delivery, new AbortController().signal))
+    .resolves.toEqual({ kind: 'unknown' })
+  expect(call).toHaveBeenCalledWith('/api', 'employeeInbox/deliveryOutcome', { args: { id: delivery } }, expect.any(AbortSignal))
+  call.mockResolvedValueOnce({ ok: false, error: { code: 'employee-inbox/not-found', message: 'Receipt unavailable', details: {} } })
+  await expect(inboxFace(slots).readDeliveryOutcome(delivery, new AbortController().signal)).resolves.toBeUndefined()
   expect(ctx.get('remote.employeeInbox')).toBeDefined()
   const [nav] = slots.entries('sidebar.panellist')
   if (nav === undefined) throw new Error('Expected notifications navigation')

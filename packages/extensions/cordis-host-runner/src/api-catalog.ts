@@ -1459,6 +1459,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the next page with the owner\'s recorded read flags.',
       },
       {
+        signature: '@Remote async deliveryOutcome(id: EmployeeInboxScheduleId, signal: AbortSignal): Promise<ScheduleDeliveryOutcome>',
+        description: 'Read the saved Session turn for an authorized delivery notification.',
+        parameters: [{ name: 'id', description: 'exact destination and message identities from the notification.' }, { name: 'signal', description: 'cancels the Session history read.' }],
+        returns: 'The observed turn outcome or unknown when its execution cannot be established.',
+      },
+      {
         signature: '@Remote async unreadCount(signal: AbortSignal): Promise<number>',
         description: 'Count unread retained notifications from all accessible Sessions.',
         parameters: [{ name: 'signal', description: 'caller cancellation.' }],
@@ -4094,6 +4100,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Check whether the task store retains the acknowledgment for one delivered message.',
         parameters: [{ name: 'sessionId', description: 'receipt\'s destination Session.' }, { name: 'messageId', description: 'receipt\'s delivered message identity.' }],
         returns: 'whether an acknowledgment with both coordinates exists.',
+      },
+      {
+        signature: 'async inboxDeliveryOutcome( sessionId: SessionId, messageId: ScheduleInboxDelivery[\'messageId\'], signal: AbortSignal, ): Promise<ScheduleDeliveryOutcome | undefined>',
+        description: 'Read the persisted turn outcome for one retained inbox message in its exact Session.',
+        parameters: [{ name: 'sessionId', description: 'authorized destination Session.' }, { name: 'messageId', description: 'retained delivery identity.' }, { name: 'signal', description: 'cancels the stored Session read.' }],
+        returns: 'The observed outcome, or undefined when the receipt is unavailable.',
       },
       {
         signature: 'async inboxRefusals(): Promise<Iterable<ScheduleInboxRefusal>>',

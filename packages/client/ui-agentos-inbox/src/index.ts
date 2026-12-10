@@ -3,7 +3,7 @@ import { Service, type Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remote-access'
 import type {} from '@deepseek-ai/dsh-client-ui-artifacts'
 import type {} from '@deepseek-ai/dsh-schedule'
-import type { ScheduleId, ScheduleRefusalId } from '@deepseek-ai/dsh-schedule/client'
+import type { ScheduleDeliveryOutcome, ScheduleId, ScheduleRefusalId } from '@deepseek-ai/dsh-schedule/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import type {} from '@deepseek-ai/dsh-tool-present/types'
@@ -12,7 +12,8 @@ import { bulkReadTime, employeeInboxDomain, extendBulkRead, inboxReadKey, type I
 import { compareInboxItems } from './inbox-order.ts'
 import type {
   EmployeeInboxArtifact, EmployeeInboxItem, EmployeeInboxListRequest, EmployeeInboxMessageId,
-  EmployeeInboxPage, EmployeeInboxReadReceipt, EmployeeInboxRefusal, EmployeeInboxRefusalId, EmployeeInboxSchedule,
+  EmployeeInboxPage, EmployeeInboxReadReceipt, EmployeeInboxRefusal, EmployeeInboxRefusalId,
+  EmployeeInboxSchedule, EmployeeInboxScheduleId,
 } from './types.ts'
 
 declare module '@deepseek-ai/cordis' {
@@ -134,6 +135,28 @@ export class EmployeeInbox extends TypertRemoteService {
         ...(last !== undefined && (merged.length > limit || publications.nextBefore !== undefined)
           ? { nextBefore: { id: last.id, occurredAt: last.occurredAt } } : {}),
       }
+    })
+  }
+
+  /**
+   * Read the saved Session turn for an authorized delivery notification.
+   * @param id - exact destination and message identities from the notification.
+   * @param signal - cancels the Session history read.
+   * @returns The observed turn outcome or unknown when its execution cannot be established.
+   */
+  @Remote
+  async deliveryOutcome(id: EmployeeInboxScheduleId, signal: AbortSignal): Promise<ScheduleDeliveryOutcome> {
+    this.requireOwner()
+    if (!validId(id)) throw new RemoteError('gateway/bad-request', 'The inbox message identity is invalid.', {})
+    const scoped = AbortSignal.any([signal, this.lifetime.signal])
+    return this.read(scoped, async () => {
+      if (!this.allows(id.sessionId)) throw new RemoteError('employee-inbox/not-found', 'The inbox message is unavailable.', {})
+      const outcome = await this.ctx.schedule.inboxDeliveryOutcome(id.sessionId, id.messageId, scoped)
+      scoped.throwIfAborted()
+      if (outcome === undefined || !this.allows(id.sessionId)) {
+        throw new RemoteError('employee-inbox/not-found', 'The inbox message is unavailable.', {})
+      }
+      return outcome
     })
   }
 

@@ -18,7 +18,7 @@
 | EMP-06 | `ui-agentos-employee-shell` | 接入 A 端员工及用量数据，挂载员工首页、授权导航和设置。 | 个人中心、首页问候和月度预算提示已实现，A 端业务权限待接入 | Cookie 协议、本地 A 端代理和窄屏 Chromium 通过，待配套部署 |
 | EMP-07 | `ui-agentos-tasks` | 持久化材料和确认状态，验证 OA 草稿可对账和更正。 | 待开发 | 待验收 |
 | EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 文件封存、跨会话搜索与分页筛选、文本、栅格图片、PDF 和 Office 预览、下载已实现，OA 产物待联调 | 权限、Chromium 和打包镜像 Office 转换通过，待配套部署 |
-| EMP-09 | `ui-agentos-inbox` | 重连后恢复每位员工的消息及已读状态。 | 实例内产物、自动化投递及目标缺失通知、逐条及批量已读持久化和未读计数已实现，组织消息待对接 | 重启和 Chromium 恢复通过，待配套部署 |
+| EMP-09 | `ui-agentos-inbox` | 重连后恢复每位员工的消息及已读状态。 | 实例内产物、自动化投递及已保存的执行结果、目标缺失通知、逐条及批量已读持久化和未读计数已实现，组织消息待对接 | 重启和 Chromium 恢复通过，待配套部署 |
 | EMP-10 | AgentOS Runtime 装配 | 从同一制品加载各插件，验证 A 端入口和两位员工的数据隔离。 | 员工 Web 已启用完成的插件 | 构建后 CLI、断网 Linux 镜像及本地 A 端代理联调通过，待部署环境员工验收 |
 
 ## 插件开发记录
@@ -125,6 +125,10 @@ Schedule 确认已有目标会话不存在后，消息页从持久化的任务�
 `pnpm exec vitest run --maxWorkers=2 packages/client/ui-agentos-inbox/tests packages/client/ui-schedule/tests packages/schedule/schedule/tests/delivery-history.spec.ts` 通过 847 项，消息插件定向源码覆盖率为 100%。`pnpm run build` 通过全部 10 项检查。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-inbox.e2e.ts apps/web/tests/schedule-after.e2e.ts` 通过 16 项，验证未投递记录和通知、已读状态以及键盘打开任务记录。使用构建后的 macOS CLI 运行 Runtime 目录和启动测试，通过 17 项。EMP-10 已记录的 Linux 镜像早于本轮消息改动。
 
 Runtime 冒烟检查通过构建后的员工 CLI 启动一个已到期且目标会话缺失的 v3 任务，校验定时器写入 v4 未投递记录、消息身份与该运行一致，以及逐条和批量确认后保留首次已读时间。`AGENTOS_HARNESS_CLI="$PWD/apps/cli/lib/bin.js" node --test deploy/agentos-runtime/{catalog,live-catalog,smoke}.test.mjs` 通过 17 项。使用更新后的用例检查 `48a2d9431c` 版 Linux 镜像，在缺少该通知的断言处按预期失败。构建 `b76e5fac82` 版 Linux 镜像时，本机可用空间在安装依赖阶段降至 1,800 MiB 以下，构建终止，未生成新镜像。 [Runtime 冒烟命令](../deploy/agentos-runtime/README.zh.md)
+
+已投递的自动化通知提供**查看执行结果**，调用 `employeeInbox.deliveryOutcome(id, signal)`。Host 核验实例所有者、准确的投递消息标识和目标会话权限。Schedule 读取该回执对应的已保存会话轮次，并返回可识别的失败原因。读取失败可重试，消息离开页面时取消请求。查询保留通知已有的已读状态。
+
+使用 `pnpm exec vitest run --maxWorkers=2 --coverage --coverage.include 'packages/client/ui-agentos-inbox/src/**/*.{ts,tsx}' packages/client/ui-agentos-inbox/tests packages/schedule/schedule/tests/delivery-outcome.spec.ts packages/experimental/liveshare/tests/endpoint-classification.client.spec.ts` 验证。67 项定向测试通过，消息插件源码覆盖率为 100%。`pnpm run build` 通过全部 10 项检查。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-inbox.e2e.ts apps/web/tests/schedule-after.e2e.ts` 通过 17 项 Chromium 检查，覆盖已保存的额度失败、键盘焦点和 390px 下无横向溢出。已检查桌面及 390px 浅色、深色的展开结果。构建后的 macOS CLI 通过 Runtime 目录和启动测试 17 项。
 
 ### EMP-05 与 EMP-10 AgentOS Runtime
 

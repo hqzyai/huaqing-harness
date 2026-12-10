@@ -9,6 +9,7 @@ import RemoteAccess from '@deepseek-ai/dsh-api-remote-access'
 import LocalAttachmentStore from '@deepseek-ai/dsh-attachment-local'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import * as Connection from '@deepseek-ai/dsh-client-connection'
+import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import Artifacts from '@deepseek-ai/dsh-client-ui-artifacts'
 import type { MessageId, ToolCallId } from '@deepseek-ai/dsh-llm/types'
 import Schedule, { ScheduleId, scheduleDomain, type ScheduleTask } from '@deepseek-ai/dsh-schedule'
@@ -442,6 +443,46 @@ it('acknowledges retained publications beyond the largest page', async () => {
   const retained = await inbox.list({ limit: 100, before: page.nextBefore }, peer.signal)
   expect(retained.items).toHaveLength(6)
   expect(retained.items.every(item => item.readAt === receipt.readAt)).toBe(true)
+})
+
+it('reads the recorded outcome of an exact authorized delivery without activating its Session', async () => {
+  const ctx = await boot(await directory(), true)
+  const { inbox, peer } = caller(ctx, { kind: 'owner' })
+  const allows = vi.spyOn(ctx.remoteAccess, 'allows')
+    .mockImplementation(resource => resource.kind === 'session' && resource.id === session)
+  const message = createUserMessage({ content: [{ type: 'text', text: 'Review the scheduled report' }], source: { kind: 'schedule' } })
+  {
+    await using writer = await ctx.sessionPersistence.open(session, 'write')
+    await writer.append([
+      { type: 'turn/start', seq: SessionSeq(2), time: now, data: { turn: 1 } },
+      { type: 'step/start', seq: SessionSeq(3), time: now, data: { turn: 1, step: 1 } },
+      { type: 'user/message', seq: SessionSeq(4), time: now, data: { ...message, id: batchMessage }, surfaceOp: 'append' },
+      { type: 'step/end', seq: SessionSeq(5), time: now, data: { turn: 1, step: 1 } },
+      { type: 'turn/end', seq: SessionSeq(6), time: now,
+        data: { turn: 1, reason: { kind: 'error', error: { code: 'QUOTA', message: 'private gateway diagnostics' } } } },
+    ])
+    await writer.flush()
+  }
+  const id = { kind: 'schedule', sessionId: session, messageId: batchMessage } as const
+  await expect(inbox.deliveryOutcome(id, peer.signal))
+    .resolves.toEqual({ kind: 'turn', turn: 1, outcome: 'error', failureReason: 'quota' })
+  await expect(inbox.deliveryOutcome({ ...id, messageId: oldMessage }, peer.signal)).resolves.toEqual({ kind: 'unknown' })
+  expect(ctx.agents.get(session)).toBeUndefined()
+  await expect(inbox.deliveryOutcome({ ...id, messageId: brandString<MessageId>('') }, peer.signal))
+    .rejects.toMatchObject({ code: 'gateway/bad-request' })
+
+  const open = vi.spyOn(ctx.sessionPersistence, 'open')
+  await expect(inbox.deliveryOutcome({ ...id, sessionId: deniedSession }, peer.signal))
+    .rejects.toMatchObject({ code: 'employee-inbox/not-found' })
+  await expect(inbox.deliveryOutcome({ ...id, messageId: brandString<MessageId>('never-delivered') }, peer.signal))
+    .rejects.toMatchObject({ code: 'employee-inbox/not-found' })
+  const guest = caller(ctx, { kind: 'employee-inbox-test-guest' })
+  await expect(guest.inbox.deliveryOutcome(id, guest.peer.signal)).rejects.toMatchObject({ code: 'employee-inbox/owner-required' })
+  expect(open).not.toHaveBeenCalled()
+
+  allows.mockReturnValueOnce(true).mockReturnValueOnce(false)
+  await expect(inbox.deliveryOutcome(id, peer.signal)).rejects.toMatchObject({ code: 'employee-inbox/not-found' })
+  expect(open).toHaveBeenCalledOnce()
 })
 
 it('paginates same-time missing-target notices and preserves their independent read status after restart', async () => {

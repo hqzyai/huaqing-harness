@@ -121,7 +121,7 @@ Schedule 在 Host 打开时将全部任务载入内存并校验。任务查找�
 
 当前写入器保存显式目标、状态、涉及 Session 和历史，省略顶层 `sessionId`，并在时间戳未知时保持缺失。各受支持版本通过可选字段与默认值解码为同一任务类型，无需行级版本。已有时间类型和已提交发生时点保持不变。以 `DTSTART` 开始的自定义文本选择 RRULE；其他文本选择带所选时区的 Cron，由 Host 校验。模型创建和编辑工具只暴露 RRULE；用户标签仅显示自定义。
 
-Host 方法 `inboxRefusals()` 和 `hasInboxRefusal(id, refusalId)` 供获授权的调用方读取目标缺失的已保存记录。前者返回读取时任务快照的可迭代结果，后者在当前存储检查指定任务和尝试是否仍存在。两者只读任务记录，无需激活会话。
+Host 方法 `inboxRefusals()` 和 `hasInboxRefusal(id, refusalId)` 供获授权的调用方读取目标缺失的已保存记录。前者返回读取时任务快照的可迭代结果，后者在当前存储检查指定任务和尝试是否仍存在。两者只读任务记录，无需激活会话。获授权的 Host 调用方可使用 `inboxDeliveryOutcome(sessionId, messageId, signal)` 匹配指定的已保留回执，并读取已保存的会话轮次结果。
 
 #### 时间记录字段
 
