@@ -120,7 +120,7 @@ it.skipIf(webSnapshotMode() === 'record')('retains a publication read acknowledg
   expect(reopenedTripwire.pageErrors).toEqual([])
 }, 120_000)
 
-it.skipIf(webSnapshotMode() === 'record')('marks retained notifications together and keeps a later publication unread', async () => {
+it.skipIf(webSnapshotMode() === 'record')('synchronizes bulk reads across open browser contexts and keeps a later publication unread', async () => {
   const scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, publicMount: { prefix: MOUNT } })
   onTestFinished(() => scaffold.close())
   const previous = 'previous-employee-inbox-report.txt'
@@ -137,14 +137,26 @@ it.skipIf(webSnapshotMode() === 'record')('marks retained notifications together
   const badge = notificationsButton(page)
   await row(previous).getByText('Unread', { exact: true }).waitFor()
   await row(FILE).getByText('Unread', { exact: true }).waitFor()
+  const peer = await newEnglishPage(browser)
+  const peerTripwire = watchConsole(peer)
+  onTestFailed(() => saveFailureShot(peer, 'web-e2e-agentos-inbox-peer'))
+  const peerInbox = await openNotification(peer, scaffold.authenticatedUrl, 2)
+  await peerInbox.row(FILE).getByText('Unread', { exact: true }).waitFor()
   await panel.getByRole('button', { name: 'Mark all as read', exact: true }).click()
   await row(previous).getByText('Read', { exact: true }).waitFor()
   await row(FILE).getByText('Read', { exact: true }).waitFor()
   await badge.getByText('2 unread', { exact: true }).waitFor({ state: 'detached' })
+  await peerInbox.row(previous).getByText('Read', { exact: true }).waitFor()
+  await peerInbox.row(FILE).getByText('Read', { exact: true }).waitFor()
+  const peerBadge = notificationsButton(peer)
+  await peerBadge.getByText('2 unread', { exact: true }).waitFor({ state: 'detached' })
 
   await seedPublication(scaffold, later, brandString<SessionId>('later-employee-inbox-web-e2e'))
   await row(later).getByText('Unread', { exact: true }).waitFor()
   await badge.getByText('1 unread', { exact: true }).waitFor({ state: 'attached' })
+  await peerInbox.row(later).getByText('Unread', { exact: true }).waitFor()
+  await peerBadge.getByText('1 unread', { exact: true }).waitFor({ state: 'attached' })
+  expect(peerTripwire.pageErrors).toEqual([])
   const reopened = await newEnglishPage(browser)
   onTestFailed(() => saveFailureShot(reopened, 'web-e2e-agentos-inbox-mark-all-reopened'))
   const saved = await openNotification(reopened, scaffold.authenticatedUrl, 1)
