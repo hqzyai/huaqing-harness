@@ -16,7 +16,7 @@ The internal `TimeSource` passes actual wall-clock milliseconds to one asynchron
 <a id="durable-tasks"></a>
 ## Durable tasks
 
-The plugin README owns the current [v3 task schema, older row defaults, and persisted JSON example](../../packages/schedule/schedule/README.md#storage-format). The domain retains its name, routing, and whole-unit layout. All seven timing kinds remain authoritative; normalization preserves committed occurrences and does not convert Cron into RRULE.
+The plugin README owns the current [v4 task schema, older row defaults, and persisted JSON example](../../packages/schedule/schedule/README.md#storage-format). The domain retains its name, routing, and whole-unit layout. All seven timing kinds remain authoritative; normalization preserves committed occurrences and does not convert Cron into RRULE.
 
 Malformed storage, invalid rows, mismatched task keys, and unsupported versions reject before tasks activate. Failed opening leaves the medium unchanged. An absent file starts empty. Missing target Sessions remain visible in management; reading a task never activates its Session.
 
@@ -131,7 +131,7 @@ New tasks start with known empty history. An old row without `deliveryHistory` e
 
 History follows append order despite clock rollback. Acknowledgment appends and prunes in the same task commit, keeping at most 200 records and 30 days by default while retaining the latest receipt. Query pages are newest first and use an exclusive message-id cursor. Hard deletion removes the task and its history without removing already queued Session messages.
 
-The owner can look up one saved receipt by task and inbox message id. The saved target selects the Session to read. The outcome requires a logged scheduled message in an entered step and a recorded end for that turn. Missing receipts or history without both facts return `unknown`. Tasks delivered in one inbox batch may share a turn and its outcome. For a recognized model error, the response includes a fixed `failureReason` derived from the saved code. Unrecognized errors keep the generic error outcome.
+The owner can page saved runs with `schedule.runHistory`. A confirmed missing existing Session records a rejection before enqueue without an inbox message id. A timed rejection pauses the rule in the same durable write. The owner can look up one saved receipt by task and inbox message id. The saved target selects the Session to read. The outcome requires a logged scheduled message in an entered step and a recorded end for that turn. Missing receipts or history without both facts return `unknown`. Tasks delivered in one inbox batch may share a turn and its outcome. For a recognized model error, the response includes a fixed `failureReason` derived from the saved code. Unrecognized errors keep the generic error outcome.
 
 <a id="host-delivery"></a>
 ## Host delivery
@@ -268,6 +268,13 @@ async history(request: ScheduleDeliveryHistoryRequest): Promise<ScheduleDelivery
 @Remote('history') async remoteHistory(request: ScheduleDeliveryHistoryRequest): Promise<ScheduleDeliveryHistoryResult>
 
 /**
+ * Read one page of this task's saved receipts and confirmed missing-target runs without opening any Sessions.
+ * @param request - Task identity, explicit limit, and optional exclusive cursor.
+ * @returns Saved runs for the Runtime owner, or a missing task or cursor.
+ */
+@Remote('runHistory') async remoteRunHistory(request: ScheduleRunHistoryRequest): Promise<ScheduleRunHistoryResult>
+
+/**
  * Read the persisted outcome of the turn that entered one saved delivery. The Runtime owner supplies only
  * the task and message identity. The saved receipt selects that Session, and this call never activates it.
  * @param request - The task and message identity from its saved delivery history.
@@ -278,7 +285,7 @@ async history(request: ScheduleDeliveryHistoryRequest): Promise<ScheduleDelivery
 
 /**
  * Deliver one task now without consuming or moving its scheduled occurrence; an archived destination Session rejects
- * with `schedule/target-archived`.
+ * with `schedule/target-archived`. A confirmed missing existing target is recorded before the original error is returned.
  * @param request - Task identity.
  * @param signal - Cancellation checked after entering the delivery transaction and before delivery.
  * @returns Task state after Session persistence acknowledged the delivery, `schedule_execution_pending` while

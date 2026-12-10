@@ -52,6 +52,7 @@ const MODE = webSnapshotMode()
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/schedule-after', import.meta.url))
 const AFTER_EXPECTED = join(SNAPSHOT_DIR, 'conversation.expected.md')
 const QUOTA_EXPECTED = join(SNAPSHOT_DIR, 'quota-outcome.expected.md')
+const MISSING_TARGET_EXPECTED = join(SNAPSHOT_DIR, 'missing-target.expected.md')
 const AT_EXPECTED = join(SNAPSHOT_DIR, 'at-conversation.expected.md')
 const EVERY_EXPECTED = join(SNAPSHOT_DIR, 'every-conversation.expected.md')
 const AFTER_PROVIDER = 'schedule-after-web-test'
@@ -557,7 +558,7 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
     await detail.getByRole('tabpanel', { name: 'Records', exact: true }).waitFor()
     const receipt = detail.getByRole('region', { name: 'Saved delivery record' })
     await receipt.waitFor()
-    expect(await detail.getByText('Earlier delivery records have been cleared', { exact: true }).count()).toBe(0)
+    expect(await detail.getByText('Earlier run records have been cleared', { exact: true }).count()).toBe(0)
     // The row identifies its occurrence by the scheduled instant it renders.
     expect(await receipt.locator(`time[datetime="${delivered.lastDelivery.scheduledAt}"]`).count()).toBe(1)
     expect(await receipt.textContent()).toContain(AFTER_PROMPT)
@@ -630,6 +631,41 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
     await page.getByRole('treeitem', { name: /Explicit local-time reminder/ }).click()
   }, 60_000)
 
+  it('shows a confirmed missing destination in the saved runs of a paused automation', async () => {
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-schedule-missing-target'))
+    const title = 'Check the deleted source conversation'
+    const record = createAfterScheduleRecord(brandString<ScheduleId>('missing-target-web'), title, 1, Date.now(), title)
+    const target = brandString<SessionId>('missing-target-web-session')
+    const domain = scaffold.ctx.storageDomain.get('schedule')
+    if (domain === undefined) throw new Error('Schedule domain was not opened')
+    await domain.table('tasks').put(record.id, hostTask(record, target))
+    const wake = await scaffold.ctx.schedule.create({
+      prompt: 'Future schedule fixture', title: 'Missing target timer wake', timing: { kind: 'after', after_seconds: 86_400 },
+      target: { kind: 'session', sessionId: afterHandle.agent.id },
+    })
+    try {
+      await expect.poll(() => scaffold.ctx.schedule.view({ id: record.id })).toMatchObject({
+        status: 'paused', lastRefusalId: expect.any(String),
+      })
+      expect(await scaffold.ctx.schedule.history({ id: record.id, limit: 20 })).toMatchObject({ records: [] })
+      await page.getByRole('button', { name: 'Automation tasks', exact: true }).click()
+      const manager = page.getByTestId('task-manager-page')
+      await manager.getByRole('button', { name: 'Paused', exact: true }).click()
+      await manager.getByRole('list', { name: 'Task catalog' }).getByRole('button', { name: title, exact: true }).click()
+      const detail = manager.getByRole('complementary', { name: 'Task details' })
+      await detail.getByRole('tab', { name: 'Records', exact: true }).click()
+      const refusal = detail.getByRole('region', { name: 'Not delivered', exact: true })
+      const reason = refusal.getByText('The target conversation no longer exists. Choose a different conversation in the rules.')
+      await reason.waitFor()
+      expect(await refusal.getByRole('button').count()).toBe(0)
+      await compareOrRefreshGolden(MISSING_TARGET_EXPECTED, await reason.ariaSnapshot(), MODE)
+      await page.getByRole('treeitem', { name: /Explicit local-time reminder/ }).click()
+    } finally {
+      await scaffold.ctx.schedule.edit({ action: 'delete', id: wake.id })
+      await scaffold.ctx.schedule.edit({ action: 'delete', id: record.id })
+    }
+  }, 60_000)
+
   it('batches one latest occurrence per overdue Every record and advances both schedules', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-schedule-every'))
     const messages = everyHandle.agent.session.snapshotEvents().filter(event => (
@@ -686,7 +722,7 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
     const recordsPanel = detail.getByRole('tabpanel', { name: 'Records', exact: true })
     const receipts = recordsPanel.getByRole('region', { name: 'Saved delivery record' })
     await expect.poll(() => receipts.count()).toBe(1)
-    expect(await detail.getByText('Earlier delivery records have been cleared', { exact: true }).count()).toBe(0)
+    expect(await detail.getByText('Earlier run records have been cleared', { exact: true }).count()).toBe(0)
 
     const domain = scaffold.ctx.storageDomain.get('schedule')
     if (domain === undefined) throw new Error('Schedule domain was not opened')
@@ -818,6 +854,7 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
       'at-conversation.expected.md',
       'conversation.expected.md',
       'every-conversation.expected.md',
+      'missing-target.expected.md',
       'quota-outcome.expected.md',
     ])
   })
@@ -1224,7 +1261,7 @@ describe.skipIf(MODE === 'record')('web e2e: active Schedule catalog', () => {
       const detail = manager.getByRole('complementary', { name: 'Task details' })
       const recordsTab = detail.getByRole('tab', { name: 'Records', exact: true })
       const rulesTab = detail.getByRole('tab', { name: 'Rules', exact: true })
-      const notice = detail.getByText('Earlier delivery records have been cleared', { exact: true })
+      const notice = detail.getByText('Earlier run records have been cleared', { exact: true })
       await recordsTab.click()
       await detail.getByText('No delivery record available', { exact: true }).waitFor()
       expect(await notice.count()).toBe(0)
@@ -1266,13 +1303,13 @@ describe.skipIf(MODE === 'record')('web e2e: active Schedule catalog', () => {
       expect(await saved.count()).toBe(22)
       const info = detail.getByRole('button', { name: 'Retention rules', exact: true })
       await info.click()
-      const bounds = detail.getByText('Each task keeps up to 200 delivery records from the last 30 days.', { exact: true })
+      const bounds = detail.getByText('Each task keeps up to 200 delivery records and up to 200 failed attempts from the last 30 days.', { exact: true })
       await bounds.waitFor()
       const retentionFooter = detail.locator('[class*="retentionEnd"]')
       expect(await retentionFooter.innerText()).toMatchInlineSnapshot(`
-        "Earlier delivery records have been cleared
+        "Earlier run records have been cleared
 
-        Each task keeps up to 200 delivery records from the last 30 days.
+        Each task keeps up to 200 delivery records and up to 200 failed attempts from the last 30 days.
 
         When a new record is saved, older records outside these limits are cleared automatically. Clearing records does not stop the task."
       `)

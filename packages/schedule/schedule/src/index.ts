@@ -19,7 +19,7 @@ import type { SessionActivity } from '@deepseek-ai/dsh-workspace'
 import type {} from '@deepseek-ai/dsh-api-session-controller'
 import { ScheduleRuntime, type ScheduleRuntimeLimits } from './runtime.ts'
 import { scheduleDomain, scheduleTaskSchema, type ScheduleTask } from './storage.ts'
-import { deliveryHistoryPage } from './delivery-history.ts'
+import { deliveryHistoryPage, runHistoryPage } from './delivery-history.ts'
 import { listInboxDeliveries, type ScheduleInboxDelivery, type ScheduleInboxRequest } from './inbox-deliveries.ts'
 import { readDeliveryOutcome } from './delivery-outcome.ts'
 import { createScheduleRecord, updateScheduleRecord } from './update.ts'
@@ -30,7 +30,8 @@ import type {
   ScheduleId, ScheduleCatalogEntry, ScheduleCreateRequest, ScheduleDeleteInactiveResult, ScheduleDeliveryHistoryRequest,
   ScheduleDeliveryHistoryResult, ScheduleDeliveryOutcome, ScheduleDeliveryOutcomeRequest,
   ScheduleEditRequest, ScheduleEditResult, ScheduleListRequest,
-  ScheduleListResult, SchedulePatch, ScheduleRecord, ScheduleRunRequest, ScheduleRunResult, ScheduleSessionCreateSpec,
+  ScheduleListResult, SchedulePatch, ScheduleRecord, ScheduleRunHistoryRequest, ScheduleRunHistoryResult,
+  ScheduleRunRequest, ScheduleRunResult, ScheduleSessionCreateSpec,
   ScheduleTarget, ScheduleTargetRequest, ScheduleViewRequest, ScheduleViewResult,
 } from './types.ts'
 export type * from './client.ts'
@@ -578,6 +579,25 @@ export class ScheduleService extends TypertRemoteService {
   }
 
   /**
+   * Read one page of this task's saved receipts and confirmed missing-target runs without opening any Sessions.
+   * @param request - Task identity, explicit limit, and optional exclusive cursor.
+   * @returns Saved runs for the Runtime owner, or a missing task or cursor.
+   */
+  @Remote('runHistory')
+  async remoteRunHistory(request: ScheduleRunHistoryRequest): Promise<ScheduleRunHistoryResult> {
+    if (this.ctx.invocation?.peer.principal.kind !== 'owner') {
+      throw new RemoteError('schedule/owner-required', 'Only the authenticated Runtime owner can inspect saved runs.', {})
+    }
+    if (!Number.isSafeInteger(request.limit) || request.limit < 1 || request.limit > 100) {
+      throw new RemoteError('schedule/input-invalid', 'Run history limit must be a safe integer from 1 through 100.', { code: 'invalid_rule' })
+    }
+    const task = (await this.getDomain()).table('tasks').get(request.id)
+    return task === undefined
+      ? { id: request.id, code: 'schedule_not_found' }
+      : runHistoryPage(task, request, this.limits.retention)
+  }
+
+  /**
    * Read the persisted outcome of the turn that entered one saved delivery. The Runtime owner supplies only
    * the task and message identity. The saved receipt selects that Session, and this call never activates it.
    * @param request - The task and message identity from its saved delivery history.
@@ -610,7 +630,7 @@ export class ScheduleService extends TypertRemoteService {
 
   /**
    * Deliver one task now without consuming or moving its scheduled occurrence; an archived destination Session rejects
-   * with `schedule/target-archived`.
+   * with `schedule/target-archived`. A confirmed missing existing target is recorded before the original error is returned.
    * @param request - Task identity.
    * @param signal - Cancellation checked after entering the delivery transaction and before delivery.
    * @returns Task state after Session persistence acknowledged the delivery, `schedule_execution_pending` while
@@ -813,6 +833,7 @@ export class ScheduleService extends TypertRemoteService {
   }
 
   private entry(task: ScheduleTask): ScheduleCatalogEntry {
+    const lastRefusal = task.refusalHistory?.records.at(-1)
     const floorEnd = this.runtime?.deliveryFloorEnd(task)
     return {
       ...task.record,
@@ -824,6 +845,7 @@ export class ScheduleService extends TypertRemoteService {
       ...(this.runtime?.isExecutionActive(task.record.id) === true ? { executionActive: true as const } : {}),
       ...(floorEnd === undefined ? {} : { deliveryFloorEndsAt: new Date(floorEnd).toISOString() }),
       ...(task.lastDelivery === undefined ? {} : { lastDelivery: task.lastDelivery }),
+      ...(lastRefusal === undefined ? {} : { lastRefusalId: lastRefusal.id }),
     }
   }
 

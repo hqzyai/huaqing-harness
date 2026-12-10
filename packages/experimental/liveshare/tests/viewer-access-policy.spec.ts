@@ -470,7 +470,7 @@ describe('viewer page startup contract', () => {
     const ownerOnly = ['account/watch', 'account/getNotifications', 'account/getNotificationContent', 'account/reportNotificationEvent',
       'settings/describe',
       'credentials/describe', 'pluginManager/listPlugins', 'schedule/catalog', 'schedule/create',
-      'schedule/deliveryLimits', 'schedule/deleteInactive', 'schedule/edit', 'schedule/history',
+      'schedule/deliveryLimits', 'schedule/deleteInactive', 'schedule/edit', 'schedule/history', 'schedule/runHistory',
       'schedule/list', 'schedule/run', 'schedule/view', 'agentTeams/setEnabled'] as const
     for (const action of ownerOnly) expect(decide(action, GLOBAL)).toEqual(deny('liveshare/read-only'))
     const granted = new Set(grants().flatMap(grant => [...grant.actions]))

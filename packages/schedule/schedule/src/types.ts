@@ -456,6 +456,43 @@ export interface ScheduleDeliveryHistoryMiss {
 /** One saved-delivery page, or a non-mutating lookup miss. */
 export type ScheduleDeliveryHistoryResult = ScheduleDeliveryHistoryPage | ScheduleDeliveryHistoryMiss
 
+/** Identity of a saved rejection before the reminder was enqueued. */
+export type ScheduleRefusalId = Branded<'ScheduleRefusalId'>
+
+/** Opaque page position in one task's run history. */
+export type ScheduleRunCursor = Branded<'ScheduleRunCursor'>
+
+/** A saved run whose existing target Session was missing before enqueue. */
+export interface ScheduleRefusalRecord {
+  /** Discriminator for a run that has no delivery receipt. */
+  readonly kind: 'target-missing'
+  /** Stable identity within the owning task. */
+  readonly id: ScheduleRefusalId
+  /** UTC occurrence time, or request time for a manual or source delivery. */
+  readonly scheduledAt: string
+  /** UTC sample when the Host confirmed the target was unavailable. */
+  readonly attemptedAt: string
+  /** Entry point that attempted delivery. */
+  readonly trigger: 'scheduled' | 'manual' | 'source'
+}
+
+/** Page request for saved runs of one task, including confirmed rejections before enqueue. */
+export interface ScheduleRunHistoryRequest extends Omit<ScheduleDeliveryHistoryRequest, 'before'> {
+  /** Exclusive cursor returned by the previous page of this task. */
+  readonly before?: ScheduleRunCursor
+}
+
+/** Saved delivery receipts and confirmed rejections, in newest-first append order. */
+export interface ScheduleRunHistoryPage extends Omit<ScheduleDeliveryHistoryPage, 'records' | 'nextBefore'> {
+  /** Each item is an inbox receipt or a rejection before enqueue. */
+  readonly records: (ScheduleDeliveryRecord | ScheduleRefusalRecord)[]
+  /** Cursor for the next page, if another retained record exists. */
+  readonly nextBefore?: ScheduleRunCursor
+}
+
+/** One page of saved runs, or a missing task or cursor. */
+export type ScheduleRunHistoryResult = ScheduleRunHistoryPage | ScheduleDeliveryHistoryMiss
+
 /** Look up one saved delivery by task and the returned inbox message identity. */
 export interface ScheduleDeliveryOutcomeRequest {
   /** The task whose delivery records the owner is viewing. */
@@ -507,6 +544,8 @@ export type ScheduleCatalogEntry = ScheduleRecord & {
   readonly deliveryFloorEndsAt?: string
   /** Most recent durably acknowledged inbox delivery, when available. */
   readonly lastDelivery?: ScheduleDeliveryReceipt
+  /** Most recent saved rejection before enqueue, if any. */
+  readonly lastRefusalId?: ScheduleRefusalId
 }
 
 /** Host task creation request. */
@@ -633,7 +672,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
   interface RemoteErrorDetailsMap {
     /** The Schedule request failed validation before it was stored. */
     'schedule/input-invalid': { readonly code: ScheduleInputErrorCode }
-    /** Only the Runtime owner may inspect a saved delivery's conversation outcome. */
+    /** Only the Runtime owner may inspect saved runs or the conversation outcome of a delivery. */
     'schedule/owner-required': {}
     'schedule/delivery-outcome-unavailable': Record<string, never>
     /** A delivery or run reached a `session` target that the Workspace registry lists as archived. */

@@ -81,7 +81,7 @@ RRULE 时间规则使用 `{ kind: "rrule", rrule: "DTSTART:…\nRRULE:…" }`。
 <a id="storage-format"></a>
 ### 存储格式与升级
 
-`schedule` 领域声明 `version: 3, compatibleVersions: [1, 2]`，使用配置的后端和整单元布局。JSON 使用 `<DSH_HOME>/storages/schedule.json`。SQLite 将下述完整任务以 JSON 文本存入 `u_schedule_tasks.value`，并将其 id 存入主键列 `key`。物理 schema 版本 **1**（`PRAGMA user_version`）与原有表保持不变；只有 `units.version` 中的 `schedule` 行在首次成功写入时改为 **3**。无需 SQL DDL 迁移。
+`schedule` 领域声明 `version: 4, compatibleVersions: [1, 2, 3]`，使用配置的后端和整单元布局。JSON 使用 `<DSH_HOME>/storages/schedule.json`。SQLite 将下述完整任务以 JSON 文本存入 `u_schedule_tasks.value`，并将其 id 存入主键列 `key`。物理 schema 版本 **1**（`PRAGMA user_version`）与原有表保持不变；只有 `units.version` 中的 `schedule` 行在首次成功写入时改为 **4**。无需 SQL DDL 迁移。
 
 Schedule 在 Host 打开时将全部任务载入内存并校验。任务查找、按活动状态/到期时间/目标筛选、排序、分页与历史查询均使用该内存。SQLite 不查询 JSON 内部，也不维护独立的时间、状态或目标列；其任务操作只有首次全表读取及按键写入/删除。分页限制响应，不限制载入的已存行数。任务解码器约束下述 JSON 字段；SQLite 将 `value` 视为不透明文本。
 
@@ -89,7 +89,7 @@ Schedule 在 Host 打开时将全部任务载入内存并校验。任务查找�
 
 ```json
 {
-  "unit": { "name": "schedule", "version": 3 },
+  "unit": { "name": "schedule", "version": 4 },
   "global": null,
   "tables": { "tasks": { "deploy-check": {
     "record": {
@@ -116,6 +116,7 @@ Schedule 在 Host 打开时将全部任务载入内存并校验。任务查找�
 | `involvedSessionIds` | 通知目的地；省略时从可复用或预留目标开始，`new` 则使用 `[]`。 |
 | `createdAt`、`updatedAt` | 可选的已知时间戳。未知历史值保持缺失。 |
 | `lastDelivery`、`deliveryHistory` | 可选的回执和历史。缺失历史时暴露最新回执，并标记更早记录不可用；不编造已存指令快照或目的地。[已保存投递](../../../docs/subsystems/schedule.zh.md#saved-delivery-records)定义回执字段和保留规则。 |
+| `refusalHistory` | 可选记录。已有目标 Session 不存在时保存，包含尝试时间、计划或请求时间、触发来源和稳定标识。可选的上一条投递回执用于系统时间变化后保持追加顺序。 |
 | `pendingDelivery` | 为逐次新建 Session 的投递，在创建前保存的可选 `{ targetSessionId }` 预留。 |
 
 当前写入器保存显式目标、状态、涉及 Session 和历史，省略顶层 `sessionId`，并在时间戳未知时保持缺失。各受支持版本通过可选字段与默认值解码为同一任务类型，无需行级版本。已有时间类型和已提交发生时点保持不变。以 `DTSTART` 开始的自定义文本选择 RRULE；其他文本选择带所选时区的 Cron，由 Host 校验。模型创建和编辑工具只暴露 RRULE；用户标签仅显示自定义。
@@ -155,18 +156,18 @@ Schedule 在 Host 打开时将全部任务载入内存并校验。任务查找�
 
 #### 已存任务何时升级
 
-`compatibleVersions: [1, 2]` 同时接受 v1、v2 和 v3，再由当前任务解码器逐行验证并在内存中规范化。无需单独的迁移命令。未知版本在任务激活前拒绝；无效输入不改变已存字节。
+`compatibleVersions: [1, 2, 3]` 使 v4 也能读取 v1 至 v3，再由当前任务解码器逐行验证并在内存中规范化。无需单独的迁移命令。未知版本在任务激活前拒绝；无效输入不改变已存字节。
 
 | 操作 | 持久化影响 |
 |---|---|
 | 打开、目录或查看 | Host 打开时解码一次；后续读取使用已规范化内存。不写文件，也不激活 Session。 |
-| 保存/编辑，包括等价保存 | 将被编辑行写为当前格式，并原子地将单元标记为 v3。未改动行保留原字段。 |
+| 保存/编辑，包括等价保存 | 将被编辑行写为当前格式，并原子地将单元标记为 v4。未改动行保留原字段。 |
 | 触发或立即执行 | 正常投递提交会写入当前任务状态，包括目的地预留和回执。没有额外迁移扫描。 |
 | 删除 | 通过同一持久 API 移除行；成功写入使用当前单元版本。 |
 
 规范化遍历任务及保留回执，不枚举错过的发生时点，也不解析 Session。打开成本随已存数据增长。SQLite 写入一行，首次版本更新与数据处于同一事务；JSON 原子地重新发布整个单元，因此写入成本随文件增长。查看任务不会增加 I/O。成功编辑和投递本就执行所需写入，规范化不额外写入。
 
-首次成功写入会将单元标记为 v3。v1 和 v2 宿主会拒绝打开该单元。计划回退时请保留升级前的备份。参阅[升级指南](../../../docs/upgrade-guide/v0.2.3-alpha.4/schedule-delivery-triggers/guide.zh.md)。
+首次成功写入将单元标记为 v4。最高支持 v3 的宿主会拒绝打开该单元。计划回退时请保留升级前的备份。参阅[升级指南](../../../docs/upgrade-guide/v0.2.3-alpha.4/schedule-delivery-triggers/guide.zh.md)。
 
 ### 调度与生命周期
 
@@ -178,7 +179,7 @@ Schedule 在 Host 打开时将全部任务载入内存并校验。任务查找�
 
 仅卸载 Session-controller provider 时，不再允许新的操作使用该 provider。首次使用先等待 Schedule 当前 controller 注入的生命周期完成，再读取其绑定；若 provider 缺席，仍然失败，不等待未来安装。已借用它的操作保留该引用，Schedule 的依赖清理等待该操作成功或失败，包括操作实际执行到的 Session flush 和任务写入。此等待不会使 provider context 保持 active，也不保证创建成功。若独立卸载 provider 中断创建，该失败会传回调用方，且不会为这次创建写入投递回执；任务及其预留目标身份仍保留，供后续显式尝试使用。不相关的管理写入及仍在 FIFO 中等待的投递不会延迟该卸载。卸载 Schedule 本身时，先停止接受新工作，排空已进入 FIFO 的工作及已排队通知，尝试关闭存储；即使关闭失败，也尝试释放它对 Session-controller 的依赖。关闭失败仍报告原始错误；若剩余清理也失败，`SOURCE_DISPOSAL_FAILED` 的聚合 cause 保留两项失败。关闭失败不能说明存储已释放。因关闭而被拒绝的时间输入不执行扫描，也不产生调度警告；其他调度失败仍会报告。
 
-历史与任务一同保存，只在追加时裁剪。旧历史缺失时保留最新回执，并标记更早记录不可用。历史 Session 日志中的 `schedule/change` 事件保留冻结类型，作为既有记录；Schedule 不解释这些事件、发出相关警告或将它们导入宿主存储。
+历史与任务一同保存。仅 owner 可通过 `schedule.runHistory` 按追加顺序分页读取投递回执和目标缺失记录。原 `schedule.history` 继续返回投递回执。两类记录分别在追加时按已配置的时限及条数裁剪。入队前确认目标 Session 不存在时，定时规则暂停并保留原计划时间。手动或外部触发保存未投递记录并返回原错误，保留下次定时计划。旧历史缺失时保留最新回执，并标记更早记录不可用。历史 Session 日志中的 `schedule/change` 事件保留冻结类型，作为既有记录；Schedule 不解释这些事件、发出相关警告或将它们导入宿主存储。
 
 `archiveAdmission()` 报告 `session` 或预留的 `new_once` 目标的 `sessionId` 与该 Session 匹配的活动任务。停止操作在同一 FIFO 内通过一次领域批量写入删除该集合。批量写入被拒绝时发出 `schedule/changed`，让观察方重读目录；`unknown-state` 失败会隔离领域，直到重新打开。投递拒绝已归档的目的 Session，包括重试时复用的预留 Session。读取和删除不激活 Session。
 

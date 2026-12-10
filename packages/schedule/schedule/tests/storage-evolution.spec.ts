@@ -2,6 +2,7 @@
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { Context } from '@deepseek-ai/cordis'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import { JsonStorageBackend } from '@deepseek-ai/dsh-storage-json'
@@ -15,8 +16,9 @@ import {
   createCronScheduleRecord,
   createRRuleScheduleRecord,
 } from '../src/domain.ts'
+import { runHistoryPage } from '../src/delivery-history.ts'
 import type { ScheduleId } from '../src/types.ts'
-import { agentFor, harness, storedUnit } from './harness.ts'
+import { agentFor, harness, storedUnit, taskTable } from './harness.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 const roots: string[] = []
@@ -59,7 +61,7 @@ it.each([
   const edited = await first.service.edit({ id, action: 'update', patch: { title: record.title }, expectedUpdatedAt: null })
   expect(edited).toMatchObject(record)
   const document = storedUnit(await readFile(saved.file, 'utf8'))
-  expect(document.unit).toEqual({ name: 'schedule', version: 3 })
+  expect(document.unit).toEqual({ name: 'schedule', version: 4 })
   expect(document.global).toBeNull()
   const row = document.tables.tasks[id]!
   expect(row.record).toEqual(record)
@@ -156,7 +158,7 @@ it('records all trigger sources beside an older receipt and keeps them after res
   ])
   const bytes = await readFile(saved.file, 'utf8')
   const document = storedUnit(bytes)
-  expect(document.unit).toEqual({ name: 'schedule', version: 3 })
+  expect(document.unit).toEqual({ name: 'schedule', version: 4 })
   const row = document.tables.tasks[id]!
   const { prompt: _prompt, ...latest } = history.records[0]!
   expect(row.lastDelivery).toEqual(latest)
@@ -188,7 +190,7 @@ it('delivers an existing Cron rule normally with Vixie day-of-month/day-of-week 
     expect(await test.service.view({ id })).toMatchObject({ kind: 'cron', expression: cron.expression, timeZone: 'UTC', scheduledAt: '2026-10-05T09:00:00.000Z' })
   })
   const document = storedUnit(await readFile(saved.file, 'utf8'))
-  expect(document.unit).toEqual({ name: 'schedule', version: 3 })
+  expect(document.unit).toEqual({ name: 'schedule', version: 4 })
   expect(document.tables.tasks[id]).not.toHaveProperty('sessionId')
   expect(document.tables.tasks[id]?.record.kind).toBe('cron')
 })
@@ -206,7 +208,7 @@ it('keeps v1 bytes after an invalid timing replacement and upgrades on a valid S
   }
   await test.service.edit({ id, action: 'update', patch: { title: cron.title }, expectedUpdatedAt: null })
   const document = storedUnit(await readFile(saved.file, 'utf8'))
-  expect(document.unit).toEqual({ name: 'schedule', version: 3 })
+  expect(document.unit).toEqual({ name: 'schedule', version: 4 })
   expect(document.tables.tasks[id]?.record).toEqual(cron)
 })
 
@@ -219,7 +221,7 @@ it('recognizes inactive rows as ended and resumes Cron through its normal evalua
     .toMatchObject({ kind: 'cron', status: 'active', expression: cron.expression, scheduledAt: '2026-10-05T09:00:00.000Z' })
 })
 
-it.each([0, 4])('rejects an unsupported envelope version %s without modifying the old store', async (version) => {
+it.each([0, 5])('rejects an unsupported envelope version %s without modifying the old store', async (version) => {
   const saved = await store({ record: cron, sessionId: 'original' }, version)
   await expect(saved.open()).rejects.toThrow()
   expect(await readFile(saved.file, 'utf8')).toBe(saved.bytes)
@@ -257,7 +259,7 @@ it('normalizes the edited row while leaving another old row untouched in the sam
   })
   await reopened.service.edit({ id: brandString<ScheduleId>('untouched'), action: 'update', patch: { title: 'Now edited' } })
   const current = storedUnit(await readFile(saved.file, 'utf8'))
-  expect(current.unit).toEqual({ name: 'schedule', version: 3 })
+  expect(current.unit).toEqual({ name: 'schedule', version: 4 })
   expect(current.tables.tasks.untouched).not.toHaveProperty('sessionId')
   expect(current.tables.tasks.untouched?.target).toEqual({ kind: 'session', sessionId: 'other' })
 })
@@ -274,3 +276,58 @@ it.each([cron, createRRuleScheduleRecord(id, 'Audit', 'Audit', 'DTSTART:20260916
     expect(storedUnit(await readFile(saved.file, 'utf8')).tables.tasks[id]?.record).toEqual({ ...record, title: 'Current' })
   },
 )
+
+it('retains missing-target runs across restart while keeping acknowledged delivery history intact', async () => {
+  const record = createAfterScheduleRecord(id, 'Audit', 3, NOW, 'Inspect the target')
+  const target = { kind: 'session', sessionId: 'original' }
+  const receipt = {
+    scheduledAt: '2026-09-15T09:00:00.000Z', deliveredAt: '2026-09-15T09:00:01.000Z',
+    targetSessionId: target.sessionId, messageId: 'previous-delivery',
+  }
+  const saved = await store({ record, target, lastDelivery: receipt,
+    deliveryHistory: { records: [receipt], earlierRecordsUnavailable: false },
+  }, 3)
+  const first = await saved.open()
+  const missing = new RemoteError('session/not-found', 'Private target diagnostic', {
+    sessionId: brandString<SessionId>(target.sessionId),
+  })
+  first.resolve.mockResolvedValue({ error: missing })
+  await expect(first.service.run({ id })).rejects.toBe(missing)
+  expect(await first.service.view({ id })).toMatchObject({ status: 'active', scheduledAt: record.scheduledAt })
+  await vi.advanceTimersByTimeAsync(3_000)
+  await vi.waitFor(async () => expect(await first.service.view({ id })).toMatchObject({
+    status: 'paused', scheduledAt: record.scheduledAt, lastDelivery: receipt,
+  }))
+  expect(first.createSession).not.toHaveBeenCalled()
+  const before = await readFile(saved.file, 'utf8')
+  expect(storedUnit(before).unit).toEqual({ name: 'schedule', version: 4 })
+  expect(before).not.toContain('Private target diagnostic')
+  await first.ctx.fiber.dispose()
+  const legacy = new JsonStorageBackend(saved.root)
+  try {
+    await expect(legacy.kv.open({
+      name: 'schedule', version: 3, compatibleVersions: [1, 2], tables: ['tasks'], hasGlobal: false,
+    })).rejects.toMatchObject({ code: 'version-mismatch' })
+  } finally {
+    await legacy.close()
+  }
+  expect(await readFile(saved.file, 'utf8')).toBe(before)
+
+  const second = await saved.open()
+  const task = taskTable(second.ctx).get(id)!
+  const limits = { days: 30, records: 200 }
+  const newest = runHistoryPage(task, { id, limit: 1 }, limits)
+  if ('code' in newest || newest.nextBefore === undefined) throw new Error('expected more saved runs')
+  expect(newest.records).toMatchObject([{
+    kind: 'target-missing', trigger: 'scheduled', attemptedAt: record.scheduledAt, scheduledAt: record.scheduledAt,
+  }])
+  expect(newest.records[0]).not.toHaveProperty('messageId')
+  expect(runHistoryPage(task, { id, limit: 2, before: newest.nextBefore }, limits)).toMatchObject({
+    records: [{ kind: 'target-missing', trigger: 'manual' }, receipt],
+  })
+  expect(await second.service.history({ id, limit: 2 })).toMatchObject({ records: [receipt] })
+  expect(await second.service.view({ id })).toMatchObject({ lastRefusalId: expect.any(String) })
+  await vi.advanceTimersByTimeAsync(2 * 60_000)
+  expect(second.resolve).not.toHaveBeenCalled()
+  expect(await readFile(saved.file, 'utf8')).toBe(before)
+})

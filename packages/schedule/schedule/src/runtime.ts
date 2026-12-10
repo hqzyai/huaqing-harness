@@ -25,9 +25,12 @@ import {
   resolveRecurringOccurrence, type RecurringOccurrence,
 } from './domain.ts'
 import { formatScheduleLocalTime } from './domain.ts'
-import { appendDelivery } from './delivery-history.ts'
+import { appendDelivery, appendRefusal } from './delivery-history.ts'
 import type { ScheduleTask } from './storage.ts'
-import type { DeliveryRetentionBounds, ScheduleDeliveryReceipt, ScheduleId, ScheduleSessionCreateSpec } from './types.ts'
+import type {
+  DeliveryRetentionBounds, ScheduleDeliveryReceipt, ScheduleId, ScheduleRefusalId, ScheduleRefusalRecord,
+  ScheduleSessionCreateSpec,
+} from './types.ts'
 
 /** Fixed per-task delivery floor interval, timed or manual, of a target other than `new`; it matches the shortest recurrence spacing. */
 export const MIN_DELIVERY_INTERVAL_MS = MIN_EVERY_INTERVAL_SECONDS * 1_000
@@ -86,6 +89,15 @@ function batchSessionOf(task: ScheduleTask): SessionIdType | undefined {
   return target.kind === 'session' && isRecurringScheduleRecord(record)
     ? target.sessionId
     : undefined
+}
+
+function missingExistingTarget(task: ScheduleTask, error: unknown): boolean {
+  return task.target.kind === 'session' && (error instanceof SessionPersistenceNotFoundError
+    || (error instanceof RemoteError && error.code === 'session/not-found'))
+}
+
+function nextRevision(task: ScheduleTask, now: number): string {
+  return new Date(Math.max(now, task.updatedAt === undefined ? now : Date.parse(task.updatedAt) + 1)).toISOString()
 }
 
 /** Receives time and task inputs; delivery and management share the serialized operation. */
@@ -189,7 +201,17 @@ export class ScheduleRuntime {
         }
         return { task, admitted: false }
       }
-      const target = await this.resolveTarget(task)
+      const trigger = source === undefined ? 'manual' : 'source'
+      let target: DeliveryTarget
+      try {
+        target = await this.resolveTarget(task)
+      } catch (error: unknown) {
+        if (missingExistingTarget(task, error)) {
+          const now = Date.now()
+          await this.recordRefusal(task, trigger, now, new Date(now).toISOString())
+        }
+        throw error
+      }
       if (this.stopping) throw new SourceError('The Schedule runtime is stopping.', 'SOURCE_CLOSED')
       // Sample after Session restoration, which can take longer than one delivery interval.
       const occurrenceAt = new Date(Date.now()).toISOString()
@@ -204,7 +226,7 @@ export class ScheduleRuntime {
       try {
         const delivered = this.delivered(task, {
           scheduledAt: occurrenceAt, deliveredAt: sent.deliveredAt, messageId: sent.messageId, targetSessionId: target.sessionId,
-          trigger: source === undefined ? 'manual' : 'source',
+          trigger,
         })
         await this.commit(delivered)
         committed.add(id)
@@ -281,7 +303,22 @@ export class ScheduleRuntime {
       admitted = candidates.filter(member => Date.parse(member.record.scheduledAt) <= checkedAt)
       const first = admitted[0]
       if (first === undefined) return []
-      const target = await this.resolveTarget(first)
+      let target: DeliveryTarget
+      try {
+        target = await this.resolveTarget(first)
+      } catch (error: unknown) {
+        if (!missingExistingTarget(first, error)) throw error
+        if (this.stopping) return []
+        const now = Date.now()
+        for (const task of admitted) {
+          if (Date.parse(task.record.scheduledAt) > now) continue
+          const scheduledAt = isRecurringScheduleRecord(task.record)
+            ? resolveRecurringOccurrence(task.record, now).occurrenceAt : task.record.scheduledAt
+          await this.recordRefusal(task, 'scheduled', now, scheduledAt)
+          committed.add(task.record.id)
+        }
+        return []
+      }
       if (this.stopping) return []
       const now = Date.now()
       // Session restoration can span a wall-clock rollback; future members keep their timer obligation.
@@ -432,13 +469,29 @@ export class ScheduleRuntime {
       involvedSessionIds: task.target.kind === 'new'
         ? task.involvedSessionIds
         : [...new Set([...task.involvedSessionIds, receipt.targetSessionId])],
-      updatedAt: new Date(Math.max(
-        Date.parse(receipt.deliveredAt),
-        task.updatedAt === undefined ? Date.parse(receipt.deliveredAt) : Date.parse(task.updatedAt) + 1,
-      )).toISOString(),
+      updatedAt: nextRevision(task, Date.parse(receipt.deliveredAt)),
       pendingDelivery: undefined,
       ...appendDelivery(task, receipt, this.limits.retention),
     }
+  }
+
+  /** Save a definitive missing target before enqueue, pausing a timed rule and preserving its planned occurrence. */
+  private async recordRefusal(
+    task: ScheduleTask, trigger: ScheduleRefusalRecord['trigger'], now: number, scheduledAt: string,
+  ): Promise<void> {
+    const refusal: ScheduleRefusalRecord = {
+      kind: 'target-missing',
+      id: brandString<ScheduleRefusalId>('refused-' + randomUUID()),
+      trigger,
+      scheduledAt,
+      attemptedAt: new Date(now).toISOString(),
+    }
+    await this.commit({
+      ...task,
+      status: trigger === 'scheduled' ? 'paused' : task.status,
+      updatedAt: nextRevision(task, now),
+      refusalHistory: appendRefusal(task, refusal, this.limits.retention),
+    })
   }
 
   /** Apply one timed receipt and advance the rule that owns dispatch to its next target. */

@@ -16,7 +16,7 @@ import * as StorageJson from '@deepseek-ai/dsh-storage-json'
 import type { PeerId, Principal, RemoteInvocation } from '@deepseek-ai/dsh-typert-protocol'
 import { boundTask, seedTasks } from './harness.ts'
 import ScheduleService, { createAfterScheduleRecord } from '../src/index.ts'
-import type { ScheduleDeliveryRecord, ScheduleId } from '../src/types.ts'
+import type { ScheduleDeliveryRecord, ScheduleId, ScheduleRunCursor } from '../src/types.ts'
 
 const TARGET = brandString<SessionId>('outcome-target')
 const TASK = brandString<ScheduleId>('outcome-task')
@@ -202,4 +202,24 @@ it('distinguishes unavailable logs from a corrupt log and honors cancellation be
   await expect(owner.deliveryOutcome(request, signal)).resolves.toEqual(UNKNOWN)
   await expect(owner.deliveryOutcome(request, signal)).resolves.toEqual(UNKNOWN)
   await expect(owner.deliveryOutcome(request, signal)).rejects.toMatchObject({ code: 'schedule/delivery-outcome-unavailable' })
+})
+
+it('admits only the owner and bounds run-history queries to the requested task and cursor', async () => {
+  const { ctx, messageId } = await fixture({ kind: 'completed' })
+  const request = { id: TASK, limit: 1 }
+  const open = vi.spyOn(ctx.sessionPersistence, 'open')
+  for (const guest of [ctx.schedule, caller(ctx, { kind: 'schedule-outcome-test-guest' })]) {
+    await expect(guest.remoteRunHistory(request)).rejects.toMatchObject({ code: 'schedule/owner-required' })
+  }
+  const owner = caller(ctx)
+  for (const limit of [0, 101, 1.5]) {
+    await expect(owner.remoteRunHistory({ id: TASK, limit })).rejects.toMatchObject({ code: 'schedule/input-invalid' })
+  }
+  const foreign = brandString<ScheduleId>('foreign-task')
+  await expect(owner.remoteRunHistory({ id: foreign, limit: 1 }))
+    .resolves.toEqual({ id: foreign, code: 'schedule_not_found' })
+  await expect(owner.remoteRunHistory({ ...request, before: brandString<ScheduleRunCursor>('delivery:unknown') }))
+    .resolves.toEqual({ id: TASK, code: 'delivery_cursor_not_found' })
+  await expect(owner.remoteRunHistory(request)).resolves.toMatchObject({ records: [{ messageId }] })
+  expect(open).not.toHaveBeenCalled()
 })

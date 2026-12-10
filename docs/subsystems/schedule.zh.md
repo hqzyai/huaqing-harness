@@ -16,7 +16,7 @@ Schedule 在修改 FIFO 内检查准入，确认 Session 收件箱 flush 及持�
 <a id="durable-tasks"></a>
 ## 持久任务
 
-插件 README 拥有当前 [v3 任务 schema、旧行默认值与持久 JSON 示例](../../packages/schedule/schedule/README.zh.md#storage-format)。领域保留名称、路由和整单元布局。七种时间类型均保持权威性；规范化保留已提交发生时点，不将 Cron 转为 RRULE。
+插件 README 拥有当前 [v4 任务 schema、旧行默认值与持久 JSON 示例](../../packages/schedule/schedule/README.zh.md#storage-format)。领域保留名称、路由和整单元布局。七种时间类型均保持权威性；规范化保留已提交发生时点，不将 Cron 转为 RRULE。
 
 损坏的存储、无效行、与任务身份不一致的键及不支持的版本在任务激活前拒绝。打开失败不改变介质。文件不存在时从空域开始。目标 Session 缺失的任务仍在管理界面中可见；读取任务从不激活其 Session。
 
@@ -131,7 +131,7 @@ Remote 路由提供 `create`、`list`、`catalog`、`view`、`history`、`delive
 
 历史按追加顺序排列，不受时钟回拨影响。确认在同一任务提交中追加并裁剪，默认保留最多 200 条、30 天，同时保留最新回执。查询页从新到旧，使用不含游标自身的消息 id 游标。硬删除移除任务及历史，不移除已入队的 Session 消息。
 
-owner 可以按任务和收件箱消息 id 查询一条已保存的回执。查询读取回执记录的目标会话。日志必须包含进入执行步骤的调度消息，以及对应的已保存轮次结束事件。回执缺失或日志缺少这两项事实时返回 `unknown`。合并为一条收件箱消息的任务可能共用同一轮次及其结果。
+owner 可通过 `schedule.runHistory` 分页读取运行记录。入队前确认已有目标会话不存在时，记录未投递且没有收件箱消息 id。定时触发的未投递记录与规则暂停在同一次写入保存。owner 可以按任务和收件箱消息 id 查询一条已保存的回执。查询读取回执记录的目标会话。日志必须包含进入执行步骤的调度消息，以及对应的已保存轮次结束事件。回执缺失或日志缺少这两项事实时返回 `unknown`。合并为一条收件箱消息的任务可能共用同一轮次及其结果。
 
 <a id="host-delivery"></a>
 ## 宿主投递
@@ -268,6 +268,13 @@ async history(request: ScheduleDeliveryHistoryRequest): Promise<ScheduleDelivery
 @Remote('history') async remoteHistory(request: ScheduleDeliveryHistoryRequest): Promise<ScheduleDeliveryHistoryResult>
 
 /**
+ * Read one page of this task's saved receipts and confirmed missing-target runs without opening any Sessions.
+ * @param request - Task identity, explicit limit, and optional exclusive cursor.
+ * @returns Saved runs for the Runtime owner, or a missing task or cursor.
+ */
+@Remote('runHistory') async remoteRunHistory(request: ScheduleRunHistoryRequest): Promise<ScheduleRunHistoryResult>
+
+/**
  * Read the persisted outcome of the turn that entered one saved delivery. The Runtime owner supplies only
  * the task and message identity. The saved receipt selects that Session, and this call never activates it.
  * @param request - The task and message identity from its saved delivery history.
@@ -278,7 +285,7 @@ async history(request: ScheduleDeliveryHistoryRequest): Promise<ScheduleDelivery
 
 /**
  * Deliver one task now without consuming or moving its scheduled occurrence; an archived destination Session rejects
- * with `schedule/target-archived`.
+ * with `schedule/target-archived`. A confirmed missing existing target is recorded before the original error is returned.
  * @param request - Task identity.
  * @param signal - Cancellation checked after entering the delivery transaction and before delivery.
  * @returns Task state after Session persistence acknowledged the delivery, `schedule_execution_pending` while

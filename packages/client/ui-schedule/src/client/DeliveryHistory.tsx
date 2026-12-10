@@ -7,7 +7,8 @@ import {
   IconWarningOutlineRegular, StateDot, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {
-  ScheduleDeliveryHistoryRequest, ScheduleDeliveryHistoryResult, ScheduleDeliveryOutcome, ScheduleDeliveryOutcomeRequest,
+  ScheduleDeliveryOutcome, ScheduleDeliveryOutcomeRequest, ScheduleDeliveryRecord, ScheduleRefusalRecord,
+  ScheduleRunHistoryRequest, ScheduleRunHistoryResult,
 } from '@deepseek-ai/dsh-schedule/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { formatScheduleNextRun } from './schedule-format.ts'
@@ -20,7 +21,7 @@ export interface DeliveryHistoryInjected {
    * @param request - Task, required page size, and optional older-page cursor.
    * @returns Remote success or failure; transport exceptions may reject the promise.
    */
-  readonly loadHistory: (request: ScheduleDeliveryHistoryRequest) => Promise<RemoteResult<ScheduleDeliveryHistoryResult>>
+  readonly loadHistory: (request: ScheduleRunHistoryRequest) => Promise<RemoteResult<ScheduleRunHistoryResult>>
   /**
    * Read the recorded Session turn for the selected delivery.
    * @param request - Task and saved inbox message.
@@ -37,18 +38,19 @@ type OutcomeState =
   | { kind: 'loading' | 'failure' }
   | { kind: 'result'; value: ScheduleDeliveryOutcome }
 
-type Page = Extract<ScheduleDeliveryHistoryResult, { records: unknown }>
-type Cursor = ScheduleDeliveryHistoryRequest['before']
+type Page = Extract<ScheduleRunHistoryResult, { records: unknown }>
+type Cursor = ScheduleRunHistoryRequest['before']
 type Failure = { key: 'delivery.error' | 'delivery.notFound' | 'delivery.cursorError'; before: Cursor }
 type Props = DeliveryHistoryInjected & PropsLocale<'schedule.manager'> & {
-  id: ScheduleDeliveryHistoryRequest['id']
+  id: ScheduleRunHistoryRequest['id']
   /** Open the Session that accepted one delivery. */
   onOpenSession: (id: SessionId) => void
   /** Display titles of known Sessions, by id. */
   sessionTitles: Readonly<Record<string, string>>
   /** Sessions that a delivery's open button may open. */
   availableSessionIds: readonly string[]
-  latestMessageId: Cursor
+  latestMessageId: ScheduleDeliveryRecord['messageId'] | undefined
+  latestRefusalId?: ScheduleRefusalRecord['id'] | undefined
   /** IANA zone of the task's own wall-clock rule; undefined for a one-shot or interval task. */
   timeZone?: string | undefined
 }
@@ -129,7 +131,7 @@ function DeliveryOutcome({ id, messageId, load, t }: ScheduleDeliveryOutcomeRequ
 function DeliveryRow({ id, record, timeZone, sessionTitles, availableSessionIds, onOpenSession, loadDeliveryOutcome, t }: {
   readonly id: ScheduleDeliveryOutcomeRequest['id']
   readonly loadDeliveryOutcome: LoadDeliveryOutcome | undefined
-  readonly record: Page['records'][number]
+  readonly record: ScheduleDeliveryRecord
   readonly timeZone: string | undefined
   readonly sessionTitles: Readonly<Record<string, string>>
   readonly availableSessionIds: readonly string[]
@@ -164,6 +166,37 @@ function DeliveryRow({ id, record, timeZone, sessionTitles, availableSessionIds,
   </section>
 }
 
+function RefusedRow({ record, timeZone, t }: PropsLocale<'schedule.manager'> & {
+  readonly record: ScheduleRefusalRecord
+  readonly timeZone: string | undefined
+}) {
+  return <section className={css.delivery} aria-label={t('delivery.refused')}>
+    <IconWarningOutlineRegular className={css.deliveryGlyph} />
+    <div className={css.deliveryBody}>
+      <div className={css.deliveryHead}>
+        <div>
+          <p className={css.deliveryTime}>{t('delivery.refused')}{' '}
+            <time dateTime={record.attemptedAt}>
+              {formatScheduleNextRun(record.attemptedAt, t('time.locale'), timeZone, 'second')}
+            </time>
+          </p>
+          <p className={css.deliveryMetadata}>{t('delivery.scheduledOrRequestedAt')}{' '}
+            <time dateTime={record.scheduledAt}>
+              {formatScheduleNextRun(record.scheduledAt, t('time.locale'), timeZone, 'second')}
+            </time>
+          </p>
+          <p className={css.deliveryMetadata}>{t(`delivery.trigger.${record.trigger}`)}</p>
+        </div>
+      </div>
+      <p className={css.deliveryMetadata}>{t('delivery.targetMissing')}</p>
+    </div>
+  </section>
+}
+
+function rowKey(record: Page['records'][number]): string {
+  return 'kind' in record ? 'refusal:' + record.id : 'delivery:' + record.messageId
+}
+
 /** Failure strip shown above records that are already on screen. */
 function CompactFailure({ failure, onRetry, t }: {
   readonly failure: Failure
@@ -196,11 +229,11 @@ function CenteredFailure({ failure, onRetry, t }: {
 /**
  * Render immutable saved deliveries; the parent keys this view by task.
  * Refreshes supersede pending older pages, and unmount ignores both late outcomes.
- * @param props - Task, latest receipt identity, Remote callback, Session links, task zone, and locale.
+ * @param props - Task, latest receipt and rejection identities, Remote callback, Session links, task zone, and locale.
  * @returns Saved records and explicit loading, failure, and pagination actions.
  */
 export function DeliveryHistory({
-  id, latestMessageId, timeZone, loadHistory, loadDeliveryOutcome, onOpenSession, sessionTitles, availableSessionIds, t,
+  id, latestMessageId, latestRefusalId, timeZone, loadHistory, loadDeliveryOutcome, onOpenSession, sessionTitles, availableSessionIds, t,
 }: Props) {
   const [page, setPage] = useState<Page>()
   const [loading, setLoading] = useState(true)
@@ -214,7 +247,7 @@ export function DeliveryHistory({
     const epoch = ++request.current.epoch
     setLoading(true)
     setFailure(undefined)
-    let result: RemoteResult<ScheduleDeliveryHistoryResult>
+    let result: RemoteResult<ScheduleRunHistoryResult>
     try {
       result = await loadHistory({ id, limit: 20, ...(before === undefined ? {} : { before }) })
     } catch (_error: unknown) {
@@ -236,11 +269,12 @@ export function DeliveryHistory({
       const next = result.value
       setPage((previous) => {
         if (before === undefined || previous === undefined) return next
-        const seen = new Set(previous.records.map(record => record.messageId))
+        const seen = new Set(previous.records.map(rowKey))
         const records = [...previous.records]
         for (const record of next.records) {
-          if (!seen.has(record.messageId)) {
-            seen.add(record.messageId)
+          const key = rowKey(record)
+          if (!seen.has(key)) {
+            seen.add(key)
             records.push(record)
           }
         }
@@ -252,7 +286,7 @@ export function DeliveryHistory({
   useEffect(() => {
     void load()
     return () => { request.current.epoch++; request.current.pending = false }
-  }, [load, latestMessageId])
+  }, [load, latestMessageId, latestRefusalId])
 
   const retry = useCallback((): void => {
     /* v8 ignore next -- both retry buttons render only with a failure */
@@ -280,9 +314,11 @@ export function DeliveryHistory({
           <IconClockOutlineRegular size={24} className={css.emptyGlyph} />
           <h3>{t('delivery.empty')}</h3>
         </div>}
-      {page?.records.map(record => <DeliveryRow key={record.messageId} id={id} record={record} timeZone={timeZone}
-        sessionTitles={sessionTitles} availableSessionIds={availableSessionIds} onOpenSession={onOpenSession}
-        loadDeliveryOutcome={loadDeliveryOutcome} t={t} />)}
+      {page?.records.map(record => 'kind' in record
+        ? <RefusedRow key={rowKey(record)} record={record} timeZone={timeZone} t={t} />
+        : <DeliveryRow key={rowKey(record)} id={id} record={record} timeZone={timeZone}
+          sessionTitles={sessionTitles} availableSessionIds={availableSessionIds} onOpenSession={onOpenSession}
+          loadDeliveryOutcome={loadDeliveryOutcome} t={t} />)}
       {page?.nextBefore !== undefined && failure === undefined && <Button variant="outline" disabled={loading}
         onClick={loadMore}>
         {t('delivery.loadMore')}

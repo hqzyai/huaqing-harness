@@ -4,7 +4,7 @@ import { resolve as resolvePath } from 'node:path'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeTranslate, RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
-import type { ScheduleId, ScheduleDeliveryRecord } from '@deepseek-ai/dsh-schedule/client'
+import type { ScheduleId, ScheduleDeliveryRecord, ScheduleRefusalRecord, ScheduleRunCursor } from '@deepseek-ai/dsh-schedule/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { DeliveryHistory, type DeliveryHistoryInjected } from '../src/client/DeliveryHistory.tsx'
 import { formatScheduleNextRun } from '../src/client/schedule-format.ts'
@@ -24,11 +24,14 @@ const records: ScheduleDeliveryRecord[] = Array.from({ length: 45 }, (_, index) 
   deliveredAt: new Date(Date.UTC(2026, 9, 30 - index, 8, 0, 3)).toISOString(),
   prompt: `Saved instruction ${index}\n<img src=x onerror=alert(1)>`,
 }))
+function cursor(record: ScheduleDeliveryRecord): ScheduleRunCursor {
+  return ('delivery:' + record.messageId) as ScheduleRunCursor
+}
 function result(start = 0, end = 20, legacy = false): Result {
   return { ok: true, value: {
     id, records: records.slice(start, end), earlierRecordsUnavailable: legacy,
     earlierRecordsPruned: false, retention: { days: 30, records: 200 },
-    ...(end < records.length ? { nextBefore: records[end - 1]!.messageId } : {}),
+    ...(end < records.length ? { nextBefore: cursor(records[end - 1]!) } : {}),
   } }
 }
 function failure(code: 'schedule_not_found' | 'delivery_cursor_not_found'): Result {
@@ -320,7 +323,7 @@ describe.each([en, zh])('saved delivery records', (dictionary) => {
     const info = screen.getByRole('button', { name: dictionary['delivery.retention'] })
     expect(info.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(info)
-    const bounds = dictionary['delivery.retentionBounds'].replace('{days}', '7').replace('{records}', '25')
+    const bounds = dictionary['delivery.retentionBounds'].replace('{days}', '7').replaceAll('{records}', '25')
     expect(screen.getByText(bounds)).toBeDefined()
     expect(info.getAttribute('aria-expanded')).toBe('true')
     fireEvent.click(info)
@@ -496,7 +499,7 @@ it('appends real-sized pages stably without duplicate IDs and contains overlappi
   const more = screen.getByRole('button', { name: en['delivery.loadMore'] })
   act(() => { more.click(); more.click() })
   expect(h.loadHistory).toHaveBeenCalledTimes(2)
-  expect(h.loadHistory).toHaveBeenLastCalledWith({ id, limit: 20, before: records[19]!.messageId })
+  expect(h.loadHistory).toHaveBeenLastCalledWith({ id, limit: 20, before: cursor(records[19]!) })
   expect(more.hasAttribute('disabled')).toBe(true)
   const overlapping = result(19, 39)
   await resolve(pending, overlapping)
@@ -522,7 +525,7 @@ it.each(['remote', 'reject', 'cursor', 'missing'] as const)('preserves records o
   h.loadHistory.mockResolvedValueOnce(mode === 'remote' || mode === 'reject' ? result(20, 40) : result(0, 20))
   fireEvent.click(screen.getByRole('button', { name: en[mode === 'cursor' ? 'delivery.refresh' : 'delivery.retry'] }))
   await act(async () => { await h.loadHistory.mock.results[2]!.value })
-  expect(h.loadHistory).toHaveBeenLastCalledWith({ id, limit: 20, ...(mode === 'remote' || mode === 'reject' ? { before: records[19]!.messageId } : {}) })
+  expect(h.loadHistory).toHaveBeenLastCalledWith({ id, limit: 20, ...(mode === 'remote' || mode === 'reject' ? { before: cursor(records[19]!) } : {}) })
   expect(occurrences()).toHaveLength(mode === 'remote' || mode === 'reject' ? 40 : 20)
   expect(screen.queryByRole('alert')).toBeNull()
 })
@@ -573,4 +576,22 @@ it.each(['success', 'rejection'] as const)('ignores a late %s after view unmount
   if (outcome === 'success') await resolve(pending, result())
   else await reject(pending)
   expect(document.body.textContent).toBe('')
+})
+
+it('updates saved records for a missing target without offering a Session or turn action on that run', async () => {
+  const h = mount(zh)
+  await screen.findAllByRole('region', { name: zh['delivery.label'] })
+  const refused: ScheduleRefusalRecord = {
+    kind: 'target-missing', id: 'refused-4cdef376-f644-45be-a13a-374eb56447b4' as ScheduleRefusalRecord['id'],
+    trigger: 'manual', scheduledAt: '2026-12-09T04:23:07.000Z', attemptedAt: '2026-12-09T04:23:07.000Z',
+  }
+  h.loadHistory.mockResolvedValueOnce({ ok: true, value: {
+    id, records: [refused, records[0]!], earlierRecordsUnavailable: false,
+    earlierRecordsPruned: false, retention: { days: 30, records: 200 },
+  } })
+  h.view.rerender(<DeliveryHistory {...h.props} latestRefusalId={refused.id} />)
+  const row = await screen.findByRole('region', { name: '未投递' })
+  expect(within(row).getByText('目标会话已不存在。请在执行规则中选择其他会话。')).toBeTruthy()
+  expect(within(row).queryByRole('button')).toBeNull()
+  expect(screen.getByRole('region', { name: zh['delivery.label'] })).toBeTruthy()
 })

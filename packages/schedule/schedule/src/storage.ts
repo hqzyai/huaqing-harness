@@ -7,7 +7,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import type { MessageId } from '@deepseek-ai/dsh-llm/types'
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
 import { decodeScheduleRecord } from './domain.ts'
-import type { ScheduleDeliveryRecord, ScheduleId, ScheduleRecord, ScheduleTarget } from './types.ts'
+import type { ScheduleDeliveryRecord, ScheduleId, ScheduleRecord, ScheduleRefusalId, ScheduleTarget } from './types.ts'
 
 const recordSchema = z.unknown().transform((value, context): ScheduleRecord => {
   try {
@@ -45,6 +45,20 @@ const deliveryHistorySchema = z.object({
   message: 'Delivery history message identities must be unique within a task',
 })
 
+const refusalHistorySchema = z.object({
+  records: z.array(z.object({
+    kind: z.literal('target-missing'),
+    id: z.string().regex(/^refused-[0-9a-f-]{36}$/u).transform(brandString<ScheduleRefusalId>),
+    scheduledAt: instantSchema,
+    attemptedAt: instantSchema,
+    trigger: z.enum(['scheduled', 'manual', 'source']),
+    afterMessageId: messageIdSchema.exactOptional(),
+  }).strict()),
+  earlierRecordsPruned: z.boolean(),
+}).strict().refine(history => new Set(history.records.map(record => record.id)).size === history.records.length, {
+  message: 'Run rejection identities must be unique within a task',
+})
+
 const createSpecSchema = z.object({
   cwd: z.string().min(1).exactOptional(),
   agentPreset: z.string().min(1).exactOptional(),
@@ -76,6 +90,7 @@ export const scheduleTaskSchema = z.object({
   updatedAt: instantSchema.optional(),
   lastDelivery: deliveryReceiptSchema.optional(),
   deliveryHistory: deliveryHistorySchema.optional(),
+  refusalHistory: refusalHistorySchema.optional(),
   pendingDelivery: z.object({ targetSessionId: sessionIdSchema }).strict().optional(),
 }).strict().transform(({ sessionId, target: savedTarget, lastDelivery, deliveryHistory, ...task }, context) => {
   const binding = savedTarget === undefined && sessionId !== undefined ? sessionIdSchema.safeParse(sessionId) : undefined
@@ -127,6 +142,12 @@ export const scheduleTaskSchema = z.object({
   return isDeepStrictEqual(receipt, task.lastDelivery)
 }, {
   message: 'Last delivery must match the latest saved delivery receipt',
+}).refine((task) => {
+  if (task.refusalHistory === undefined) return true
+  const receiptIds = new Set(task.deliveryHistory.records.map(receipt => receipt.messageId))
+  return task.refusalHistory.records.every(record => record.afterMessageId === undefined || receiptIds.has(record.afterMessageId))
+}, {
+  message: 'A rejection must follow a retained receipt or precede the first saved receipt',
 })
 
 /** Persistent task value; a delivery receipt does not record model execution completion. */
@@ -134,6 +155,6 @@ export type ScheduleTask = z.infer<typeof scheduleTaskSchema>
 
 /** Host tasks use one unit whose older versions remain readable without startup writes. */
 export const scheduleDomain = defineDomain({
-  name: 'schedule', version: 3, compatibleVersions: [1, 2],
+  name: 'schedule', version: 4, compatibleVersions: [1, 2, 3],
   tables: { tasks: domainTable<ScheduleId, ScheduleTask>(scheduleTaskSchema) },
 })

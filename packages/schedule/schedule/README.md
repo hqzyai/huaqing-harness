@@ -81,7 +81,7 @@ The `session` target reuses an existing, unarchived, non-delegated Session; unlo
 <a id="storage-format"></a>
 ### Storage format and upgrades
 
-The `schedule` domain declares `version: 3, compatibleVersions: [1, 2]` and uses the configured backend with a whole-unit layout. JSON uses `<DSH_HOME>/storages/schedule.json`. SQLite stores the complete task below as JSON text in `u_schedule_tasks.value`, with its id in the primary-key column `key`. It keeps physical schema version **1** (`PRAGMA user_version`) and the same tables; only the `schedule` row in `units.version` changes to **3** on the first successful write. No SQL DDL migration is needed.
+The `schedule` domain declares `version: 4, compatibleVersions: [1, 2, 3]` and uses the configured backend with a whole-unit layout. JSON uses `<DSH_HOME>/storages/schedule.json`. SQLite stores the complete task below as JSON text in `u_schedule_tasks.value`, with its id in the primary-key column `key`. It keeps physical schema version **1** (`PRAGMA user_version`) and the same tables; only the `schedule` row in `units.version` changes to **4** on the first successful write. No SQL DDL migration is needed.
 
 Schedule loads and validates all tasks into memory at Host open. Task lookup, filtering by activity, due time, or target, sorting, pagination, and history queries use that memory. SQLite does not query inside the JSON or maintain separate timing, status, or target columns; its task operations are an initial full-table read and key-based writes/deletes. Pagination limits the response, not the stored rows loaded. The task decoder enforces the JSON fields below; SQLite treats `value` as opaque text.
 
@@ -89,7 +89,7 @@ One current JSON task has this envelope; the table key must equal `record.id`:
 
 ```json
 {
-  "unit": { "name": "schedule", "version": 3 },
+  "unit": { "name": "schedule", "version": 4 },
   "global": null,
   "tables": { "tasks": { "deploy-check": {
     "record": {
@@ -116,6 +116,7 @@ One current JSON task has this envelope; the table key must equal `record.id`:
 | `involvedSessionIds` | Notification destinations; omission starts with the reusable/reserved target or `[]` for `new`. |
 | `createdAt`, `updatedAt` | Optional known timestamps. Unknown historical values stay absent. |
 | `lastDelivery`, `deliveryHistory` | Optional receipt and history. A missing history exposes the latest receipt and marks earlier records unavailable; no stored instruction snapshot or destination is invented. [Saved deliveries](../../../docs/subsystems/schedule.md#saved-delivery-records) defines receipt fields and retention. |
+| `refusalHistory` | Optional saved attempts whose existing Session is missing. Each record keeps its attempt time, occurrence time, trigger, and stable identity. Its optional preceding receipt fixes append order after clock changes. |
 | `pendingDelivery` | Optional `{ targetSessionId }` reservation before creating a per-delivery Session. |
 
 Current writers store explicit target, status, involvement, and history, omit top-level `sessionId`, and keep timestamps absent when unknown. All admitted versions decode into one task type using optional fields and defaults, without row-level versions. Existing timing kinds and committed occurrences are preserved. Custom text starting with `DTSTART` selects RRULE; other text selects Cron with the chosen zone, and the Host validates it. Model authoring tools expose RRULE only; user labels say Custom/Customize.
@@ -155,18 +156,18 @@ For example, the Cron record in the envelope above can instead be an RRULE recor
 
 #### When stored tasks upgrade
 
-`compatibleVersions: [1, 2]` admits v1 and v2 alongside v3, then the current task decoder validates and normalizes each row in memory. No separate migration command is needed. Unknown versions reject before tasks activate; invalid input does not change the saved bytes.
+`compatibleVersions: [1, 2, 3]` admits v1 through v3 alongside v4, then the current task decoder validates and normalizes each row in memory. No separate migration command is needed. Unknown versions reject before tasks activate; invalid input does not change the saved bytes.
 
 | Operation | Persistent effect |
 |---|---|
 | Open, catalog, or view | Decode once at Host open; later reads use normalized memory. No file write or Session activation. |
-| Save/edit, including an equivalent Save | Write the edited row in current format and atomically stamp the unit v3. Unchanged rows keep their saved fields. |
+| Save/edit, including an equivalent Save | Write the edited row in current format and atomically stamp the unit v4. Unchanged rows keep their saved fields. |
 | Fire or run now | Normal delivery commits write current task state, including destination reservations and receipts. No additional migration pass. |
 | Delete | Remove the row through the same durable API; a successful write uses the current unit version. |
 
 Normalization walks the task and retained receipts; it neither enumerates missed occurrences nor resolves Sessions. Open cost grows with stored data. SQLite writes one row, with the initial version update in the same transaction; JSON atomically republishes the complete unit, so its write cost grows with the file. Viewing a task does not add an I/O operation. Successful edits and delivery perform the necessary write already, so normalization adds no extra write.
 
-The first successful v3 write stamps the unit. A v1 or v2 Host refuses to open that unit. Keep a pre-upgrade backup if you may need to run the older Host. See the [upgrade guide](../../../docs/upgrade-guide/v0.2.3-alpha.4/schedule-delivery-triggers/guide.md).
+The first successful v4 write stamps the unit. Hosts that support at most v3 refuse to open that unit. Keep a pre-upgrade backup if you may need to run the older Host. See the [upgrade guide](../../../docs/upgrade-guide/v0.2.3-alpha.4/schedule-delivery-triggers/guide.md).
 
 ### Dispatch and lifecycle
 
@@ -178,7 +179,7 @@ Management and delivery writes share one Host FIFO. Mutations recheck cancellati
 
 Unloading only the Session-controller provider blocks new uses of that provider. A first use joins Schedule's current controller-injection lifecycle before reading its binding; an absent provider still fails without waiting for a future installation. An operation that already borrowed it keeps that reference, and Schedule's dependency cleanup waits for the operation to settle, including any Session flush and task write it reaches. This wait does not keep the provider context active or guarantee successful creation. If independent provider unload interrupts creation, the failure propagates without a receipt for that creation; the task and its reserved destination identity remain stored for an explicit later attempt. Unrelated management writes and deliveries still waiting in the FIFO do not delay that unload. When Schedule itself unloads, it stops new work, drains work already in the FIFO and queued notices, attempts to close storage, and attempts to release its Session-controller dependency even if that close fails. A close failure remains the original reported error; if remaining cleanup also fails, `SOURCE_DISPOSAL_FAILED` retains both failures in its aggregate cause. A failed close does not establish that storage was released. Time inputs refused by shutdown perform no scan and produce no dispatch warning; other dispatch failures remain reported.
 
-History stays with the task and is pruned only on append. Missing old history keeps the latest receipt and marks earlier records unavailable. Historical Session-log `schedule/change` events retain their frozen types as recorded data; Schedule does not interpret them, warn about them, or import them into the Host store.
+History stays with the task. The owner-only `schedule.runHistory` pages receipts and confirmed missing-target runs together in append order. The existing `schedule.history` continues to return receipts. Each type applies the configured window and count cap when appended. A known missing Session before enqueue pauses a timed rule while preserving its occurrence. Manual or external attempts record the refusal and return the original failure without moving the next timed occurrence. Missing old history keeps the latest receipt and marks earlier records unavailable. Historical Session-log `schedule/change` events retain their frozen types as recorded data; Schedule does not interpret them, warn about them, or import them into the Host store.
 
 `archiveAdmission()` reports active tasks whose `session` or reserved `new_once` target has the matching Session id. Stop deletes the set in one domain batch inside the same FIFO. A rejected batch announces `schedule/changed` so observers read the catalog again; an `unknown-state` failure quarantines the domain until it is reopened. Delivery refuses archived destination Sessions, including reserved retries. Reads and deletion never activate Sessions.
 

@@ -835,6 +835,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   ScheduleViewRequest: 'schedule.md',
   SchedulePatch: 'schedule.md',
   ScheduleEditRequest: 'schedule.md',
+  ScheduleRunHistoryRequest: 'schedule.md',
+  ScheduleRunHistoryResult: 'schedule.md',
   ScheduleRunRequest: 'schedule.md',
   ScheduleConflictResult: 'schedule.md',
   ScheduleSessionCreateSpec: 'schedule.md',

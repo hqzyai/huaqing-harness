@@ -13,7 +13,7 @@
 | EMP-01 | `ui-conversation` | 独立首页在创建 Session 前即可展示插件内容。进入会话时保留输入框。 | 首页插槽和真实员工问候已实现 | 77 项定向测试和 Chromium 启动检查通过，待员工联调 |
 | EMP-02 | `ui-workspace` | 按日期分组员工会话历史，保留现有会话操作和搜索。 | 日期分组和 Runtime 正文搜索已实现 | 601 项定向测试和 Chromium 历史、搜索检查通过，待员工联调 |
 | EMP-03 | `ui-model-selection` 与 `ui-settings-models` | 读取网关的授权模型，落实员工侧展示和选择规则。 | 托管选择器及模型设置入口已实现。模型目录和网关键已通过本地服务端检查。A 端业务授权待接入 | 选择器、目录撤回恢复及配置检查通过，待员工联调 |
-| EMP-04 | `ui-schedule` 与 `dsh-schedule` | 根据真实记录展示投递与执行结果，验证重启和休眠后的行为。 | 投递时间、触发来源、已保存的会话轮次结果及已知失败原因已实现 | Chromium 回放及打包镜像停机、冻结和重启检查通过，待部署环境员工验收 |
+| EMP-04 | `ui-schedule` 与 `dsh-schedule` | 根据真实记录展示投递与执行结果，验证重启和休眠后的行为。 | 投递回执、触发来源、会话轮次结果及目标缺失的未投递记录已实现 | Chromium 回放及打包镜像停机、冻结和重启检查通过，待部署环境员工验收 |
 | EMP-05 | `agentos-employee-runtime` | 核验员工权限及资源归属，保留可恢复的办理和交付操作记录。 | 已装配员工实例入口与 owner 校验，待接入 A 端现有任务账本并实现 Runtime 内可恢复的任务操作 | 本机构建 CLI 已验证，待 A 端联调 |
 | EMP-06 | `ui-agentos-employee-shell` | 接入 A 端员工及用量数据，挂载员工首页、授权导航和设置。 | 个人中心、首页问候和月度预算提示已实现，A 端业务权限待接入 | Cookie 协议、本地 A 端代理和窄屏 Chromium 通过，待配套部署 |
 | EMP-07 | `ui-agentos-tasks` | 持久化材料和确认状态，验证 OA 草稿可对账和更正。 | 待开发 | 待验收 |
@@ -71,6 +71,10 @@ v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite �
 仅 owner 可调用 `schedule.deliveryOutcome`。保存的轮次有已知错误时，返回 `failureReason`。在**投递记录 → 查看会话轮次结果**可看到额度耗尽、限流、凭据或授权问题、模型不可用和上下文超限。原因依据回执关联轮次实际记录的结束错误码，其他错误沿用通用提示。响应传回分类和轮次编号。 [Schedule 宿主](../packages/schedule/schedule/README.zh.md) · [自动化页面](../packages/client/ui-schedule/README.zh.md)
 
 `pnpm exec vitest run --maxWorkers=2 packages/schedule/schedule/tests/delivery-outcome.spec.ts packages/client/ui-schedule/tests` 的 812 项测试通过。完整构建通过 10 项检查。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/schedule-after.e2e.ts` 的 12 项 Chromium 检查通过，覆盖自动化已投递后因额度耗尽终止并显示对应记录。构建后的 CLI 通过 17 项 Runtime 目录和冒烟检查。
+
+入队前确认已有目标会话不存在时，Host 保存未投递记录。仅 owner 可通过 `schedule.runHistory` 读取。**投递记录**显示计划时间、尝试时间、触发来源及重新选择会话的提示。定时触发在同一次写入暂停规则。手动或外部触发保留原计划，并返回原错误。已确认的会话收件箱回执继续由 `schedule.history` 返回。v4 存储可读 v1 至 v3，首次写入后需要支持 v4 的宿主。 [Schedule 存储](../packages/schedule/schedule/README.zh.md#storage-format) · [升级指南](upgrade-guide/v0.2.3-alpha.4/schedule-delivery-triggers/guide.zh.md)
+
+`pnpm exec vitest run --maxWorkers=2 packages/schedule/schedule/tests packages/client/ui-schedule/tests packages/experimental/liveshare/tests/viewer-access-policy.spec.ts packages/storage/storage-json/tests packages/storage/storage-sqlite/tests` 的 1,802 项测试通过，覆盖 owner 权限、游标拒绝、v3 到 v4 存储、重启，以及时钟回拨并裁剪后的顺序。完整构建通过 10 项检查。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/schedule-after.e2e.ts` 的 13 项 Chromium 检查通过。构建后的 CLI 通过 17 项 Runtime 目录与冒烟检查。浏览器已检查桌面宽度和 390px 下浅色及深色显示。先前的 Linux 镜像早于本次改动。
 
 ### EMP-06 ui-agentos-employee-shell
 

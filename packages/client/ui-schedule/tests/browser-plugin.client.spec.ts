@@ -548,7 +548,7 @@ describe('ui-schedule browser half', () => {
     const history = vi.fn().mockResolvedValue(historyResult)
     const remove = vi.fn().mockResolvedValue({ ok: true, value: { id: record.id, deleted: true } })
     let onChanged: (() => void) | undefined
-    const ctx = await baseContext({ schedule: { catalog, history, edit: remove }, $on: (_event, listener) => {
+    const ctx = await baseContext({ schedule: { catalog, runHistory: history, edit: remove }, $on: (_event, listener) => {
       onChanged = listener
       return () => { onChanged = undefined }
     } })

@@ -6,8 +6,8 @@ import type { MessageId } from '@deepseek-ai/dsh-llm/types'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ScheduleInputError, createAfterScheduleRecord } from '../src/domain.ts'
 import { scheduleDomain, type ScheduleTask } from '../src/storage.ts'
-import { appendDelivery } from '../src/delivery-history.ts'
-import type { ScheduleDeliveryRecord, ScheduleId } from '../src/types.ts'
+import { appendDelivery, appendRefusal, runHistoryPage } from '../src/delivery-history.ts'
+import type { ScheduleDeliveryRecord, ScheduleId, ScheduleRefusalId, ScheduleRefusalRecord } from '../src/types.ts'
 import { agentFor, boundTask, harness, seedTasks, taskTable } from './harness.ts'
 
 const contexts: Context[] = []
@@ -310,4 +310,22 @@ it('drops records outside the day window and keeps the flag once it is set', () 
   }
   expect(appendDelivery(already, { ...fresh, messageId: brandString<MessageId>('message-10') }, { days: 30, records: 200 })
     .deliveryHistory.earlierRecordsPruned).toBe(true)
+})
+
+it('keeps run order when the clock rolls back behind a retained delivery and pruning removes an anchor', () => {
+  const limits = { days: 1, records: 4 }
+  const beforeRollback = receipt(2)
+  const afterRollback = receipt(1)
+  const task = stored([beforeRollback, afterRollback])
+  const refusal: ScheduleRefusalRecord = {
+    kind: 'target-missing', id: brandString<ScheduleRefusalId>('refused-4cdef376-f644-45be-a13a-374eb56447b4'),
+    trigger: 'manual', scheduledAt: '2026-09-14T00:00:03.000Z', attemptedAt: '2026-09-14T00:00:03.000Z',
+  }
+  const blocked = { ...task, refusalHistory: appendRefusal(task, refusal, limits) }
+  const next = { ...receipt(3), deliveredAt: '2026-09-16T00:00:00.000Z' }
+  const retained = { ...blocked, ...appendDelivery(blocked, next, limits) }
+  expect(runHistoryPage(retained, { id, limit: 4 }, limits)).toMatchObject({
+    records: [{ messageId: next.messageId }, refusal, { messageId: beforeRollback.messageId }],
+    earlierRecordsPruned: true,
+  })
 })

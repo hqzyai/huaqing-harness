@@ -4108,6 +4108,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'Newest-first deliveries in append order, or a task/cursor lookup failure.',
       },
       {
+        signature: '@Remote(\'runHistory\') async remoteRunHistory(request: ScheduleRunHistoryRequest): Promise<ScheduleRunHistoryResult>',
+        description: 'Read one page of this task\'s saved receipts and confirmed missing-target runs without opening any Sessions.',
+        parameters: [{ name: 'request', description: 'Task identity, explicit limit, and optional exclusive cursor.' }],
+        returns: 'Saved runs for the Runtime owner, or a missing task or cursor.',
+      },
+      {
         signature: '@Remote(\'deliveryOutcome\') async deliveryOutcome(request: ScheduleDeliveryOutcomeRequest, signal: AbortSignal): Promise<ScheduleDeliveryOutcome>',
         description: 'Read the persisted outcome of the turn that entered one saved delivery. The Runtime owner supplies only the task and message identity. The saved receipt selects that Session, and this call never activates it.',
         parameters: [{ name: 'request', description: 'The task and message identity from its saved delivery history.' }, { name: 'signal', description: 'Cancels the Session history read.' }],
@@ -4115,7 +4121,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: '@Remote(\'run\') async run(request: ScheduleRunRequest, signal?: AbortSignal): Promise<ScheduleRunResult>',
-        description: 'Deliver one task now without consuming or moving its scheduled occurrence; an archived destination Session rejects with `schedule/target-archived`.',
+        description: 'Deliver one task now without consuming or moving its scheduled occurrence; an archived destination Session rejects with `schedule/target-archived`. A confirmed missing existing target is recorded before the original error is returned.',
         parameters: [{ name: 'request', description: 'Task identity.' }, { name: 'signal', description: 'Cancellation checked after entering the delivery transaction and before delivery.' }],
         returns: 'Task state after Session persistence acknowledged the delivery, `schedule_execution_pending` while another execution of the task is queued, running, or inside its delivery floor, or a non-mutating miss.',
       },
@@ -11399,7 +11405,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ScheduleCatalogEntry',
-    declaration: 'export type ScheduleCatalogEntry = ScheduleRecord & {\n    readonly target: ScheduleTarget;\n    readonly involvedSessionIds: SessionId[];\n    readonly status: \'active\' | \'paused\' | \'ended\';\n    readonly createdAt?: string;\n    readonly updatedAt?: string;\n    readonly executionActive?: true;\n    readonly deliveryFloorEndsAt?: string;\n    readonly lastDelivery?: ScheduleDeliveryReceipt;\n};',
+    declaration: 'export type ScheduleCatalogEntry = ScheduleRecord & {\n    readonly target: ScheduleTarget;\n    readonly involvedSessionIds: SessionId[];\n    readonly status: \'active\' | \'paused\' | \'ended\';\n    readonly createdAt?: string;\n    readonly updatedAt?: string;\n    readonly executionActive?: true;\n    readonly deliveryFloorEndsAt?: string;\n    readonly lastDelivery?: ScheduleDeliveryReceipt;\n    readonly lastRefusalId?: ScheduleRefusalId;\n};',
   },
   {
     name: 'ScheduleConflictResult',
@@ -11500,6 +11506,30 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ScheduleRecord',
     declaration: 'export type ScheduleRecord = OneShotScheduleRecord | RecurringScheduleRecord;',
+  },
+  {
+    name: 'ScheduleRefusalId',
+    declaration: 'export type ScheduleRefusalId = Branded<\'ScheduleRefusalId\'>;',
+  },
+  {
+    name: 'ScheduleRefusalRecord',
+    declaration: 'export interface ScheduleRefusalRecord {\n    readonly kind: \'target-missing\';\n    readonly id: ScheduleRefusalId;\n    readonly scheduledAt: string;\n    readonly attemptedAt: string;\n    readonly trigger: \'scheduled\' | \'manual\' | \'source\';\n}',
+  },
+  {
+    name: 'ScheduleRunCursor',
+    declaration: 'export type ScheduleRunCursor = Branded<\'ScheduleRunCursor\'>;',
+  },
+  {
+    name: 'ScheduleRunHistoryPage',
+    declaration: 'export interface ScheduleRunHistoryPage extends Omit<ScheduleDeliveryHistoryPage, \'records\' | \'nextBefore\'> {\n    readonly records: (ScheduleDeliveryRecord | ScheduleRefusalRecord)[];\n    readonly nextBefore?: ScheduleRunCursor;\n}',
+  },
+  {
+    name: 'ScheduleRunHistoryRequest',
+    declaration: 'export interface ScheduleRunHistoryRequest extends Omit<ScheduleDeliveryHistoryRequest, \'before\'> {\n    readonly before?: ScheduleRunCursor;\n}',
+  },
+  {
+    name: 'ScheduleRunHistoryResult',
+    declaration: 'export type ScheduleRunHistoryResult = ScheduleRunHistoryPage | ScheduleDeliveryHistoryMiss;',
   },
   {
     name: 'ScheduleRunRequest',
