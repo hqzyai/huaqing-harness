@@ -1,10 +1,11 @@
 /** The built employee home and Settings use the same-origin AgentOS Dashboard endpoint. */
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { Page } from 'playwright'
+import type { Locator, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { expect, it, onTestFailed, onTestFinished } from 'vitest'
 import { launchWebScaffold, watchConsole, webSnapshotMode } from './scaffold.ts'
-import { newEnglishPage, openSettings, saveFailureShot } from './support.ts'
+import { newEnglishPage, openSettings, saveFailureShot, startWithSessionPanelHidden } from './support.ts'
 
 const OVERLAY = fileURLToPath(new URL('./agentos-personal-center.overlay.yml', import.meta.url))
 const MOUNT = '/api/agent-instances/employee-instance/web/'
@@ -95,5 +96,86 @@ it.skipIf(webSnapshotMode() === 'record')('greets the employee, reports monthly 
     .getByText('Your workspace session has expired. Reopen the workspace from the AgentOS employee portal.', { exact: true }).waitFor()
   expect(await page.getByText('employee@example.test', { exact: true }).count()).toBe(0)
   expect(requests).toBe(5)
+  expect(tripwire.pageErrors).toEqual([])
+}, 60_000)
+
+/** Check the horizontal bounds and complete text of one rendered employee control. */
+async function fitsEmployeeViewport(locator: Locator): Promise<boolean> {
+  return locator.evaluate((element) => {
+    const bounds = element.getBoundingClientRect()
+    return bounds.width > 0 && bounds.left >= -1 && bounds.right <= document.documentElement.clientWidth + 1
+      && element.scrollWidth <= element.clientWidth + 1
+  })
+}
+
+it.skipIf(webSnapshotMode() === 'record')('keeps employee budget and profile details readable and keyboard reachable at 390px', async () => {
+  const scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, publicMount: { prefix: MOUNT } })
+  onTestFinished(() => scaffold.close())
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, locale: 'en-US', hasTouch: true, reducedMotion: 'reduce',
+  })
+  onTestFinished(() => context.close())
+  const page = await context.newPage()
+  await startWithSessionPanelHidden(page)
+  const tripwire = watchConsole(page)
+  onTestFailed(() => saveFailureShot(page, 'web-e2e-agentos-employee-narrow'))
+
+  const email = 'international.infrastructure.operations@example.test'
+  const department = 'Infrastructure, Access Governance and Workplace Operations'
+  const approaching = 'You’ve used at least 95% of your monthly budget.'
+  const endpoint = new URL('api/agentos/me', scaffold.baseUrl)
+  await page.route(endpoint.href, async (route) => {
+    await route.fulfill({ json: {
+      ...personalCenter,
+      user: { ...personalCenter.user, email },
+      department: { ...personalCenter.department, name: department },
+      budget: { ...personalCenter.budget, used_budget: 38, remaining_budget: 2, usage_ratio: 0.95 },
+    } })
+  })
+  const composer = page.locator('[data-composer-seat]')
+  const input = composer.locator('[data-composer-input]')
+  const card = composer.locator('[data-composer-card]')
+  const dialog = page.getByRole('dialog', { name: 'Settings', exact: true })
+  const section = dialog.getByRole('region', { name: 'Personal center', exact: true })
+  const selectSection = dialog.getByRole('button', { name: 'Personal center', exact: true })
+  const screenshots = process.env.DSH_EMPLOYEE_UI_SCREENSHOTS
+  await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(colorScheme === 'dark')
+    const notice = composer.getByText(approaching, { exact: true })
+    await notice.waitFor()
+    expect(await fitsEmployeeViewport(notice)).toBe(true)
+    expect(await fitsEmployeeViewport(input)).toBe(true)
+    const noticeBounds = await notice.boundingBox()
+    const cardBounds = await card.boundingBox()
+    if (noticeBounds === null || cardBounds === null) throw new Error('The budget notice and composer card must be visible')
+    expect(Math.abs(noticeBounds.x - cardBounds.x)).toBeLessThanOrEqual(1)
+    expect(Math.abs(noticeBounds.x + noticeBounds.width - cardBounds.x - cardBounds.width)).toBeLessThanOrEqual(1)
+    expect(noticeBounds.y + noticeBounds.height).toBeLessThanOrEqual(cardBounds.y)
+    if (screenshots !== undefined) await page.screenshot({ path: join(screenshots, `employee-home-${colorScheme}.png`) })
+
+    await openSettings(page, 'en')
+    await selectSection.press('Enter')
+    expect(await dialog.getByRole('button', { name: 'Models', exact: true }).count()).toBe(0)
+    const address = section.getByText(email, { exact: true })
+    const group = section.getByText(department, { exact: true })
+    await group.waitFor()
+    for (const width of [768, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+      await expect.poll(() => fitsEmployeeViewport(address)).toBe(true)
+      expect(await fitsEmployeeViewport(group)).toBe(true)
+      expect(await fitsEmployeeViewport(section.getByText(approaching, { exact: true }))).toBe(true)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    }
+    if (screenshots !== undefined) await page.screenshot({ path: join(screenshots, `employee-settings-${colorScheme}.png`) })
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'hidden' })
+    await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).press('Enter')
+    await page.locator('[data-shell-leading]').getByRole('button', { name: 'Open sidebar', exact: true }).waitFor()
+  }
   expect(tripwire.pageErrors).toEqual([])
 }, 60_000)

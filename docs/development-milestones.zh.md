@@ -12,12 +12,12 @@
 | --- | --- | --- | --- | --- |
 | EMP-01 | `ui-conversation` | 独立首页在创建 Session 前即可展示插件内容。进入会话时保留输入框。员工入口的提供方就绪后接入对应动作。 | 首页插槽和真实员工问候已实现，专家入口待对接 | 77 项定向测试和 Chromium 启动检查通过，待员工联调 |
 | EMP-02 | `ui-workspace` | 按日期分组员工会话历史，保留现有会话操作和搜索。 | 日期分组和 Runtime 正文搜索已实现 | 601 项定向测试和 Chromium 历史、搜索检查通过，待员工联调 |
-| EMP-03 | `ui-model-selection` 与 `ui-settings-models` | 读取网关的授权模型，落实员工侧展示和选择规则。 | 托管选择器及模型设置入口已实现，办理锁定和服务端权限待接入 | 选择器及配置检查通过，待员工联调 |
-| EMP-04 | `ui-schedule` 与 `dsh-schedule` | 根据真实记录展示投递与执行结果，验证重启和休眠后的行为。 | 投递时间、触发来源和已保存的会话轮次结果已实现 | Chromium 回放和 Schedule 测试通过，待员工联调 |
+| EMP-03 | `ui-model-selection` 与 `ui-settings-models` | 读取网关的授权模型，落实员工侧展示和选择规则。 | 托管选择器及模型设置入口已实现，办理锁定和服务端权限待接入 | 选择器、目录撤回恢复及配置检查通过，待员工联调 |
+| EMP-04 | `ui-schedule` 与 `dsh-schedule` | 根据真实记录展示投递与执行结果，验证重启和休眠后的行为。 | 投递时间、触发来源和已保存的会话轮次结果已实现 | Chromium 回放、Schedule 测试和 Runtime 停机恢复通过，待员工联调 |
 | EMP-05 | `agentos-employee-runtime` | 核验员工权限及资源归属，保留可恢复的办理和交付操作记录。 | 已装配员工实例入口与 owner 校验，待接入 A 端现有任务账本并实现 Runtime 内可恢复的任务操作 | 本机构建 CLI 已验证，待 A 端联调 |
-| EMP-06 | `ui-agentos-employee-shell` | 接入 A 端员工及用量数据，挂载员工首页、授权导航和设置。 | 个人中心、首页问候和月度预算提示已实现，A 端业务权限待接入 | Cookie 协议与本地 Chromium 通过，待配套部署 |
+| EMP-06 | `ui-agentos-employee-shell` | 接入 A 端员工及用量数据，挂载员工首页、授权导航和设置。 | 个人中心、首页问候和月度预算提示已实现，A 端业务权限待接入 | Cookie 协议、本地 A 端代理和窄屏 Chromium 通过，待配套部署 |
 | EMP-07 | `ui-agentos-tasks` | 持久化材料和确认状态，验证 OA 草稿可对账和更正。 | 待开发 | 待验收 |
-| EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 文件封存、跨会话搜索与分页筛选、文本、栅格图片、PDF 和 Office 预览、下载已实现，OA、专家产物待联调 | 权限、Chromium 和 Runtime CLI 检查通过，待配套部署 |
+| EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 文件封存、跨会话搜索与分页筛选、文本、栅格图片、PDF 和 Office 预览、下载已实现，OA、专家产物待联调 | 权限、Chromium 和打包镜像 Office 转换通过，待配套部署 |
 | EMP-09 | `ui-agentos-inbox` | 重连后恢复每位员工的消息及已读状态。 | 实例内产物、自动化投递、逐条及批量已读持久化和未读计数已实现，组织消息待对接 | 重启和 Chromium 恢复通过，待配套部署 |
 | EMP-10 | AgentOS Runtime 装配 | 从同一制品加载各插件，验证 A 端入口和两位员工的数据隔离。 | 员工 Web 已启用完成的插件 | 构建后 CLI、断网 Linux 镜像及本地 A 端代理联调通过，待部署环境员工验收 |
 
@@ -48,7 +48,7 @@
 
 [模型选择插件](../packages/client/ui-model-selection/README.zh.md)通过 [AgentOS Runtime 配置](../deploy/agentos-runtime/README.zh.md)启用 `presentation: model-only`。唯一可用且已选中的模型以只读方式展示；目录有其他模型或需要恢复时，选择器仍可打开。`/model` 可刷新同一模型目录。托管配置停用 `ui-settings-models`，关闭模型设置页和供应商配置引导。办理中的模型锁定和服务端权限需随员工接入验收。
 
-`pnpm exec vitest run packages/client/ui-model-selection/tests` 的 115 项测试通过。`node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` 的 9 项测试通过。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/model-only.e2e.ts` 在 Chromium 通过，覆盖目录变化和选择第二个模型。插件源码与制品构建通过。
+`pnpm exec vitest run packages/client/ui-model-selection/tests` 的 115 项测试通过。`node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` 的 9 项测试通过。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/model-only.e2e.ts` 在 Chromium 通过，覆盖目录更新、当前模型被撤回后恢复选择，以及切换到可用模型时保留未发送草稿。插件源码与制品构建通过。
 
 ### EMP-04 ui-schedule
 
@@ -58,7 +58,7 @@
 
 v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite 后端测试。实际分支复跑 `storage-evolution.spec.ts` 和 `delivery-history.client.spec.tsx` 的 68 项测试通过，覆盖重启后恢复定时、手动和外部触发来源、只读打开 v2 时文件字节不变，以及首次写入后 v2 读取器明确拒绝 v3 存储。
 
-合计 2,300 项受影响测试通过。修正类型检查后，完整构建、74 项聚焦回归和 13 项 Chromium 回放通过。浏览器用例通过实际定时投递、会话持久化和单条回执读取，验收已完成的轮次结果。
+合计 2,300 项受影响测试通过。修正类型检查后，完整构建、74 项聚焦回归和 13 项 Chromium 回放通过。浏览器用例通过实际定时投递、会话持久化和单条回执读取，验收已完成的轮次结果。隔离 Linux arm64 镜像在单次自动化到期前停止，挂载同一数据卷恢复后保存一条定时投递回执。计划时间保留，实际投递晚于启动时间。目标会话由隔离的本地模型夹具完成轮次。再次重启后可读取同一回执和已保存的轮次结果。
 
 ### EMP-06 ui-agentos-employee-shell
 
@@ -66,7 +66,7 @@ v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite �
 
 `pnpm exec vitest run packages/client/ui-agentos-employee-shell/tests` 的 21 项测试通过。`node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` 的 10 项测试通过。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-personal-center.e2e.ts` 验证了实际设置页面、带部署前缀的实例路径、预算临时故障和会话过期。首页新增问候、默认标题及输入框保留也在后续 Chromium 回放通过。A 当前 BFF 工作区的员工工作台协议和任务测试在隔离环境通过，共 14 项。
 
-新增 `conversation.composer.notice` 插槽在主输入框上方展示预算提示，保留已挂载的输入框。个人中心共用同一提示。有限月度预算的用量达到 95% 时提示接近上限，用尽或额度为零时提示达到上限，无上限预算不显示预警。可见区域共用重叠的工作台读取，发送权限由网关校验。员工壳和会话定向检查通过 85 项，员工壳定向源码覆盖率为 100%。完整构建和 3 项 Chromium 检查通过，覆盖输入区预警、设置中额度用尽，以及接口失败和会话过期。
+新增 `conversation.composer.notice` 插槽在主输入框上方展示预算提示，保留已挂载的输入框。个人中心共用同一提示。有限月度预算的用量达到 95% 时提示接近上限，用尽或额度为零时提示达到上限，无上限预算不显示预警。可见区域共用重叠的工作台读取，发送权限由网关校验。员工壳和会话定向检查通过 85 项，员工壳定向源码覆盖率为 100%。完整构建和 3 项 Chromium 检查通过，覆盖输入区预警、设置中额度用尽，以及接口失败和会话过期。同一浏览器套件随后验证浅色和深色主题下预算提示在 390px 与输入框两侧对齐，设置中的长文本在 390px 和 768px 换行，并可通过键盘打开和关闭个人中心。
 
 ### EMP-08 tool-present 与 fs-local
 
@@ -80,7 +80,7 @@ v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite �
 
 `pnpm exec vitest run packages/client/ui-artifacts/tests packages/client/ui-workspace/tests/config.host.spec.ts` 的 18 项通过，覆盖 owner、访客权限和附件校验。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-artifacts.e2e.ts` 验证工作区文件改写后，预览和下载仍取得发布时的文件名与内容。使用已构建的 CLI 运行 `node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs deploy/agentos-runtime/smoke.test.mjs`，17 项通过，覆盖员工 Web、WebSocket 及产物列表。Chromium 复跑也验证了按文件类型和发布时间筛选后能读取同一封存版本。
 
-仅 owner 可调用 `api/artifacts.officePreview`。接口把封存的 Office 原件送入已安装的 Office Kit，再呈现 PDF。输入和预览均限制为 16 MiB，默认在 A 端 12 秒代理时限内给转换留 10 秒。原件下载读取封存的 Office 文件。最终定向包测试 800 项通过，7 个文件中的 20 项 Chromium 回放通过，包括工作区 DOCX 被覆盖后仍能预览封存版本。
+仅 owner 可调用 `api/artifacts.officePreview`。接口把封存的 Office 原件送入已安装的 Office Kit，再呈现 PDF。输入和预览均限制为 16 MiB，默认在 A 端 12 秒代理时限内给转换留 10 秒。原件下载读取封存的 Office 文件。最终定向包测试 800 项通过，7 个文件中的 20 项 Chromium 回放通过，包括工作区 DOCX 被覆盖后仍能预览封存版本。断开外部网络的 Linux arm64 打包镜像也返回了逐字节一致的封存 DOCX，镜像内的原生 Office Kit 从封存原件转出完整的 11,576 字节 PDF。
 
 PNG、JPEG、GIF 和 WebP 预览从 `api/artifacts.download` 读取同一封存版本，预览上限为 16 MiB。`pnpm exec vitest run packages/client/ui-artifacts/tests` 通过 79 项，插件源码的定向覆盖率为 100%。完整构建和产物 Chromium 场景通过，验证修改工作区 PNG 后仍可解码封存原图，以及关闭预览时释放图片 URL。
 
@@ -94,11 +94,11 @@ PNG、JPEG、GIF 和 WebP 预览从 `api/artifacts.download` 读取同一封存�
 
 点击**全部已读**可确认工作区当前保留的消息。仅 owner 可调用 `employeeInbox.markAllRead`。Host 捕获产物发布序号和自动化消息标识，一次原子写入保存已读状态。捕获之后到达的通知保持未读，即使时间戳相同。再次确认仍保留首次已读时间，兼容现有逐条已读记录。扩展的 Host 和客户端定向检查通过 49 项，通知插件的定向源码覆盖率为 100%。完整构建及两项 Chromium 通知检查通过，覆盖后到的发布记录和新的浏览器上下文。
 
-消息导航显示当前未读总数。仅 owner 可调用 `employeeInbox.unreadCount`。Host 对同一实例内获授权的产物发布与去重后的自动化消息，使用列表共用的持久已读记录统计总数。新投递、标记已读和重连时刷新计数。窄侧栏在未读超过 99 时显示 99+，无障碍描述仍提供精确数字。 Chromium 回放验证打开消息页前显示 2 条，全部已读后角标消失，随后发布新产物时显示 1 条。
+消息导航显示当前未读总数。仅 owner 可调用 `employeeInbox.unreadCount`。Host 对同一实例内获授权的产物发布与去重后的自动化消息，使用列表共用的持久已读记录统计总数。新投递、标记已读和重连时刷新计数。窄侧栏在未读超过 99 时显示 99+，无障碍描述仍提供精确数字。Chromium 回放验证打开消息页前显示 2 条，全部已读后角标消失，随后发布新产物时显示 1 条。打包镜像挂载同一数据卷重启后，产物消息保留原已读时间，唯一未读项是停机期间到期的自动化通知。标记后再次重启，两个已读时间、两个会话、封存原件和投递回执均可读取。
 
 ### EMP-05 与 EMP-10 AgentOS Runtime
 
-[员工配置](../deploy/agentos-runtime/README.zh.md)在实例 ID 与 BFF 代理的实例 Web 路径匹配时启用员工壳、产物及通知。实例各自保存会话、附件和已读标记。`pnpm run build` 的 10 项检查通过，最终 Chromium 回放通过 7 个文件中的 21 项。使用构建后的 CLI 运行 Runtime 模型目录与冒烟检查，共 17 项通过，覆盖鉴权 Web、WebSocket、产物、通知及两个内置预设。本地 Linux arm64 镜像从干净的源码归档构建，清单摘要为 `sha256:3588c05fe238c489314259e6859b898c6f360b5d25c3b2e03a7b78cce78da444`。`org.opencontainers.image.revision` 标签记录实际构建提交。该镜像用 `--network none` 通过 17 项检查，包含实际打包的产物搜索、未读计数和批量已读接口。Chromium 另验证了栅格图片预览。同一镜像通过 A 端本地配对验收的 64 项断言。两名隔离测试员工走实际密码登录、会话刷新、工作台 Cookie 和 HTTP、WebSocket 代理。两个独立 Chromium 上下文也使用 A 端现有编译产物提交了员工登录表单，并跳转到各自的 DSH 实例。两人只能读取本人的资料、预算、会话历史、消息和封存产物原件。7 项浏览器断言覆盖双人登录、38/40 元时的 95% 预警、63/60 元时的用尽提醒，以及未读角标和全部已读。A 端代理同时验证一人逐条标记已读后，另一人的未读数维持原值。跨实例访问被拒绝，一人退出后仅该员工的工作台访问失效。OpenSandbox 地址发现和预算网关使用隔离测试夹具。配套部署后仍需两名真实员工账号验收。
+[员工配置](../deploy/agentos-runtime/README.zh.md)在实例 ID 与 BFF 代理的实例 Web 路径匹配时启用员工壳、产物及通知。实例各自保存会话、附件和已读标记。`pnpm run build` 的 10 项检查通过，该镜像对应版本的 Chromium 合并回放通过 7 个文件中的 21 项。使用构建后的 CLI 运行 Runtime 模型目录与冒烟检查，共 17 项通过，覆盖鉴权 Web、WebSocket、产物、通知及两个内置预设。本地 Linux arm64 镜像从干净的源码归档构建，清单摘要为 `sha256:3588c05fe238c489314259e6859b898c6f360b5d25c3b2e03a7b78cce78da444`。`org.opencontainers.image.revision` 标签记录实际构建提交。该镜像用 `--network none` 通过 17 项检查，包含实际打包的产物搜索、未读计数和批量已读接口。Chromium 另验证了栅格图片预览。同一镜像通过 A 端本地配对验收的 64 项断言。两名隔离测试员工走实际密码登录、会话刷新、工作台 Cookie 和 HTTP、WebSocket 代理。两个独立 Chromium 上下文也使用 A 端现有编译产物提交了员工登录表单，并跳转到各自的 DSH 实例。两人只能读取本人的资料、预算、会话历史、消息和封存产物原件。7 项浏览器断言覆盖双人登录、38/40 元时的 95% 预警、63/60 元时的用尽提醒，以及未读角标和全部已读。A 端代理同时验证一人逐条标记已读后，另一人的未读数维持原值。跨实例访问被拒绝，一人退出后仅该员工的工作台访问失效。OpenSandbox 地址发现和预算网关使用隔离测试夹具。配套部署后仍需两名真实员工账号验收。
 
 最终合并定向覆盖率检查通过 18 个测试文件中的 247 项。V8 测得三项新增插件、共用 PDF 阅读器及两个新增 Schedule 读取模块的语句、分支、函数和行覆盖率均为 100%。用例覆盖访问授权、取消读取、分页及已读状态持久化。
 

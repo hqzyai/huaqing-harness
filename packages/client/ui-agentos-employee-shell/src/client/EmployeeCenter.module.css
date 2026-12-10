@@ -96,6 +96,12 @@
   line-height: 22px;
 }
 
+.budgetNotice[data-composer-budget] {
+  box-sizing: border-box;
+  width: min(calc(100% - 2 * var(--dsh-composer-side-clearance)), var(--dsh-composer-card-max-width));
+  margin-inline: auto;
+}
+
 .budgetNotice[data-reached='true'] {
   color: var(--dsw-alias-state-error-primary);
   background: var(--dsw-alias-settings-card-fill);

@@ -3,11 +3,11 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { expect, it, onTestFailed, onTestFinished } from 'vitest'
 import { launchWebScaffold, watchConsole, webSnapshotMode } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, saveFailureShot, writeComposerDraft } from './support.ts'
 
 const OVERLAY = fileURLToPath(new URL('./model-only.overlay.yml', import.meta.url))
 
-it.skipIf(webSnapshotMode() === 'record')('reflects the assigned catalog in the composer', async () => {
+it.skipIf(webSnapshotMode() === 'record')('recovers a withdrawn model selection and keeps the draft', async () => {
   const scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, replayProviders: [] })
   onTestFinished(() => scaffold.close())
   const setModels = async (models: { id: string; name: string }[]): Promise<void> => {
@@ -48,5 +48,22 @@ it.skipIf(webSnapshotMode() === 'record')('reflects the assigned catalog in the 
   await menu.getByRole('menuitem', { name: /^Model/u }).click()
   await page.getByRole('menuitemradio', { name: 'Second model', exact: true }).click()
   await page.getByRole('button', { name: 'Select model, current Second model', exact: true }).waitFor()
+
+  const draft = 'Keep this draft when the model changes.'
+  const editor = page.locator('[data-composer-input]')
+  await writeComposerDraft(page, editor, draft)
+  await setModels([assigned])
+
+  const recover = page.getByRole('button', { name: 'Select model', exact: true })
+  await recover.click()
+  await menu.waitFor()
+  const available = menu.getByRole('menuitemradio', { name: 'Assigned model', exact: true })
+  await available.waitFor()
+  expect(await menu.getByRole('menuitemradio', { name: 'Second model', exact: true }).count()).toBe(0)
+  expect(await editor.innerText()).toBe(draft)
+  await available.click()
+  await fixed.waitFor()
+  expect(await fixed.isDisabled()).toBe(true)
+  expect(await editor.innerText()).toBe(draft)
   expect(tripwire.pageErrors).toEqual([])
 }, 60_000)

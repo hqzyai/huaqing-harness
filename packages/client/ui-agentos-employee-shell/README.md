@@ -27,7 +27,7 @@ The AgentOS Runtime enables these contributions for its employee Dashboard mount
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-The New Session headline, main composer, and Personal center read the version 1 response from `api/agentos/me` relative to the instance's `/web/` base. The existing same-origin Dashboard cookie authenticates the request. Visible contributions share overlapping reads. Hiding the page or removing the last reader cancels the request. Returning to the view reads again. The home uses its standard headline when the profile or display name is unavailable, and the composer displays a budget notice only after a successful read. The model gateway controls request admission.
+The New Session headline, main composer, and Personal center read the version 1 response from `api/agentos/me` relative to the instance's `/web/` base. The existing same-origin Dashboard cookie authenticates the request. Visible contributions share overlapping reads. Hiding the page or removing the last reader cancels the request. Returning to the view reads again. The home uses its standard headline when the profile or display name is unavailable, and the composer displays a budget notice only after a successful read. The notice aligns with the composer card as its width changes. The model gateway controls request admission.
 
 <a id="model-experience"></a>
 ## Model Experience
