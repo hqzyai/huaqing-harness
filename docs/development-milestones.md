@@ -4,7 +4,7 @@ English | [中文](development-milestones.zh.md)
 
 ## Goal and scope
 
-Deliver the employee Web plugins in `feat/add-plugin` and verify the employee profile as one Runtime image. A supplies employee login. This delivery covers the employee UI, business tasks, artifacts, inbox, automation, and Runtime composition. The experts and skills plugin and its entry actions are outside this delivery.
+Deliver the employee Web plugins in `feat/add-plugin` and verify the employee profile as one Runtime image. A supplies employee login. This delivery covers the employee UI, business tasks, artifacts, inbox, automation, and Runtime composition. The experts and skills plugin and its entry actions are outside this delivery. This milestone defers employee archive management and its acceptance.
 
 ## Plugin sequence
 
