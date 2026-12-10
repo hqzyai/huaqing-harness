@@ -65,7 +65,7 @@ function appendStandalone(session: Session): void {
     commandId: brandString<CommandId>('blank-cmd-1'), name: 'plan', args: '', source: { kind: 'user' },
   })
   session.append('plan/mode', { active: true })
-  session.append('command/done', { commandId: brandString<CommandId>('blank-cmd-1'), kind: 'success', text: 'Plan mode on.' })
+  session.append('command/done', { commandId: brandString<CommandId>('blank-cmd-1'), kind: 'success' })
   session.append('session/title', {
     title: 'standalone title', messageSeqs: [], source: { kind: 'fallback' },
   })
@@ -88,6 +88,16 @@ describe('summary blank = conversation not started', () => {
     expect(await listBlank(remote, session.id)).toBe(true)
     appendStandalone(session)
     expect(await listBlank(remote, session.id)).toBe(true)
+  })
+
+  it('keeps a command result in its own Session without a model turn', async () => {
+    const { ctx, remote, attach } = await harness()
+    const session = await createLiveSession(ctx, { id: brandString<SessionId>('ocr-result') })
+    await attach(session)
+    const commandId = brandString<CommandId>('ocr-1')
+    session.append('command/run', { commandId, name: 'ocr', source: { kind: 'user' } })
+    session.append('command/done', { commandId, kind: 'success', text: 'Recognized text' })
+    expect(await listBlank(remote, session.id)).toBe(false)
   })
 
   it('the first turn clears blank', async () => {

@@ -2,7 +2,7 @@
 import type { ChatNode } from './chat-nodes.ts'
 
 /**
- * Exclude complete system prompts, permission commands, and normal Team toggle receipts.
+ * Exclude complete system prompts, permission commands, and successful handoff receipts.
  * Section-attributed in-history system prompt updates and failed Team toggles remain visible.
  * @param node - projected Chat node.
  * @returns whether the node contributes a visible Chat row.
@@ -10,6 +10,7 @@ import type { ChatNode } from './chat-nodes.ts'
 export function isVisibleChatNode(node: ChatNode): boolean {
   if (node.kind === 'command') {
     if (node.data.name === 'permission') return false
+    if (node.data.name === 'ocr' && node.data.outcome?.kind === 'success' && !node.data.outcome.text) return false
     if (node.data.name === 'team' && node.data.outcome?.kind !== 'error') {
       const selection = node.data.args?.trim()
       if (selection === 'on' || selection === 'off') return false

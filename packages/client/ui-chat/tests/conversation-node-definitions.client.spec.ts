@@ -331,6 +331,15 @@ describe('built-in conversation node Definitions', () => {
     expect(chatViewDefinition.isActive?.(current)).toBe(false)
   })
 
+  it('activates the Conversation shell for a visible command result in a blank Session', () => {
+    const value = assembler([
+      at(1, 'command/run', { commandId: 'ocr-1', name: 'ocr', source: { kind: 'user' } }),
+      at(2, 'command/done', { commandId: 'ocr-1', kind: 'success', text: 'Recognized text' }),
+    ])
+
+    expect(chatViewDefinition.isActive?.(snapshot(value))).toBe(true)
+  })
+
   it('keeps the Turn rail projection current when a chunk updates one node in place', () => {
     const value = assembler([
       at(1, 'turn/start', { turn: 1 }),

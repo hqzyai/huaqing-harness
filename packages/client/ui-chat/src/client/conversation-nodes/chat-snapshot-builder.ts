@@ -1234,7 +1234,12 @@ function locationIdentity(location: ConversationLocation): string {
 export const chatViewDefinition: ConversationViewDefinition<ChatConversationViewNode, ChatSnapshot> = {
   target: 'chat',
   create: () => new ChatSnapshotBuilder(),
-  isActive: snapshot => snapshot.order.some(key => snapshot.nodes.get(key)?.kind !== 'command'),
+  isActive: snapshot => snapshot.order.some((key) => {
+    const node = snapshot.nodes.get(key)
+    if (node === undefined) return false
+    if (node.kind !== 'command') return true
+    return isVisibleChatNode(node) && Boolean(node.data.outcome?.text?.trim())
+  }),
 }
 
 /**
