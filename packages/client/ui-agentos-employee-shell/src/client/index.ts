@@ -9,6 +9,10 @@ import { IconUserOutlineMedium } from '@deepseek-ai/dsh-client-ui-primitives/cli
 import { createElement } from 'react'
 import { ComposerBudgetNotice, type ComposerBudgetNoticeInjected } from './BudgetNotice.tsx'
 import { EmployeeCenter, type EmployeeCenterInjected } from './EmployeeCenter.tsx'
+import type {} from '@deepseek-ai/dsh-client-ui-shortcuts/client'
+import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
+import { EmployeeMenu } from './EmployeeMenu.tsx'
+import { signOutEmployee } from './sign-out.ts'
 import { EmployeeGreeting } from './EmployeeGreeting.tsx'
 import { en, zh } from './locales.ts'
 import { loadEmployeeProfile, shareEmployeeProfileRead } from './personal-center.ts'
@@ -47,6 +51,22 @@ export function apply(ctx: Context): void {
     locale: NS,
     inject: () => ({ load }),
   }, EmployeeGreeting))
+  const shortcut = createSnapshotStore<ShortcutCatalogEntry | undefined>(undefined)
+  ctx.inject(['shortcutReference', 'shortcuts'], (scope) => {
+    const update = () => shortcut.set(scope.shortcuts.catalog.getSnapshot().find(row => row.id === 'shortcuts.open'))
+    scope.effect(() => {
+      update()
+      const unsubscribe = scope.shortcuts.catalog.subscribe(update)
+      return () => { unsubscribe(); shortcut.set(undefined) }
+    }, 'agentos-employee-shell: shortcut reference binding')
+  })
+  ctx.slots.inject('settings.launcher', () => ctx.slots.register({
+    name: 'settings.launcher', locale: NS,
+    inject: () => ({
+      load, hooks: { ...injected.hooks, shortcut },
+      openShortcuts: () => ctx.get('shortcutReference')?.open(), signOut: signOutEmployee,
+    }),
+  }, EmployeeMenu))
   const settingsNavigation = createSnapshotStore(false)
   ctx.inject(['settingsNavigation'], (scope) => {
     scope.effect(() => {

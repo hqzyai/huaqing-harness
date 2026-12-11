@@ -31,6 +31,12 @@
     },
     {
       "path": "../ui-slots"
+    },
+    {
+      "path": "../ui-shortcuts"
+    },
+    {
+      "path": "../shortcuts/tsconfig.client.json"
     }
   ]
 }

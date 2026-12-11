@@ -1,0 +1,6 @@
+- menu:
+  - menuitem "Monthly usage CN¥7.50 / CN¥40.00"
+  - menuitem "Personal settings"
+  - menuitem "Keyboard shortcuts"
+  - separator
+  - menuitem "Sign out"

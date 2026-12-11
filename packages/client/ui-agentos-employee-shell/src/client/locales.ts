@@ -2,6 +2,12 @@
 
 /** English employee shell copy. */
 export const en = {
+  menu: 'Employee menu',
+  usage: 'Monthly usage {used} / {limit}',
+  settings: 'Personal settings',
+  shortcuts: 'Keyboard shortcuts',
+  logout: 'Sign out',
+  logoutError: 'Could not sign out. Open the employee menu to try again.',
   greeting: 'Hello, {name}',
   title: 'Personal center',
   identity: 'Employee profile',
@@ -34,6 +40,12 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 
 /** Simplified Chinese employee shell copy. */
 export const zh: Record<keyof typeof en, string> = {
+  menu: '员工菜单',
+  usage: '本月用量 {used} / {limit}',
+  settings: '个人与设置',
+  shortcuts: '快捷键速查',
+  logout: '退出登录',
+  logoutError: '退出失败，请重新打开员工菜单重试',
   greeting: '你好，{name}',
   title: '个人中心',
   identity: '员工资料',

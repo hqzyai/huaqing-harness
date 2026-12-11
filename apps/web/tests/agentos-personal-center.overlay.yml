@@ -2,3 +2,5 @@
   disabled: false
 - id: ui-settings-models
   disabled: true
+- id: ui-settings-account
+  disabled: true

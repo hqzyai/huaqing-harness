@@ -76,6 +76,17 @@ export function shareEmployeeProfileRead(load: ReadEmployeeProfile): ReadEmploye
 }
 
 /**
+ * Resolve the current employee instance Web mount before contacting AgentOS.
+ * @param source - document base URI and current browser origin.
+ * @returns the validated same-origin mount or undefined outside an employee instance.
+ */
+export function employeeMount(source: { baseURI: string; origin: string }): URL | undefined {
+  const base = URL.parse(source.baseURI)
+  if (base && base.origin === source.origin && !base.username && !base.password
+    && ['https:', 'http:'].includes(base.protocol) && /\/agent-instances\/[^/]+\/web\/$/u.test(base.pathname)) return base
+}
+
+/**
  * Read the employee profile over the existing Dashboard session.
  * @param source - instance Web base URL and the current browser document origin.
  * @param signal - cancels the request and response read when its consumer closes or pauses.
@@ -85,14 +96,9 @@ export async function loadEmployeeProfile(
   source: { baseURI: string; origin: string },
   signal: AbortSignal,
 ): Promise<EmployeeProfileResult> {
-  const { baseURI, origin } = source
   try {
-    const base = new URL(baseURI)
-    if (base.origin !== origin || base.username !== '' || base.password !== ''
-      || (base.protocol !== 'https:' && base.protocol !== 'http:')
-      || !/\/agent-instances\/[^/]+\/web\/$/.test(base.pathname)) {
-      return { status: 'unavailable' }
-    }
+    const base = employeeMount(source)
+    if (!base) return { status: 'unavailable' }
     const endpoint = new URL('api/agentos/me', base)
     const response = await fetch(endpoint, {
       mode: 'same-origin',

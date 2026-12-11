@@ -84,6 +84,8 @@ v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite �
 
 ### EMP-06 ui-agentos-employee-shell
 
+员工插件接管侧边栏底部的账户入口。姓名、部门和本月人民币用量来自工作台接口。菜单复用个人中心和快捷键速查，退出登录先由 A 端撤销会话，再返回员工登录页。
+
 [员工壳插件](../packages/client/ui-agentos-employee-shell/README.zh.md)增加**设置 → 个人中心**，沿用工作台 Cookie 读取员工身份、部门和人民币预算。浏览器请求实例路径下的 `api/agentos/me`。面板关闭或隐藏后取消请求，临时故障可重试，会话过期时提示从 A 端员工入口重新打开。[Runtime 配置](../deploy/agentos-runtime/README.zh.md)仅在对应实例的 Web 路径启用此插件。独立首页也通过同一员工接口读取姓名，资料不可用时沿用默认标题。本期用量统一采用该接口的人民币月度预算。
 
 `pnpm exec vitest run packages/client/ui-agentos-employee-shell/tests` 的 21 项测试通过。`node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` 的 10 项测试通过。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-personal-center.e2e.ts` 验证了实际设置页面、带部署前缀的实例路径、预算临时故障和会话过期。首页新增问候、默认标题及输入框保留也在后续 Chromium 回放通过。A 当前 BFF 工作区的员工工作台协议和任务测试在隔离环境通过，共 14 项。
@@ -105,6 +107,8 @@ v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite �
 `dsh-fs` 声明受保护的 `readBytesAtVersion` 读取。共用的 `dsh-util-file-operations` 在读取已打开的文件前后校验预期元数据版本。上述文件系统和发布用例覆盖版本校验及封存文件路径。
 
 ### EMP-08 dsh-client-ui-artifacts
+
+工作站 WS01 已备好手动测试镜像 `employee-amd64-069b237535`。镜像通过 17 项离线 Runtime 检查。两名隔离测试员工分别在桌面和窄屏会话中下载了各自封存的 TXT。WS01 员工实例由操作者手动切换。
 
 会话交付卡片将封存文件的事件序号、文件序号、文件名和字节数传给产物插件。卡片和产物页共用下载操作并校验字节数。只记录路径的历史交付仍可预览。下载失败可在原卡片重试。
 

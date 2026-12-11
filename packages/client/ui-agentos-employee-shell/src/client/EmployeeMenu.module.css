@@ -1,0 +1,11 @@
+.root, .anchor { min-width: 0; width: 100%; }
+.trigger { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 8px; min-height: 44px; border: 0; border-radius: var(--dsw-radius-md); color: var(--dsw-alias-label-primary); background: transparent; font: inherit; text-align: start; cursor: pointer; }
+.trigger:hover, .trigger[aria-expanded='true'] { background: var(--dsw-alias-interactive-bg-hover); }
+.trigger:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: -2px; }
+.trigger[data-wide='false'] { justify-content: center; padding-inline: 0; }
+.avatar { flex: none; display: grid; place-items: center; height: 30px; width: 30px; border-radius: 50%; color: var(--dsw-alias-link); background: var(--dsw-alias-card-tile-fill); font-weight: 500; }
+.identity { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.identity strong, .identity small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.identity strong { font-size: 13px; font-weight: 500; }
+.identity small, .error { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.error { color: var(--dsw-alias-state-error-primary); }

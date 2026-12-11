@@ -18,6 +18,13 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   }
 }
 
+declare module '@deepseek-ai/cordis' {
+  interface Context {
+    /** Open the same keyboard shortcut reference as the keyboard command. */
+    shortcutReference: { open(): void }
+  }
+}
+
 /** Required command, locale, and slot services. */
 export const inject = ['shortcuts', 'locale', 'slots']
 
@@ -30,6 +37,7 @@ export function apply(ctx: Context): void {
   const t = ctx.locale.bind('shortcuts')
   const handle = createShortcutsStore()
   const instance = handle.create()
+  ctx.provide('shortcutReference', { open: () => instance.actions.open() })
   const store: typeof handle = { ...handle, create: () => instance }
   const edit: typeof ctx.shortcuts.edit = (...args) => ctx.shortcuts.edit(...args)
   const recording = (active: boolean) => ctx.shortcuts.recording(active)

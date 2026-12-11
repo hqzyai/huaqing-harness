@@ -84,6 +84,8 @@ The automation task page observes requests to open the Records tab through the S
 
 ### EMP-06 ui-agentos-employee-shell
 
+The employee shell supplies the sidebar account launcher. It reads the employee name, department and CNY monthly budget from the Dashboard, opens the existing personal center and shortcut reference, and submits sign-out to A before redirecting to employee login.
+
 The [employee shell plugin](../packages/client/ui-agentos-employee-shell/README.md) adds **Settings → Personal center**. It reads identity, department and CNY budget using the existing Dashboard Cookie. Browser requests are scoped to the instance-relative `api/agentos/me` route. The view aborts its request when it closes or becomes hidden, offers retry for temporary errors, and prompts the employee to reopen the A workspace when the session expires. The [Runtime profile](../deploy/agentos-runtime/README.md) enables the plugin only for its configured instance Web mount. The standalone home also greets the employee by their confirmed display name. It reads the same employee endpoint while visible and keeps the default conversation headline if a name is unavailable. The monthly CNY budget from that endpoint is the usage display for this delivery.
 
 `pnpm exec vitest run packages/client/ui-agentos-employee-shell/tests` passed 21 tests. `node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs` passed 10 tests. `DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-personal-center.e2e.ts` exercised the built settings UI, a prefixed instance URL, a temporary budget failure and an expired session. The subsequent Chromium replay also checked the home greeting, fallback headline, and retained composer. The current A BFF working tree passed its employee Dashboard contract test and task suite in an isolated environment, 14 tests in total.
@@ -105,6 +107,8 @@ The [present tool](../packages/deliverables/tool-present/README.md) can seal an 
 `dsh-fs` declares the guarded `readBytesAtVersion` read. The shared `dsh-util-file-operations` reader verifies the expected metadata version before and after reading the open file. The filesystem and publication tests above exercise the version check and the sealed file path.
 
 ### EMP-08 dsh-client-ui-artifacts
+
+WS01 holds the manual-test image `employee-amd64-069b237535`. Its 17 offline Runtime checks passed. Two isolated employees downloaded their own sealed TXT from the conversation on desktop and narrow screens. Existing WS01 employee instances were left for manual selection.
 
 Conversation delivery cards expose each sealed file’s event sequence, index, name, and byte count to the Artifacts download action. The action uses the same verified download as the catalog. Path-only deliveries keep their preview. Failed downloads can be retried on the card.
 

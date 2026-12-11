@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url'
 import type { Locator, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { expect, it, onTestFailed, onTestFinished } from 'vitest'
-import { launchWebScaffold, watchConsole, webSnapshotMode } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, openSettings, saveFailureShot, startWithSessionPanelHidden, writeComposerDraft } from './support.ts'
+import { compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode } from './scaffold.ts'
+import { connectFreshWorkspace, newEnglishPage, saveFailureShot, startWithSessionPanelHidden, writeComposerDraft } from './support.ts'
 
 const OVERLAY = fileURLToPath(new URL('./agentos-personal-center.overlay.yml', import.meta.url))
 const MOUNT = '/api/agent-instances/employee-instance/web/'
@@ -29,8 +29,8 @@ const personalCenter = {
 
 /** Open the contributed section through the real Settings navigation. */
 async function openPersonalCenter(page: Page): Promise<void> {
-  await openSettings(page, 'en')
-  await page.getByRole('button', { name: 'Personal center', exact: true }).click()
+  await page.getByRole('button', { name: /^Employee menu/u }).click()
+  await page.getByRole('menuitem', { name: 'Personal settings', exact: true }).click()
 }
 
 it.skipIf(webSnapshotMode() === 'record')('greets the employee, reports monthly budget limits, and handles unavailable profile data', async () => {
@@ -76,7 +76,7 @@ it.skipIf(webSnapshotMode() === 'record')('greets the employee, reports monthly 
   status = 200
   budget = { ...budget, used_budget: 40, remaining_budget: 0, usage_ratio: 1 }
   await retry.click()
-  await page.getByText('Operations team', { exact: true }).waitFor()
+  await panel.getByText('Operations team', { exact: true }).waitFor()
   expect(await page.getByText('employee@example.test', { exact: true }).isVisible()).toBe(true)
   const reached = 'You’ve reached your monthly budget limit. Contact your administrator if you need a higher limit.'
   await panel.getByRole('status').filter({ hasText: reached }).waitFor()
@@ -96,7 +96,7 @@ it.skipIf(webSnapshotMode() === 'record')('greets the employee, reports monthly 
   await panel.getByRole('alert')
     .getByText('Your workspace session has expired. Reopen the workspace from the AgentOS employee portal.', { exact: true }).waitFor()
   expect(await page.getByText('employee@example.test', { exact: true }).count()).toBe(0)
-  expect(requests).toBe(5)
+  expect(requests).toBe(7)
   expect(tripwire.pageErrors).toEqual([])
 }, 60_000)
 
@@ -195,3 +195,42 @@ it.skipIf(webSnapshotMode() === 'record')('opens Personal center from the compos
   }
   expect(tripwire.pageErrors).toEqual([])
 }, 60_000)
+
+it.skipIf(webSnapshotMode() === 'record')('opens the employee account menu and signs out through A', async () => {
+  const scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, publicMount: { prefix: MOUNT } })
+  onTestFinished(() => scaffold.close())
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await newEnglishPage(browser)
+  await page.route('**/web/api/agentos/me', route => route.fulfill({ json: personalCenter }))
+  const logout = new URL('../../../auth/logout', scaffold.baseUrl)
+  expect(logout.pathname).toBe('/api/auth/logout')
+  let attempts = 0
+  await page.route(logout.href, (route) => {
+    expect(route.request().method()).toBe('POST')
+    return route.fulfill(++attempts === 1 ? { status: 503 } : { json: { status: 'ok' } })
+  })
+  await page.route('**/app/client/login', route => route.fulfill({ contentType: 'text/html', body: '<title>Employee login</title>' }))
+  await page.goto(scaffold.authenticatedUrl)
+  const account = page.getByRole('button', { name: 'Employee menu · Test employee', exact: true })
+  await account.getByText('Operations team', { exact: true }).waitFor()
+  await account.click()
+  const menu = page.getByRole('menu')
+  await menu.getByRole('menuitem', { name: /Monthly usage.*7.50.*40.00/u }).waitFor()
+  const expected = fileURLToPath(new URL('./expected/agentos-employee-menu.expected.md', import.meta.url))
+  await compareOrRefreshGolden(expected, await menu.ariaSnapshot(), webSnapshotMode())
+  await menu.getByRole('menuitem', { name: /Keyboard shortcuts/u }).click()
+  await page.getByRole('dialog').waitFor()
+  await page.keyboard.press('Escape')
+  await account.click()
+  await page.getByRole('menuitem', { name: /Monthly usage/u }).click()
+  await page.getByRole('region', { name: 'Personal center' }).waitFor()
+  await page.keyboard.press('Escape')
+  await account.click()
+  await menu.getByRole('menuitem', { name: 'Sign out' }).click()
+  await page.getByRole('alert').filter({ hasText: 'Could not sign out' }).waitFor()
+  await account.click()
+  await menu.getByRole('menuitem', { name: 'Sign out' }).click()
+  await page.waitForURL('**/app/client/login')
+  expect(attempts).toBe(2)
+}, 90_000)

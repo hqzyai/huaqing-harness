@@ -9,7 +9,9 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The New Session home greets you by your Dashboard display name when it is available. Open **Settings → Personal center** in an AgentOS employee Dashboard to see your name, email, department, and monthly budget. The budget shows the amount used, limit, and remaining amount in Chinese yuan, along with the reset time. An uncapped budget displays **Unlimited**. The Personal center and main composer show a warning when usage reaches 95% of a finite budget and display a separate notice when the budget is exhausted.
+The New Session home greets you by your Dashboard display name when it is available. Open **Employee menu → Personal settings** in an AgentOS employee Dashboard to see your name, email, department, and monthly budget. The budget shows the amount used, limit, and remaining amount in Chinese yuan, along with the reset time. An uncapped budget displays **Unlimited**. The Personal center and main composer show a warning when usage reaches 95% of a finite budget and display a separate notice when the budget is exhausted.
+
+The sidebar shows the signed-in employee’s display name and department. Open their menu to refresh monthly usage, open Personal center or the keyboard shortcut reference, or sign out through AgentOS. A successful sign-out returns the employee to the A-side login page.
 
 ## Table of Contents
 
