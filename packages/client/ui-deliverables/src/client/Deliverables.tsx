@@ -135,6 +135,7 @@ export function Deliverables({
           host={host === 'error' ? null : host} t={t} openFile={openFile}
           contextMenuProps={getTriggerProps({ kind: 'file', value: { sessionId, path: file.path } })}
           actions={renderSlot('deliverables.file.actions', {
+            ...(file.publication === undefined ? {} : { publication: file.publication }),
             actionUrl: presentedFileUrl(sessionId, file.seq, file.index),
             available: host !== null && host !== 'error' && host.available,
             pending: states[presentedFileUrl(sessionId, file.seq, file.index)] === 'opening'

@@ -41,7 +41,7 @@ export interface ArtifactPanelInjected {
   /** Open the Session that published a version. */
   readonly openSource: (sessionId: ArtifactReceipt['sessionId']) => void
   /** Request a browser download of the verified publication. */
-  readonly download: (item: ArtifactListItem, signal: AbortSignal) => Promise<void>
+  readonly download: (item: Pick<ArtifactListItem, 'receipt' | 'bytes' | 'name'>, signal: AbortSignal) => Promise<void>
   /** Read the same publication version or its derived PDF for the preview. */
   readonly readFile: (item: ArtifactListItem, signal: AbortSignal) => Promise<Blob>
   readonly hooks: {

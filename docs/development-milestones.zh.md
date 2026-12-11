@@ -106,6 +106,8 @@ v3 源码在隔离检出通过 1,619 项 Schedule 测试和 97 项 JSON/SQLite �
 
 ### EMP-08 dsh-client-ui-artifacts
 
+会话交付卡片将封存文件的事件序号、文件序号、文件名和字节数传给产物插件。卡片和产物页共用下载操作并校验字节数。只记录路径的历史交付仍可预览。下载失败可在原卡片重试。
+
 [产物插件](../packages/client/ui-artifacts/README.zh.md)从实例各会话持久保存的文件发布记录重建分页索引。仅 owner 可调用 `artifacts.list` 获取文件名、大小、发布时间和来源会话凭据。实例路径下的 `api/artifacts.download` 为下载、文本和 PDF 预览读取同一封存版本。PDF 复用文档预览的 Worker，每次渲染一页。列表按文件类型和发布时间筛选后再分页，可刷新首屏。员工 Runtime 只在已识别的实例 Web 路径启用插件。发布限于实例工作区，单次默认最多封存 16 MiB。
 
 `pnpm exec vitest run packages/client/ui-artifacts/tests packages/client/ui-workspace/tests/config.host.spec.ts` 的 18 项通过，覆盖 owner、访客权限和附件校验。`DSH_SNAPSHOT=replay pnpm run test:web:built apps/web/tests/agentos-artifacts.e2e.ts` 验证工作区文件改写后，预览和下载仍取得发布时的文件名与内容。使用已构建的 CLI 运行 `node --test deploy/agentos-runtime/catalog.test.mjs deploy/agentos-runtime/live-catalog.test.mjs deploy/agentos-runtime/smoke.test.mjs`，17 项通过，覆盖员工 Web、WebSocket 及产物列表。Chromium 复跑也验证了按文件类型和发布时间筛选后能读取同一封存版本。

@@ -6,7 +6,7 @@
  * the closing prose.
  */
 import { isAbsoluteWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path'
-import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/types'
+import { isAppendSurfaceEvent, type SessionSeq } from '@deepseek-ai/dsh-session/types'
 import type { TurnTailOwnerProps } from '@deepseek-ai/dsh-client-ui-chat/client'
 import type { ConversationNodeDefinition } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { MarkdownFileMentions } from '@deepseek-ai/dsh-client-ui-primitives/client'
@@ -18,6 +18,13 @@ import { basename, isPresentedData, isPresentedFile } from '../presented.ts'
 export interface PresentedPath extends PresentedFile {
   readonly seq: number
   readonly index: number
+  /** Recorded only for a sealed file at these coordinates. */
+  readonly publication?: {
+    readonly eventSeq: SessionSeq
+    readonly fileIndex: number
+    readonly name: string
+    readonly bytes: number
+  }
 }
 
 interface ProducedPath {
@@ -189,12 +196,19 @@ export const deliverablesDefinition: ConversationNodeDefinition<DeliverablesStat
   update: (context, match) => {
     if (match.event.type === 'workspace/changes') return { ...context.state, changes: { seq: match.event.seq } }
     if (match.event.type === 'deliverables/presented') {
-      const { files } = match.event.data
+      const { files, snapshots } = match.event.data
       const seq = match.event.seq
       const presented: PresentedPath[] = []
       for (let index = 0; index < files.length; index += 1) {
         const file = files[index]
-        if (isPresentedFile(file)) presented.push({ ...file, seq, index })
+        if (!isPresentedFile(file)) continue
+        const snapshot = snapshots?.[index]
+        presented.push({
+          ...file, seq, index,
+          ...(snapshot === undefined ? {} : {
+            publication: { eventSeq: seq, fileIndex: index, name: snapshot.name, bytes: snapshot.bytes },
+          }),
+        })
       }
       if (presented.length === 0) return context.state
       return { ...context.state, presented: [...context.state.presented ?? [], ...presented] }

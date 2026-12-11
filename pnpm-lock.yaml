@@ -4880,6 +4880,9 @@ importers:
       '@deepseek-ai/dsh-client-test-runtime':
         specifier: workspace:*
         version: link:../../test-support/client-runtime
+      '@deepseek-ai/dsh-client-ui-deliverables':
+        specifier: workspace:*
+        version: link:../ui-deliverables
       '@deepseek-ai/dsh-client-ui-file-actions':
         specifier: workspace:*
         version: link:../ui-file-actions

@@ -40,7 +40,7 @@ function artifactFileUrl(path: string, receipt: ArtifactReceipt): URL {
  * @param signal - cancels this read when its panel closes.
  * @returns the exact published file as a browser Blob.
  */
-export async function readPublishedFile(item: ArtifactListItem, signal: AbortSignal): Promise<Blob> {
+export async function readPublishedFile(item: Pick<ArtifactListItem, 'receipt' | 'bytes'>, signal: AbortSignal): Promise<Blob> {
   const response = await fetchArtifact(artifactDownloadUrl(item.receipt), signal)
   if (!response.ok || response.headers.get('content-length') !== String(item.bytes)) {
     throw new Error('Published file is unavailable')

@@ -6,7 +6,7 @@ import { chromium } from 'playwright'
 import { expect, it, onTestFailed, onTestFinished } from 'vitest'
 import type {} from '@deepseek-ai/dsh-attachment'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { createUserMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
+import { createAssistantMessage, createUserMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
 import { SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session-title'
 import type {} from '@deepseek-ai/dsh-tool-present/types'
@@ -60,8 +60,21 @@ async function seedPublication(scaffold: WebScaffold) {
     files: [{ path: sourcePath }, { path: pdfPath }, { path: officePath }, { path: imagePath }],
     snapshots: [attachment, pdf, office, image],
   })
+  session.append('step/start', { turn: 1, step: 1 })
+  session.append('assistant/message', {
+    turn: 1, step: 1, stream: [],
+    message: createAssistantMessage({
+      content: [{ type: 'text', text: 'Your files are ready.' }], source: { provider: 'agentos', model: 'employee' },
+    }),
+  }, { surfaceOp: 'append' })
+  session.append('step/end', { turn: 1, step: 1 })
   session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
 
+  session.append('turn/start', { turn: 2 })
+  session.append('deliverables/presented', {
+    turn: 2, callId: brandString<ToolCallId>('legacy-report'), files: [{ path: sourcePath }],
+  })
+  session.append('turn/end', { turn: 2, reason: { kind: 'completed' } })
   const writer = await scaffold.ctx.sessionPersistence.create({
     version: SESSION_FORMAT_VERSION,
     id: SESSION_ID,
@@ -285,6 +298,30 @@ it.skipIf(webSnapshotMode() === 'record')('opens the artifact source after the d
   } finally {
     releaseCatalog.resolve(undefined)
   }
-  await page.getByText('Publish the report.', { exact: true }).waitFor({ timeout: 20_000 })
+  await page.getByText('Your files are ready.', { exact: true }).waitFor({ timeout: 20_000 })
+  const turn = page.locator('[data-turn-tail="1"]')
+  const saveText = turn.getByRole('button', { name: `Download ${FILE}`, exact: true })
+  await saveText.waitFor()
+  await page.reload()
+  await saveText.waitFor()
+  expect(await turn.getByRole('button', { name: /^Download /u }).count()).toBe(4)
+  const legacy = page.locator('[data-turn-tail="2"] [data-presented-file]')
+  await legacy.waitFor()
+  expect(await legacy.getByRole('button', { name: /^Download /u }).count()).toBe(0)
+  const expected = fileURLToPath(new URL('./expected/agentos-delivery-download.expected.md', import.meta.url))
+  await compareOrRefreshGolden(expected, await saveText.ariaSnapshot(), webSnapshotMode())
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await saveText.locator('svg').isVisible()).toBe(true)
+  expect(await saveText.evaluate(element => element.getBoundingClientRect().right <= document.documentElement.clientWidth)).toBe(true)
+  await page.route('**/api/artifacts.download?*', route => route.fulfill({ status: 503 }), { times: 1 })
+  await saveText.click()
+  await saveText.getByRole('alert').waitFor()
+  const [saved] = await Promise.all([page.waitForEvent('download'), saveText.press('Enter')])
+  expect(saved.suggestedFilename()).toBe(FILE)
+  expect(await readFile(await saved.path(), 'utf8')).toBe(PUBLISHED)
+  const saveImage = turn.getByRole('button', { name: `Download ${PNG}`, exact: true })
+  const [savedImage] = await Promise.all([page.waitForEvent('download'), saveImage.click()])
+  expect(savedImage.suggestedFilename()).toBe(PNG)
+  expect(await readFile(await savedImage.path())).toEqual(PUBLISHED_PNG)
   expect(tripwire.pageErrors).toEqual([])
 }, 90_000)

@@ -12,6 +12,7 @@ import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import artifactsRemote from '@deepseek-ai/dsh-client-ui-artifacts/remote'
 import { createElement } from 'react'
+import { DeliveryDownload } from './DeliveryDownload.tsx'
 import { ArtifactPanel, type ArtifactPanelInjected } from './ArtifactListPage.tsx'
 import { en, namespace, zh } from './locales.ts'
 import { artifactDownloadUrl, readArtifactPreview, readPublishedFile } from './published-file.ts'
@@ -58,6 +59,9 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
       },
     }
     scope.remoteAccess.whenAccess('artifacts/list', function* () {
+      yield scope.slots.inject('deliverables.file.actions', () => scope.slots.register({
+        name: 'deliverables.file.actions', id: 'artifact-download', locale: namespace, inject: () => ({ download: face.download }),
+      }, DeliveryDownload))
       yield scope.slots.inject('main', () => scope.slots.register({
         name: 'main', key: PANEL_ID, locale: namespace, inject: () => face,
       }, ArtifactPanel))

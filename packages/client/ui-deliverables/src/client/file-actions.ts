@@ -1,4 +1,5 @@
 /** Native file-action contribution shared by delivery cards and change review. */
+import type { PresentedPath } from './turn-deliverables.ts'
 import type { PresentedOpenOutcome } from './present-open.ts'
 import type { PresentedAction } from '../presented.ts'
 
@@ -11,6 +12,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
       owner: {
         /** Authenticated document-relative action route carrying Session event coordinates. */
         readonly actionUrl: string
+        /** Sealed attachment metadata, available only on published delivery cards. */
+        readonly publication?: NonNullable<PresentedPath['publication']>
         readonly available: boolean
         readonly pending: boolean
         /** Execute the selected native action, publish status on the owning file surface, and report what settled. */

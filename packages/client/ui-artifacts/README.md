@@ -11,6 +11,8 @@ English | [中文](README.zh.md)
 
 Open **Artifacts** to search by filename or source conversation title, filter by file type or publication date, and refresh the list. Each row shows the file name, size, publication time, and the current source conversation title when available. Select the source to open the conversation when the Workspace catalog is ready. An unavailable source keeps the Artifacts page open and shows a notice. Preview supported files or download the sealed version. Sealed files remain available when the source is archived. Restore the Session in Workspace before opening it from Artifacts.
 
+Each sealed file also has a download button on its delivery card below the conversation reply. The card downloads the version published in that turn, including after the conversation is reopened.
+
 ## Table of Contents
 
 - [Use this package](#use-this-package)

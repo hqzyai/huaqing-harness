@@ -11,6 +11,8 @@ English | [中文](README.zh.md)
 
 This package renders the changed-files card a finished turn ends with — the files the turn changed, with the Host's line counts, each opening the turn's review tab on that file — plus cards for explicitly delivered files, and links matching inline-code references in the closing prose so a mentioned file opens in the right Sidebar. Listed and linked paths come from the recorded summary, successful mutations, and explicit deliveries, never from the prose. Only the shipped Web patch loads this package; removing its cordis.yml entry removes the guidance, cards, and prose links together.
 
+With [Artifacts](../ui-artifacts/README.md) enabled, each sealed delivery offers a download on its card, including on Hosts without a desktop.
+
 ## Table of Contents
 
 - [Use this package](#use-this-package)

@@ -30,6 +30,9 @@
       "path": "../locale/tsconfig.client.json"
     },
     {
+      "path": "../ui-deliverables/tsconfig.client.json"
+    },
+    {
       "path": "../ui-file-actions"
     },
     {
