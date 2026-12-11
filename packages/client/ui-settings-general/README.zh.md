@@ -3,7 +3,7 @@ description: "dsh Web 客户端的设置外壳、无特定功能归属文案与�
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-settings-general
+# @hqzyai/dsh-client-ui-settings-general
 
 [English](README.md) | 中文
 
@@ -71,7 +71,7 @@ Web 与桌面端的通用设置底部显示当前发布版本，使用构建注�
 
 ```tsx ignore-check
 import type { PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { SettingsGeneralItemOwnerProps } from '@deepseek-ai/dsh-client-ui-settings/client'
+import type { SettingsGeneralItemOwnerProps } from '@hqzyai/dsh-client-ui-settings/client'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {

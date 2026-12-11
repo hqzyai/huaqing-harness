@@ -95,7 +95,7 @@ export function watchSummaries(agent: Agent): void {
 
 ```yaml
 - id: llm-router
-  name: '@deepseek-ai/dsh-llm-pi-ai'
+  name: '@hqzyai/dsh-llm-pi-ai'
   config:
     providers:
       openai:
@@ -117,12 +117,12 @@ export function watchSummaries(agent: Agent): void {
   config:
     default: standard
 - id: preset-standard
-  name: '@deepseek-ai/dsh-agent-preset'
+  name: '@hqzyai/dsh-agent-preset'
   config:
     id: standard
     plugins: []
 - id: preset-review
-  name: '@deepseek-ai/dsh-agent-preset'
+  name: '@hqzyai/dsh-agent-preset'
   config:
     id: review
     plugins: []

@@ -1,6 +1,6 @@
 /** Availability, voices, planning, segment synthesis, and the audition through the read-aloud Remote methods. */
 import { Context } from '@deepseek-ai/cordis'
-import type { MessageId } from '@deepseek-ai/dsh-llm/types'
+import type { MessageId } from '@hqzyai/dsh-llm/types'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import TextToSpeech, { SpeechSynthesisError } from '@deepseek-ai/dsh-text-to-speech'
 import type { SynthesisAvailability, SynthesisProvider, SynthesisProviderId } from '@deepseek-ai/dsh-text-to-speech/types'

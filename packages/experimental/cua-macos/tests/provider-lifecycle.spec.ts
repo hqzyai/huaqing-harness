@@ -24,13 +24,13 @@ import * as Cua from '@deepseek-ai/dsh-cua'
 import { CuaConfig, installCua } from '@deepseek-ai/dsh-cua'
 import { createConfigProjector } from '@deepseek-ai/dsh-app-boot/src/config-schema/projector.ts'
 import LocalAttachmentStore from '@deepseek-ai/dsh-attachment-local'
-import FileSystem from '@deepseek-ai/dsh-fs-local'
+import FileSystem from '@hqzyai/dsh-fs-local'
 import UserQuestions, { UserQuestionError } from '@deepseek-ai/dsh-user-questions'
 import NodeRuntime, { type Config as NodeRuntimeConfig } from '@deepseek-ai/dsh-ptc-runtime-node'
 import { PtcToolRegistry } from '@deepseek-ai/dsh-tool-registry-ptc'
 import Sandbox from '@deepseek-ai/dsh-sandbox-local'
 import SandboxPolicy from '@deepseek-ai/dsh-sandbox-policy'
-import { LlmAdapter, LlmError, type ToolCallId, type LlmResolvedModelInfo, type StreamChunk, createUserMessage } from '@deepseek-ai/dsh-llm'
+import { LlmAdapter, LlmError, type ToolCallId, type LlmResolvedModelInfo, type StreamChunk, createUserMessage } from '@hqzyai/dsh-llm'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import Subprocess from '@deepseek-ai/dsh-subprocess'
 import SubprocessLocal from '@deepseek-ai/dsh-subprocess-local'
@@ -223,7 +223,7 @@ async function setup(
 async function thinkingTurn(f: Awaited<ReturnType<typeof setup>>) {
   const entered: PromiseWithResolvers<void> = Promise.withResolvers()
   class WaitingModel extends LlmAdapter {
-    async * stream(options: import('@deepseek-ai/dsh-llm').GenerateOptions): AsyncIterable<StreamChunk> {
+    async * stream(options: import('@hqzyai/dsh-llm').GenerateOptions): AsyncIterable<StreamChunk> {
       entered.resolve()
       await new Promise<void>((resolve) => {
         if (options.signal?.aborted) resolve()

@@ -7,7 +7,7 @@
  * shipped permission control is shadowed here, because the owner's own preset for the Session is
  * not this reader's permission and offering it would offer a change nothing may make.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/src/client/viewer-permission
+ * @module @hqzyai/dsh-experimental-liveshare/src/client/viewer-permission
  */
 
 import { useSyncExternalStore, type ReactNode } from 'react'

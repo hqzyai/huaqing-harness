@@ -33,7 +33,7 @@
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/dsh-compaction": "workspace:*",
     "@deepseek-ai/dsh-deepseek-llm-api-extensions": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
+    "@hqzyai/dsh-llm": "workspace:*",
     "@deepseek-ai/dsh-session": "workspace:*"
   },
   "peerDependenciesMeta": {
@@ -45,7 +45,7 @@
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/dsh-compaction": "workspace:*",
     "@deepseek-ai/dsh-deepseek-llm-api-extensions": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
+    "@hqzyai/dsh-llm": "workspace:*",
     "@deepseek-ai/dsh-session": "workspace:*"
   },
   "dependencies": {

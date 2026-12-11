@@ -10,7 +10,7 @@ import {
   type RemoteStreamCarrierFailure,
   type RemoteJournalChange,
   type RemoteJournalFrame,
-} from '@deepseek-ai/dsh-api-gateway/client'
+} from '@hqzyai/dsh-api-gateway/client'
 import type {
   SessionAddress,
   SessionAssistantStreamBaseline,

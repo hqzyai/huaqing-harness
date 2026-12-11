@@ -4,7 +4,7 @@ import type {
   ChangeRequestKey, ChangeRequestRef, ChangeRequestSnapshot, ForgeActionFailure, ForgeFailure, ForgeProvider, ForgeReadiness,
   ForgeRepository,
 } from '@deepseek-ai/dsh-experimental-forge'
-import { createAssistantMessage, createToolResultMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
+import { createAssistantMessage, createToolResultMessage, type ToolCallId } from '@hqzyai/dsh-llm'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import type { Session, SessionId } from '@deepseek-ai/dsh-session'

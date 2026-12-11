@@ -8,7 +8,7 @@ import { MemorySessionDataService, createUnpublishedSession, mountAgentLoopTestD
 import { brandString } from '@deepseek-ai/dsh-brand'
 import GoalService, { GoalId } from '@deepseek-ai/dsh-goal'
 import * as GoalRoundDriver from '@deepseek-ai/dsh-goal-round-driver'
-import { createUserMessage, type ReasoningEffortId, type LlmModelReasoningInfo } from '@deepseek-ai/dsh-llm'
+import { createUserMessage, type ReasoningEffortId, type LlmModelReasoningInfo } from '@hqzyai/dsh-llm'
 import PermissionPresetService from '@deepseek-ai/dsh-permission-presets'
 import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
 import ShellExecutor from '@deepseek-ai/dsh-shell'

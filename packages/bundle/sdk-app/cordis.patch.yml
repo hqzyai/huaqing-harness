@@ -72,12 +72,12 @@
 
 # The skill catalog lists dsh-doc, as the Desktop standard, PTC, and Creator
 # presets do; its instructions load only when the model calls `skill`. The
-# path resolves through this package's `@deepseek-ai/dsh-agent-preset`
+# path resolves through this package's `@hqzyai/dsh-agent-preset`
 # dependency, which no plugin row names.
 - id: skill-filesystem
   config:
     customSkillDirs:
-      - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
+      - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@hqzyai/dsh-agent-preset/package.json')), 'skills')
 
 # Share native desktop tools and model context without starting a Web server.
 - insert:
@@ -91,7 +91,7 @@
       name: '@deepseek-ai/dsh-workspace'
 
     - id: schedule
-      name: '@deepseek-ai/dsh-schedule'
+      name: '@hqzyai/dsh-schedule'
       inject: [sdkSessionActivation]
 
     - id: time-context
@@ -104,7 +104,7 @@
       name: '@deepseek-ai/dsh-tool-ask-user'
 
     - id: present
-      name: '@deepseek-ai/dsh-tool-present'
+      name: '@hqzyai/dsh-tool-present'
 
     - id: file-reference-local
       name: '@deepseek-ai/dsh-file-reference-local'
@@ -117,7 +117,7 @@
 # directory lists no Client providers because the SDK serves no browser.
 - insert:
     - id: cordis-host-runner
-      name: '@deepseek-ai/dsh-cordis-host-runner'
+      name: '@hqzyai/dsh-cordis-host-runner'
 
     - id: tool-cordis
       name: '@deepseek-ai/dsh-tool-cordis'

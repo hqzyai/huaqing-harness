@@ -3,7 +3,7 @@ description: "Settings shell, ownerless copy, and durable product-onboarding nam
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-settings-general
+# @hqzyai/dsh-client-ui-settings-general
 
 English | [中文](README.zh.md)
 
@@ -71,7 +71,7 @@ A custom group declaration-merges its exact item key into `SlotMap`, registers i
 
 ```tsx ignore-check
 import type { PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { SettingsGeneralItemOwnerProps } from '@deepseek-ai/dsh-client-ui-settings/client'
+import type { SettingsGeneralItemOwnerProps } from '@hqzyai/dsh-client-ui-settings/client'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {

@@ -2,10 +2,10 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import { createUnpublishedSession } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { AssistantStreamAccumulator } from '@deepseek-ai/dsh-llm/assistant-stream'
+import { AssistantStreamAccumulator } from '@hqzyai/dsh-llm/assistant-stream'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import type { MessageId, ToolCallId } from '@deepseek-ai/dsh-llm'
-import type { ContentBlock, StreamChunk } from '@deepseek-ai/dsh-llm'
+import type { MessageId, ToolCallId } from '@hqzyai/dsh-llm'
+import type { ContentBlock, StreamChunk } from '@hqzyai/dsh-llm'
 import { type SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 

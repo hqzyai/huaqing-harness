@@ -3,7 +3,7 @@ import { FiberState, Service, type Context, type Volatile } from '@deepseek-ai/c
 import Schema from '@deepseek-ai/schemastery'
 import type { ZodType } from 'zod'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
+import { createUserMessage } from '@hqzyai/dsh-llm'
 import { SessionSeq, type Session } from '@deepseek-ai/dsh-session'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'

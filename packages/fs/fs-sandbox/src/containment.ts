@@ -8,7 +8,7 @@
 import type { BigIntStats } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { dirname, sep } from 'node:path'
-import { fsErrorFromErrno } from '@deepseek-ai/dsh-fs'
+import { fsErrorFromErrno } from '@hqzyai/dsh-fs'
 
 const MISSING_CODES: ReadonlySet<NodeJS.ErrnoException['code']> = new Set(['ENOENT', 'ENOTDIR'])
 

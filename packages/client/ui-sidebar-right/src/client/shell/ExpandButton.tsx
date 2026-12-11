@@ -20,7 +20,7 @@ import { useCallback, type ReactNode } from 'react'
 import clsx from 'clsx'
 import { Button, IconPanelLeftOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type {} from '@hqzyai/dsh-client-ui-conversation/client'
 // Type-only: the `useMobile` standard prop merge.
 import type {} from '@deepseek-ai/dsh-client-ui-responsive/client'
 import type { createSidebarRightStore } from '../stores.ts'

@@ -6,6 +6,7 @@
  * experimental name only through this map.
  */
 export const EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS: Readonly<Record<string, string>> = {
+  'packages/experimental/liveshare': '@hqzyai/dsh-experimental-liveshare',
   'packages/experimental/environment-local': '@deepseek-ai/dsh-environment-local',
   'packages/experimental/environment-ssh-config': '@deepseek-ai/dsh-environment-ssh-config',
   'packages/experimental/environment': '@deepseek-ai/dsh-environment',
@@ -53,7 +54,7 @@ export const EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS: Readonly<Record<string, strin
   'packages/experimental/read-aloud-bundle': '@deepseek-ai/dsh-read-aloud-bundle',
   'packages/experimental/client-ui-sidechat': '@deepseek-ai/dsh-client-ui-sidechat',
   'packages/experimental/llm-mock': '@deepseek-ai/dsh-llm-mock',
-} satisfies Record<`packages/experimental/${string}`, `@deepseek-ai/dsh-${string}`>
+} satisfies Record<`packages/experimental/${string}`, `@${'deepseek-ai' | 'hqzyai'}/dsh-${string}`>
 
 /** Legacy npm namespace, allowed only in `LEGACY_PREFIXED_EXPERIMENTAL_PACKAGE_DIRECTORIES`. */
 export const EXPERIMENTAL_PACKAGE_NAME_PREFIX = '@deepseek-ai/dsh-experimental-'
@@ -82,7 +83,6 @@ export const LEGACY_PREFIXED_EXPERIMENTAL_PACKAGE_DIRECTORIES: readonly string[]
   'packages/experimental/forge-session',
   'packages/experimental/inspector',
   'packages/experimental/inspector-profile',
-  'packages/experimental/liveshare',
   'packages/experimental/liveshare-protocol',
   'packages/experimental/plugin-market-bundle',
   'packages/experimental/ralph-bundle',
@@ -119,7 +119,7 @@ export function isExperimentalPackageName(name: string): boolean {
  */
 export function hasExperimentalPackageReference(reference: string): boolean {
   const normalized = reference.replaceAll('\\', '/')
-  return [...normalized.matchAll(/(?:^|[/:\u0000])(@deepseek-ai\/[^/@?#:\s]+)(?=$|[/@?#:])/g)]
+  return [...normalized.matchAll(/(?:^|[/:\u0000])(@(?:deepseek-ai|hqzyai)\/[^/@?#:\s]+)(?=$|[/@?#:])/g)]
     .some(([, name]) => name !== undefined && isExperimentalPackageName(name))
 }
 
@@ -130,7 +130,7 @@ export function hasExperimentalPackageReference(reference: string): boolean {
  */
 export function experimentalPackageRecordNamespace(name: string): string | undefined {
   if (!isExperimentalPackageName(name)) return undefined
-  return name.slice(name.startsWith(EXPERIMENTAL_PACKAGE_NAME_PREFIX) ? EXPERIMENTAL_PACKAGE_NAME_PREFIX.length : '@deepseek-ai/dsh-'.length)
+  return name.replace(/^@(?:deepseek-ai|hqzyai)\/dsh-(?:experimental-)?/, '')
 }
 
 /** Experimental packages excluded from public releases and npm baselines. */

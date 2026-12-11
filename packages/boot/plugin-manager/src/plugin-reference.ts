@@ -7,7 +7,7 @@ import type {} from '@deepseek-ai/dsh-agent'
 import type { ProfileContext } from '@deepseek-ai/dsh-app-boot'
 import type { PluginInventorySnapshot } from '@deepseek-ai/dsh-host-plugin-inventory/types'
 import type { PluginLocalizedMeta } from '@deepseek-ai/dsh-package-manifest'
-import { createUserMessage, type UserMessage } from '@deepseek-ai/dsh-llm'
+import { createUserMessage, type UserMessage } from '@hqzyai/dsh-llm'
 import { parsePluginMentions, type PluginMentionReference, type PluginReferenceInput } from './grammar.ts'
 import type { BundleInfo } from './types.ts'
 
@@ -29,7 +29,7 @@ export interface PluginReferenceSource {
   readonly packages: readonly { readonly packageName: string; readonly label: string }[]
 }
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@hqzyai/dsh-llm' {
   interface MessageSourceMap {
     'plugin-reference': PluginReferenceSource
   }

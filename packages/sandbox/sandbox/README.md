@@ -105,7 +105,7 @@ The ladder is a closed table — `read-only` may escalate to `workspace-write` o
 
 ### Loadable from one copied file
 
-An execution environment's daemon is one JavaScript file copied to another machine. It bundles this package's entry for `writableRoots` and the runner-failure diagnostics, and [`dsh-util-bwrap`](../../util/bwrap/README.md), which it builds its bwrap argv from, imports `workspaceWritableRoots` from the same entry. The modules that entry reaches therefore raise `HarnessError` from the dependency-free `@deepseek-ai/dsh-error` rather than from `@deepseek-ai/dsh-llm`, whose entry reads its own `package.json` on import.
+An execution environment's daemon is one JavaScript file copied to another machine. It bundles this package's entry for `writableRoots` and the runner-failure diagnostics, and [`dsh-util-bwrap`](../../util/bwrap/README.md), which it builds its bwrap argv from, imports `workspaceWritableRoots` from the same entry. The modules that entry reaches therefore raise `HarnessError` from the dependency-free `@deepseek-ai/dsh-error` rather than from `@hqzyai/dsh-llm`, whose entry reads its own `package.json` on import.
 
 ### The run policy of another machine
 

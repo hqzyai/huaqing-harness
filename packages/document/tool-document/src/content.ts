@@ -3,7 +3,7 @@
  * @module @deepseek-ai/dsh-tool-document/content
  */
 
-import type { ContentBlock } from '@deepseek-ai/dsh-llm'
+import type { ContentBlock } from '@hqzyai/dsh-llm'
 import type { AttachmentId, ImageAttachmentRef, ImageMediaType } from '@deepseek-ai/dsh-attachment/types'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { OfficeConversionFormat, OfficeRecalculationFormat, DocumentRenderer } from '@deepseek-ai/dsh-office-kit'

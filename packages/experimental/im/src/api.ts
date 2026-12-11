@@ -9,7 +9,7 @@ import type {
   MessageStream, RenderReport, SelectEvent, SendOptions, StreamOptions, UserRef,
 } from '@deepseek-ai/cordis-plugin-im-core'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { UserMessage } from '@deepseek-ai/dsh-llm'
+import type { UserMessage } from '@hqzyai/dsh-llm'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { ToolRestriction } from '@deepseek-ai/dsh-tools'
 

@@ -105,7 +105,7 @@ kind: "package-reference"
 
 ### 可从单个拷贝文件加载
 
-执行环境的守护进程是拷贝到另一台机器上的单个 JavaScript 文件。它为 `writableRoots` 与运行器失败诊断打包本包的入口，而它构建 bwrap argv 所用的 [`dsh-util-bwrap`](../../util/bwrap/README.zh.md) 也从同一入口导入 `workspaceWritableRoots`。因此该入口所到达的模块从无依赖的 `@deepseek-ai/dsh-error` 抛出 `HarnessError`，而不是从 `@deepseek-ai/dsh-llm`——后者的入口在导入时会读取自己的 `package.json`。
+执行环境的守护进程是拷贝到另一台机器上的单个 JavaScript 文件。它为 `writableRoots` 与运行器失败诊断打包本包的入口，而它构建 bwrap argv 所用的 [`dsh-util-bwrap`](../../util/bwrap/README.zh.md) 也从同一入口导入 `workspaceWritableRoots`。因此该入口所到达的模块从无依赖的 `@deepseek-ai/dsh-error` 抛出 `HarnessError`，而不是从 `@hqzyai/dsh-llm`——后者的入口在导入时会读取自己的 `package.json`。
 
 ### 另一台机器的运行策略
 

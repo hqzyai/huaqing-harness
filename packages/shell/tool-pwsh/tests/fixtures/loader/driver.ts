@@ -9,7 +9,7 @@ import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 
 import { writeFile } from 'node:fs/promises'
 import { boot, resolveConfigPath } from '@deepseek-ai/dsh-app-boot'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm'
+import type { ToolCallId } from '@hqzyai/dsh-llm'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 const configPath = process.argv[2]

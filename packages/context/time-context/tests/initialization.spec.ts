@@ -2,7 +2,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
+import { createUserMessage } from '@hqzyai/dsh-llm'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import * as timeContext from '@deepseek-ai/dsh-time-context'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'

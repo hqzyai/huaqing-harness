@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, renderHook } from '@testing-library/re
 import { useTextInteraction } from '../src/client/chat/text-interaction.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { TextInteractionBinding } from '../src/client/chat/text-interaction.ts'
-import type { TextInteractionGesture, TextInteractionRequest } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { TextInteractionGesture, TextInteractionRequest } from '@hqzyai/dsh-client-ui-conversation/client'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 const rect = (left: number, top: number, width: number, height: number): DOMRect => new DOMRect(left, top, width, height)

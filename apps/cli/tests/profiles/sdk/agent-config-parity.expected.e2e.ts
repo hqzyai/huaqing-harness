@@ -16,7 +16,7 @@ import { profileEnvironment } from './fixtures/profile-environment.ts'
 import { assertParity, compareEntries, type ParityDifference } from './parity.ts'
 
 const repo = fileURLToPath(new URL('../../../../../', import.meta.url))
-const PRESET = '@deepseek-ai/dsh-agent-preset'
+const PRESET = '@hqzyai/dsh-agent-preset'
 const GROUP = 'cordis:group'
 
 interface Row { id?: string; name?: string; disabled?: unknown; config?: unknown }
@@ -154,7 +154,7 @@ it('detects SDK rows outside the preset: a host row change and an SDK-only row',
   const differences = await fixture(test)
   const changed = await differences([
     { id: 'repeat-tool-reminder', config: { thresholds: [3, 5, 9], exclude: ['todo_write', 'team_task_update', 'update_goal'], restartCountAfter: ['wait_agent', 'job_output', 'ask_user_question'], argumentsPreviewChars: 500 } },
-    { insert: [{ id: 'parity-sdk-only', name: '@deepseek-ai/dsh-tool-present' }] },
+    { insert: [{ id: 'parity-sdk-only', name: '@hqzyai/dsh-tool-present' }] },
   ])
   expect(() => { assertParity(['config'], changed) }).toThrow('config repeat-tool-reminder:/config/thresholds/2 (differs)')
   expect(() => { assertParity(['config'], changed) }).toThrow('config parity-sdk-only (sdk only)')

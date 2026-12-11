@@ -36,7 +36,7 @@ import TypertGatewayService, {
   type TypertRemoteEventDispatch,
   type TypertRemoteEventInvocation,
   type TypertRemoteEventOutcome,
-} from '@deepseek-ai/dsh-api-gateway'
+} from '@hqzyai/dsh-api-gateway'
 import { z } from 'zod'
 import type {
   RemoteEventClientId,

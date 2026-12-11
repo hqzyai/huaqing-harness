@@ -44,7 +44,7 @@ function packageDir(packagePath: string): string {
 }
 
 /** A representative dynamic bundle using the shared client baseline. */
-const REQUESTING_PACKAGE = '@deepseek-ai/dsh-client-ui-conversation'
+const REQUESTING_PACKAGE = '@hqzyai/dsh-client-ui-conversation'
 const REQUESTING_PACKAGE_DIR = packageDir('client/ui-conversation')
 
 /** Workspace Client packages in the build baseline that Client code requests by root and by `/client` subpath. */
@@ -557,8 +557,8 @@ describe('client bundle purity gate', () => {
 
   it('admits package-specific requests only for the declaring bundle', () => {
     const requesting = purityResolveId(packageDir('api/session-controller'))
-    expect(requesting('@deepseek-ai/dsh-api-gateway/client')).toBeNull()
-    expect(() => resolveId('@deepseek-ai/dsh-api-gateway/client')).toThrow(/purity/)
+    expect(requesting('@hqzyai/dsh-api-gateway/client')).toBeNull()
+    expect(() => resolveId('@hqzyai/dsh-api-gateway/client')).toThrow(/purity/)
   })
 
   it('externalizes the baseline independently of each package manifest', () => {
@@ -581,14 +581,14 @@ describe('client bundle purity gate', () => {
     onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
     writeFileSync(join(root, 'package.json'), JSON.stringify({
       name: '@deepseek-ai/dsh-client-fixture',
-      dsh: { client: { platform: 'web', external: ['@deepseek-ai/dsh-api-gateway'] } },
+      dsh: { client: { platform: 'web', external: ['@hqzyai/dsh-api-gateway'] } },
     }))
     const deps = clientConfigs(root)[0]?.deps as { neverBundle: (specifier: string) => boolean }
-    for (const specifier of [...BASELINE_CLIENT_PACKAGES, '@deepseek-ai/dsh-api-gateway']) {
+    for (const specifier of [...BASELINE_CLIENT_PACKAGES, '@hqzyai/dsh-api-gateway']) {
       expect(deps.neverBundle(specifier)).toBe(true)
       expect(deps.neverBundle(`${specifier}/client`)).toBe(true)
     }
-    expect(purityResolveId(root)('@deepseek-ai/dsh-api-gateway/client')).toBeNull()
+    expect(purityResolveId(root)('@hqzyai/dsh-api-gateway/client')).toBeNull()
     // Only the `/client` suffix names the same row; other subpaths stay outside the request.
     expect(deps.neverBundle('@deepseek-ai/dsh-client-ui-slots/src/client/index.ts')).toBe(false)
     expect(() => resolveId('@deepseek-ai/dsh-client-ui-slots/src/client/index.ts')).toThrow(/purity/)

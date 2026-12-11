@@ -1,5 +1,5 @@
 /** Read the precise file version the Host listed for download or preview. */
-import type { ArtifactListItem, ArtifactReceipt } from '@deepseek-ai/dsh-client-ui-artifacts/types'
+import type { ArtifactListItem, ArtifactReceipt } from '@hqzyai/dsh-client-ui-artifacts/types'
 import {
   ARTIFACT_DOWNLOAD_PATH, ARTIFACT_OFFICE_PREVIEW_PATH, MAX_ARTIFACT_PDF_PREVIEW_BYTES, artifactOfficeExtension,
 } from '../types.ts'

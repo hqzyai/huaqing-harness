@@ -1,6 +1,6 @@
 /** Retained automated notifications respect the merged Inbox time cut and resource permissions. */
 import { brandString } from '@deepseek-ai/dsh-brand'
-import type { MessageId } from '@deepseek-ai/dsh-llm/types'
+import type { MessageId } from '@hqzyai/dsh-llm/types'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { expect, it } from 'vitest'
 import { ScheduleId, createAfterScheduleRecord } from '../src/index.ts'

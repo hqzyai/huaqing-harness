@@ -1,6 +1,6 @@
 - insert:
     - id: preset-delegate-a
-      name: '@deepseek-ai/dsh-agent-preset'
+      name: '@hqzyai/dsh-agent-preset'
       config:
         id: delegate-a
         plugins:
@@ -13,7 +13,7 @@
               provider: fork
               toolName: subagent_fork
     - id: preset-delegate-b
-      name: '@deepseek-ai/dsh-agent-preset'
+      name: '@hqzyai/dsh-agent-preset'
       config:
         id: delegate-b
         plugins:

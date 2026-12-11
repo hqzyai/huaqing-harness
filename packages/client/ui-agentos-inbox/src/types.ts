@@ -1,6 +1,6 @@
 /** Browser-safe types for the inbox of one employee Runtime. */
-import type { MessageId } from '@deepseek-ai/dsh-llm/types'
-import type { ScheduleId, ScheduleRefusalId, ScheduleRefusalRecord } from '@deepseek-ai/dsh-schedule/client'
+import type { MessageId } from '@hqzyai/dsh-llm/types'
+import type { ScheduleId, ScheduleRefusalId, ScheduleRefusalRecord } from '@hqzyai/dsh-schedule/client'
 import type { SessionId, SessionSeq } from '@deepseek-ai/dsh-session/types'
 
 /** Position of an explicitly published file in a Session presentation. */

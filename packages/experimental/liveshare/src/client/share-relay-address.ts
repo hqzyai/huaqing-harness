@@ -5,7 +5,7 @@
  * one, and answers the connectivity and permission checks the dialog's ordered flow runs. This hook
  * keeps those facts and the owner's draft; the step guide itself belongs to the dialog.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/src/client/share-relay-address
+ * @module @hqzyai/dsh-experimental-liveshare/src/client/share-relay-address
  */
 
 import { useEffect, useRef, useState } from 'react'

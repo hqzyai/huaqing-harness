@@ -3,7 +3,7 @@
 import { PerformanceObserver, performance } from 'node:perf_hooks'
 import { getHeapSpaceStatistics } from 'node:v8'
 import { Context } from '@deepseek-ai/cordis'
-import type { UserTextFacts, UserTextRule, UserTextTransformContext } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { UserTextFacts, UserTextRule, UserTextTransformContext } from '@hqzyai/dsh-client-ui-conversation/client'
 // These Client-only UserText modules have no plain-Node package export and are compiled into this worker.
 import { UserTextRegistry } from '../../packages/client/ui-conversation/src/client/conversation/user-text-registry.ts'
 import { sessionReferenceRule } from '../../packages/client/ui-conversation/src/client/user-text/session-reference-rule.ts'

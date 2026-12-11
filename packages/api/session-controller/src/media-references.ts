@@ -11,7 +11,7 @@ import { isAbsolute } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import type {} from '@deepseek-ai/dsh-attachment'
-import { FsError, type FileSystem } from '@deepseek-ai/dsh-fs'
+import { FsError, type FileSystem } from '@hqzyai/dsh-fs'
 import mime from 'mime-types'
 
 const BASE_HEADERS = {

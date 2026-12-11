@@ -16,7 +16,7 @@
 
 import { deriveEventMessage } from '@deepseek-ai/dsh-session'
 import type { SessionSeq, SurfaceEvent } from '@deepseek-ai/dsh-session'
-import type { ContentBlock, ImageBlock, Message } from '@deepseek-ai/dsh-llm'
+import type { ContentBlock, ImageBlock, Message } from '@hqzyai/dsh-llm'
 import { estimateMessage, estimateStructuralBlock } from './estimate.ts'
 
 type FileAttachmentRef = Extract<ContentBlock, { type: 'file' }>['attachment']

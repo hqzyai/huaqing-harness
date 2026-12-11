@@ -5,7 +5,7 @@
  * A spec names the situation it needs on the served address and the owner reads those switches
  * ({@link fixtureOptionsFromLocation}), so the query stays the one place a spec states its world.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/tests/viewer-fixture
+ * @module @hqzyai/dsh-experimental-liveshare/tests/viewer-fixture
  */
 
 import {
@@ -13,10 +13,10 @@ import {
   createSystemMessage,
   createToolResultMessage,
   createUserMessage,
-} from '@deepseek-ai/dsh-llm/message'
+} from '@hqzyai/dsh-llm/message'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { RemoteAccessFrame, RemoteAccessGrant } from '@deepseek-ai/dsh-api-remote-access/client'
-import type { MessageId, ReasoningEffortId, ToolCallId } from '@deepseek-ai/dsh-llm/types'
+import type { MessageId, ReasoningEffortId, ToolCallId } from '@hqzyai/dsh-llm/types'
 import type {
   AssistantMessage,
   ContentBlock,
@@ -25,18 +25,18 @@ import type {
   TokenUsage,
   ToolResultMessage,
   UserMessage,
-} from '@deepseek-ai/dsh-llm'
-import type { LlmAttemptId } from '@deepseek-ai/dsh-llm/types'
+} from '@hqzyai/dsh-llm'
+import type { LlmAttemptId } from '@hqzyai/dsh-llm/types'
 import {
   AssistantStreamAccumulator,
   expandAssistantStream,
   type AssistantStreamRecord,
-} from '@deepseek-ai/dsh-llm/assistant-stream'
+} from '@hqzyai/dsh-llm/assistant-stream'
 import type { AttachmentIdType, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import type { RetryId } from '@deepseek-ai/dsh-llm-retry/types'
 import type { SessionTitleEventData, SessionTitleProviderId } from '@deepseek-ai/dsh-session-title/types'
 import type {} from '@deepseek-ai/dsh-agent'
-import type {} from '@deepseek-ai/dsh-tool-present/types'
+import type {} from '@hqzyai/dsh-tool-present/types'
 import type {
   SessionEvent,
   SessionEventMap,
@@ -59,7 +59,7 @@ import type {
   ClientConnectionRpc, ConnectionRpcFailure, ConnectionRpcResult, RpcResult,
 } from '@deepseek-ai/dsh-client-connection/client'
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@hqzyai/dsh-llm' {
   interface MessageSourceMap {
     /** Fixture-authored context injection, namespaced as the v3-to-v4 migration names external producers. */
     'plugin:fixture': { kind: 'plugin:fixture' }

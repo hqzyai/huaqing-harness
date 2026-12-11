@@ -2,7 +2,7 @@
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { BundleInfo } from '@deepseek-ai/dsh-api-remotes/client'
 import type { InputTriggerSource } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
-import type { UserTextRule } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { UserTextRule } from '@hqzyai/dsh-client-ui-conversation/client'
 import { PluginArtworkDefault } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { LocalizedText } from '@deepseek-ai/dsh-package-manifest'
 import {
@@ -12,7 +12,7 @@ import { localizedValues } from '@deepseek-ai/dsh-util-text-search'
 import type { Translate } from './presentation.ts'
 import { PluginReference } from './PluginReference.tsx'
 
-declare module '@deepseek-ai/dsh-client-ui-conversation/client' {
+declare module '@hqzyai/dsh-client-ui-conversation/client' {
   interface UserTextDataMap {
     plugin: { readonly packageName: string; readonly label: string }
   }

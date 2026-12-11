@@ -1,7 +1,7 @@
 /** Chat table order follows root references and group membership, independently of row data. */
 
 import type { ChatSnapshot, ChatConversationViewNode } from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { ConversationBinding, ConversationGroupedView, GroupKey, GroupSnapshot, NodeReference, RenderEntry } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { ConversationBinding, ConversationGroupedView, GroupKey, GroupSnapshot, NodeReference, RenderEntry } from '@hqzyai/dsh-client-ui-conversation/client'
 import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import { InspectorRecordSource, type InspectorRecord, type InspectorRow } from '../table-model.ts'
 import { inspectorPreview } from '../format.ts'

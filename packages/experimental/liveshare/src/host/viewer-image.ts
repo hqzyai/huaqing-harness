@@ -10,12 +10,12 @@
  * Image references are read with the grammar the Chat renderer uses — CommonMark with GFM and TeX math —
  * so text the page shows literally, such as a code span or an escaped `\![x](...)`, grants nothing, and a
  * relative destination resolves from the Session's current `workingDirectory`, as the page resolves it.
- * @module @deepseek-ai/dsh-experimental-liveshare/src/host/viewer-image
+ * @module @hqzyai/dsh-experimental-liveshare/src/host/viewer-image
  */
 
 import { isAbsolute, resolve } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
-import { FsError, type FsInfo, type FsTarget } from '@deepseek-ai/dsh-fs'
+import { FsError, type FsInfo, type FsTarget } from '@hqzyai/dsh-fs'
 import type { ViewerAssetBody, ViewerImageRefusalCode } from '../viewer-channel.ts'
 import type { Definition, Nodes, Paragraph } from 'mdast'
 import { fromMarkdown } from 'mdast-util-from-markdown'

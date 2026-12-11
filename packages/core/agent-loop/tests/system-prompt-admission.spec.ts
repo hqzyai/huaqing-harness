@@ -6,8 +6,8 @@ import AgentRegistry, { type Agent, type ModelSelection } from '@deepseek-ai/dsh
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import { installModelSelection } from '@deepseek-ai/dsh-agent'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import LlmRuntime, { createUserMessage, LlmError, type ReasoningEffortId, type GenerateOptions } from '@deepseek-ai/dsh-llm'
-import { toPiContext } from '@deepseek-ai/dsh-llm-pi-ai/src/context.ts'
+import LlmRuntime, { createUserMessage, LlmError, type ReasoningEffortId, type GenerateOptions } from '@hqzyai/dsh-llm'
+import { toPiContext } from '@hqzyai/dsh-llm-pi-ai/src/context.ts'
 import { type SessionId } from '@deepseek-ai/dsh-session'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
@@ -18,9 +18,9 @@ import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { MockAdapter, textResponse } from './mock-adapter.ts'
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@hqzyai/dsh-llm' {
   interface MessageSourceMap {
-    'test-compaction': { kind: 'test-compaction' } & import('@deepseek-ai/dsh-llm').ContextFormed
+    'test-compaction': { kind: 'test-compaction' } & import('@hqzyai/dsh-llm').ContextFormed
   }
 }
 

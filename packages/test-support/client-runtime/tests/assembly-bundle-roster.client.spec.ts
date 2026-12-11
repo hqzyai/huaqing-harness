@@ -14,7 +14,7 @@ function profileScope(name: string) {
 
 describe('webApp (the real web profile)', () => {
   it('composes dsh-base then dsh-web-app: unique names, inject edges on roster rows or platform seed words', () => {
-    expect(WEB_PROFILE_BUNDLES).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
+    expect(WEB_PROFILE_BUNDLES).toEqual(['@deepseek-ai/dsh-base', '@hqzyai/dsh-web-app'])
     const names = webApp.rows.map(row => row.name)
     expect(new Set(names).size).toBe(names.length)
     const known = new Set([...names, ...PLATFORM_MODULES])
@@ -30,13 +30,13 @@ describe('webApp (the real web profile)', () => {
     const immediate = new Set(webApp.rows.filter(row => row.immediately).map(row => row.name))
     expect(immediate.has(MODULES_PACKAGE)).toBe(true)
     expect(immediate.has('@deepseek-ai/dsh-client-connection')).toBe(true)
-    expect(webApp.rows.find(row => row.name === '@deepseek-ai/dsh-api-gateway')?.inject)
+    expect(webApp.rows.find(row => row.name === '@hqzyai/dsh-api-gateway')?.inject)
       .toEqual(['@deepseek-ai/dsh-typert-registry', '@deepseek-ai/dsh-client-connection'])
     const names = webApp.rows.map(row => row.name)
-    expect(names).toContain('@deepseek-ai/dsh-client-ui-settings-general')
-    expect(names).not.toContain('@deepseek-ai/dsh-llm') // Host only
-    expect(names).toContain('@deepseek-ai/dsh-client-ui-schedule')
-    expect(names).not.toContain('@deepseek-ai/dsh-web-app') // Host runtime glue, its `/startup` row is a subpath
+    expect(names).toContain('@hqzyai/dsh-client-ui-settings-general')
+    expect(names).not.toContain('@hqzyai/dsh-llm') // Host only
+    expect(names).toContain('@hqzyai/dsh-client-ui-schedule')
+    expect(names).not.toContain('@hqzyai/dsh-web-app') // Host runtime glue, its `/startup` row is a subpath
   })
 })
 

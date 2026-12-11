@@ -4,7 +4,7 @@ import { fixtureRestored, fixtureSession } from './fixtures.ts'
 /** Session-log validation, header construction, and inherited-marker rules shared with Session construction. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
+import { createUserMessage } from '@hqzyai/dsh-llm'
 import {
   buildSessionHeader, needsInheritedSeedMarker, SESSION_FORMAT_VERSION, SessionLogOffset, SessionSeq,
 } from '@deepseek-ai/dsh-session'

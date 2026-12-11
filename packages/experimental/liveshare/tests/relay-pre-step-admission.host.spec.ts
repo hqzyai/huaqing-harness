@@ -1,7 +1,7 @@
 /** Queued reader input is rechecked against Relay admission at the actual pre-step, from its own message source. */
 import { Context } from '@deepseek-ai/cordis'
 import type { Agent, PreStepDecision } from '@deepseek-ai/dsh-agent'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
+import { createUserMessage } from '@hqzyai/dsh-llm'
 import { identityKeyOf } from '@deepseek-ai/dsh-experimental-liveshare-protocol'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionRequestId } from '@deepseek-ai/dsh-api-session-controller'

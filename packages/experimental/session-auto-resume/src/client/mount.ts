@@ -1,11 +1,11 @@
 /** Remote contribution mounting, the view stream, and the `shell.overlay` recovery card. */
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remote-access/client'
-import type { RemoteStream } from '@deepseek-ai/dsh-api-gateway/client'
+import type { RemoteStream } from '@hqzyai/dsh-api-gateway/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
+import type {} from '@hqzyai/dsh-client-ui-workspace/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type {} from '@deepseek-ai/dsh-session-auto-resume/remote'
 import type { TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'

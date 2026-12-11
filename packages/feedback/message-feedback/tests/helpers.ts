@@ -5,8 +5,8 @@ import { onTestFinished } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { createLiveSession, createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { createAssistantMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { MessageId } from '@deepseek-ai/dsh-llm/types'
+import { createAssistantMessage, createUserMessage } from '@hqzyai/dsh-llm'
+import type { MessageId } from '@hqzyai/dsh-llm/types'
 import { SessionLogOffset,
   SESSION_FORMAT_VERSION,
   type SessionId,

@@ -6,11 +6,11 @@
  * and must not leak downstream.
  */
 import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
+import { createUserMessage } from '@hqzyai/dsh-llm'
 
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import LlmRuntime from '@deepseek-ai/dsh-llm'
+import LlmRuntime from '@hqzyai/dsh-llm'
 import type { EpochHeader, SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
 import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import SessionStore, { canonicalHeader } from '@deepseek-ai/dsh-session-store'

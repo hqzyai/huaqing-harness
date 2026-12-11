@@ -57,13 +57,13 @@ describe('bundleTitleMap', () => {
       { name: '@fixture/later-unselected', meta: { title: 'Later' }, rows: [{ moduleName: '@fixture/only-here' }] },
       // Between two selected bundles whose rows are both live, the core bundle keeps the component.
       { name: '@fixture/feature', enabled: true, meta: { title: 'Feature' }, rows: [{ moduleName: '@fixture/shared', entryId: 'a' }] },
-      { name: '@deepseek-ai/dsh-web-app', enabled: true, rows: [{ moduleName: '@fixture/shared', entryId: 'b' }] },
+      { name: '@hqzyai/dsh-web-app', enabled: true, rows: [{ moduleName: '@fixture/shared', entryId: 'b' }] },
     ])
     expect(titles.get('@fixture/session')).toEqual({ name: '@deepseek-ai/dsh-base', core: true })
     expect(titles.get('@fixture/approval')).toEqual({ name: '@deepseek-ai/dsh-base', core: true })
     expect(titles.get('@fixture/terminal')).toEqual({ name: '@fixture/terminal-bundle', core: false, titles: { en: 'Terminal' } })
     expect(titles.get('@fixture/only-here')).toEqual({ name: '@fixture/unselected', core: false, titles: { en: 'Unselected' } })
-    expect(titles.get('@fixture/shared')).toEqual({ name: '@deepseek-ai/dsh-web-app', core: true })
+    expect(titles.get('@fixture/shared')).toEqual({ name: '@hqzyai/dsh-web-app', core: true })
   })
 
   it('skips a bundle without a name', () => {

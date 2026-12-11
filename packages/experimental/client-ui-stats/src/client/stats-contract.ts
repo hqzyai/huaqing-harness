@@ -3,7 +3,7 @@
 import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import type {
   ConversationLocation, ConversationViewNode,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
+} from '@hqzyai/dsh-client-ui-conversation/client'
 
 /** Outcome of one older-history request. */
 /**
@@ -312,7 +312,7 @@ export interface StatsSnapshot {
   readonly stepCount: number
 }
 
-declare module '@deepseek-ai/dsh-client-ui-conversation/client' {
+declare module '@hqzyai/dsh-client-ui-conversation/client' {
   interface ConversationViewSnapshotMap {
     /** Turn and step metrics this target assembles. */
     stats: StatsSnapshot

@@ -34,7 +34,7 @@ kind: "package-reference"
 一个后端、可选地加策略插件，然后是工具；编辑器可与任何终端接口组合。
 
 ```yaml
-- name: '@deepseek-ai/dsh-fs-local'
+- name: '@hqzyai/dsh-fs-local'
 - name: '@deepseek-ai/dsh-fs-observation-policy'
 - name: '@deepseek-ai/dsh-tool-str-replace-editor'
 ```

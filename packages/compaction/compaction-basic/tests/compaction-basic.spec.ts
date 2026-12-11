@@ -16,8 +16,8 @@ import {
   resolveTargetPolicy,
 } from '@deepseek-ai/dsh-compaction-basic/src/config.ts'
 import type { CompactionResult } from '@deepseek-ai/dsh-compaction'
-import LlmRuntime, { createUserMessage, type ToolCallId, CONTEXT_WINDOW_EXCEEDED_CODE, createSystemMessage, createToolResultMessage, LlmAdapter , createMessage } from '@deepseek-ai/dsh-llm'
-import type { ContextFormed, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
+import LlmRuntime, { createUserMessage, type ToolCallId, CONTEXT_WINDOW_EXCEEDED_CODE, createSystemMessage, createToolResultMessage, LlmAdapter , createMessage } from '@hqzyai/dsh-llm'
+import type { ContextFormed, ReasoningEffortId } from '@hqzyai/dsh-llm'
 import type {
   ContentBlock,
   GenerateOptions,
@@ -27,7 +27,7 @@ import type {
   Message,
   StreamChunk,
   TokenUsage,
-} from '@deepseek-ai/dsh-llm'
+} from '@hqzyai/dsh-llm'
 import { type SessionId, SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
 import type { Session as SessionInterface } from '@deepseek-ai/dsh-session'
 import SessionStore, { type Session } from '@deepseek-ai/dsh-session-store'
@@ -39,7 +39,7 @@ import { agentEvents, type Agent, type RequestErrorAction } from '@deepseek-ai/d
 import ToolResultPruner from '@deepseek-ai/dsh-compaction-tool-result-pruner'
 import { createUnpublishedSession, MemorySessionDataService, replaySessionFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@hqzyai/dsh-llm' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }

@@ -334,7 +334,7 @@ export function createToolResultMessage(input: ToolResultMessageInput): ToolResu
 /**
  * Extract and join only text blocks in content order, preserving their whitespace unless `trim` is set.
  * Non-text blocks contribute neither text nor separators; content is not modified.
- * Import from `@deepseek-ai/dsh-llm/message` in Host and browser code.
+ * Import from `@hqzyai/dsh-llm/message` in Host and browser code.
  * @param content - source blocks to read in their existing order.
  * @param options - optional text extraction settings.
  * @param options.separator - text inserted between text blocks; defaults to an empty string.

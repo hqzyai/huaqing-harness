@@ -40,10 +40,10 @@
   "dsh": {
     "client": {
       "external": [
-        "@deepseek-ai/dsh-api-gateway/client"
+        "@hqzyai/dsh-api-gateway/client"
       ],
       "inject": [
-        "@deepseek-ai/dsh-api-gateway",
+        "@hqzyai/dsh-api-gateway",
         "@deepseek-ai/dsh-api-remote-access",
         "@deepseek-ai/dsh-client-modules"
       ],
@@ -64,7 +64,7 @@
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/cordis-plugin-loader": "workspace:~",
-    "@deepseek-ai/dsh-api-gateway": "workspace:*",
+    "@hqzyai/dsh-api-gateway": "workspace:*",
     "@deepseek-ai/dsh-api-remote-access": "workspace:*",
     "@deepseek-ai/dsh-client-modules": "workspace:*"
   },

@@ -1,8 +1,8 @@
 /** Initial and incremental tool definitions survive current-format restoration and forks. */
 import { describe, expect, expectTypeOf, it, onTestFinished } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import { createDeveloperMessage } from '@deepseek-ai/dsh-llm'
-import type { ToolAdditionBlock, ToolSchema } from '@deepseek-ai/dsh-llm'
+import { createDeveloperMessage } from '@hqzyai/dsh-llm'
+import type { ToolAdditionBlock, ToolSchema } from '@hqzyai/dsh-llm'
 import { type Session, type SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
 import { buildForkSeed } from '@deepseek-ai/dsh-session'

@@ -9,7 +9,7 @@ import {
   createSystemMessage,
   createToolResultMessage,
   createUserMessage,
-} from '@deepseek-ai/dsh-llm'
+} from '@hqzyai/dsh-llm'
 import {
   SESSION_FORMAT_VERSION,
 } from '@deepseek-ai/dsh-session'

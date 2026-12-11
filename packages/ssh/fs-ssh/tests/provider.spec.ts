@@ -1,6 +1,6 @@
 import { Context, Service } from '@deepseek-ai/cordis'
 import { fileURLToPath } from 'node:url'
-import { FsError, type FsTargetKey, type FsVersion, type FsTarget } from '@deepseek-ai/dsh-fs'
+import { FsError, type FsTargetKey, type FsVersion, type FsTarget } from '@hqzyai/dsh-fs'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
 import { RemoteOperationError } from '@deepseek-ai/dsh-ssh/protocol'

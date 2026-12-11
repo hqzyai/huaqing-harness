@@ -11,7 +11,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import type { ComputerUseProviderName } from '@deepseek-ai/dsh-computer-use/types'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm'
+import type { ToolCallId } from '@hqzyai/dsh-llm'
 import * as NativeProvider from '../src/index.ts'
 import { catalog, fixture, resetFixture } from './fixtures/cua-driver.ts'
 

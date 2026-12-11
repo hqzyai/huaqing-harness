@@ -162,7 +162,7 @@ describe('shareableViewerCatalog', () => {
 
   it('omits components mounted by a core profile bundle without reading their metadata', () => {
     const read: string[] = []
-    expect(shareableViewerCatalog(registry('webRuntime/info'), () => ({ bundle: '@deepseek-ai/dsh-web-app', core: true }),
+    expect(shareableViewerCatalog(registry('webRuntime/info'), () => ({ bundle: '@hqzyai/dsh-web-app', core: true }),
       (name) => { read.push(name); return { package: name } })).toEqual([])
     expect(read).toEqual([])
   })
@@ -212,7 +212,7 @@ describe('shareableEndpointOffer', () => {
     }
     const groupingOf: PluginGroupingReader = name => name === '@fixture/bundle'
       ? { bundle: '@fixture/bundle' }
-      : name === '@fixture/core' ? { bundle: '@deepseek-ai/dsh-web-app', core: true } : {}
+      : name === '@fixture/core' ? { bundle: '@hqzyai/dsh-web-app', core: true } : {}
     const offer = shareableEndpointOffer(local, groupingOf)
     expect(offer).toEqual([
       { plugin: '@fixture/bundle', endpoints: ['forgePanel/follow', 'worktree/create'] },

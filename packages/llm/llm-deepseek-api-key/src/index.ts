@@ -1,7 +1,7 @@
 /** API-key authentication, credential-gated discovery, and the official model listing for the official DeepSeek route. */
 import type { Context } from '@deepseek-ai/cordis'
-import { APP_IDENTITY, INVALID_CREDENTIAL_CODE, LlmError } from '@deepseek-ai/dsh-llm'
-import type { LlmModelBadge } from '@deepseek-ai/dsh-llm'
+import { APP_IDENTITY, INVALID_CREDENTIAL_CODE, LlmError } from '@hqzyai/dsh-llm'
+import type { LlmModelBadge } from '@hqzyai/dsh-llm'
 import type {} from '@deepseek-ai/cordis-plugin-loader'
 import { DeepSeekAuthError } from '@deepseek-ai/dsh-deepseek-auth'
 import { launchEnvironmentOf } from '@deepseek-ai/dsh-launch-environment'

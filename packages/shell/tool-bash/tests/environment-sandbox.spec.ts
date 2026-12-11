@@ -21,7 +21,7 @@ import EnvironmentRegistry, {
 } from '@deepseek-ai/dsh-environment'
 import type { JobId } from '@deepseek-ai/dsh-jobs'
 import LocalJobRegistry from '@deepseek-ai/dsh-jobs-local'
-import { HarnessError, type ToolCallId } from '@deepseek-ai/dsh-llm'
+import { HarnessError, type ToolCallId } from '@hqzyai/dsh-llm'
 import { LocalBashExecutor } from '@deepseek-ai/dsh-bash-local'
 import { ShellExecutor } from '@deepseek-ai/dsh-shell'
 import type { ShellExecRequest, ShellExecSpec, ShellExecution, ShellProcess } from '@deepseek-ai/dsh-shell'

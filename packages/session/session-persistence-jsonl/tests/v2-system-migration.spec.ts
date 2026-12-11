@@ -1,4 +1,4 @@
-import { freezeMessage, type MessageId } from '@deepseek-ai/dsh-llm'
+import { freezeMessage, type MessageId } from '@hqzyai/dsh-llm'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { Context } from '@deepseek-ai/cordis'
 import { SESSION_FORMAT_VERSION, type SessionId, SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'

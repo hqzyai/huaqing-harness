@@ -25,7 +25,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-通过 profile patch 启用 `@deepseek-ai/dsh-web-app` bundle 中处于禁用状态的 `tool-session-control` 行；[用户指南](../../../docs/user/session-control.zh.md)给出该 patch 以及检查合成后该行的方法。
+通过 profile patch 启用 `@hqzyai/dsh-web-app` bundle 中处于禁用状态的 `tool-session-control` 行；[用户指南](../../../docs/user/session-control.zh.md)给出该 patch 以及检查合成后该行的方法。
 
 ### 何时选择
 

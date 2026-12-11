@@ -11,7 +11,7 @@ import { GenericToolCard } from '../src/client/tool/toolviews/GenericToolCard.ts
 import { WebRow, webToolview } from '../src/client/tool/toolviews/web-row.tsx'
 import { contextMenuHook, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
-import { zh } from '@deepseek-ai/dsh-client-ui-conversation/src/client/locales.ts'
+import { zh } from '@hqzyai/dsh-client-ui-conversation/src/client/locales.ts'
 import { PartialArguments } from '@deepseek-ai/dsh-util-values'
 
 afterEach(cleanup)

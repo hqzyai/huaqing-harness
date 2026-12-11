@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import TypertGateway from '@deepseek-ai/dsh-api-gateway'
+import TypertGateway from '@hqzyai/dsh-api-gateway'
 import RemoteAccessService from '@deepseek-ai/dsh-api-remote-access'
 import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
 import { Peer } from '@deepseek-ai/dsh-client-connection'

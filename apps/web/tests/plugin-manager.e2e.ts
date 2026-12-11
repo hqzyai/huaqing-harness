@@ -33,7 +33,7 @@ const { version: badgeVersion } = JSON.parse(await readFile(
 )) as { version: string }
 const MODE = webSnapshotMode()
 /** The profile manifest's bundles as the scaffold initializes them. */
-const SCAFFOLD_BUNDLES = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', SCAFFOLD_DEFAULTS_BUNDLE]
+const SCAFFOLD_BUNDLES = ['@deepseek-ai/dsh-base', '@hqzyai/dsh-web-app', SCAFFOLD_DEFAULTS_BUNDLE]
 
 describe('web e2e: plugin manager', () => {
   let scaffold: WebScaffold
@@ -844,7 +844,7 @@ describe('web e2e: plugin manager', () => {
     expect(await panel.getByText(/Cordis|Chrome DevTools/).count()).toBe(0)
     // A bundle the installation ships but the profile runs no row of stays out of both lists: the
     // LiveShare card appears only once its own plugins run (covered by the visibility scenario below).
-    expect(await panel.locator('[data-plugin-group="extensions"] [data-plugin-package="@deepseek-ai/dsh-experimental-liveshare"]').count()).toBe(0)
+    expect(await panel.locator('[data-plugin-group="extensions"] [data-plugin-package="@hqzyai/dsh-experimental-liveshare"]').count()).toBe(0)
     await panel.getByRole('button', { name: '更多', exact: true }).click()
     await panel.getByRole('heading', { name: '实验性插件', exact: true, level: 1 }).waitFor()
     expect(await panel.getByText(experimentalBundleDescription('inspector-profile', 'zh'), { exact: true }).count()).toBe(1)
@@ -856,10 +856,10 @@ describe('web e2e: plugin manager', () => {
     ), MODE)
     // Web omits Desktop Office preview even when its Host ships the bundle.
     expect(await panel.locator('[data-plugin-package="@deepseek-ai/dsh-office-frame-forwarding-bundle"]').count()).toBe(0)
-    expect(await panel.locator('[data-plugin-group="more"] [data-plugin-package="@deepseek-ai/dsh-experimental-liveshare"]').count()).toBe(0)
+    expect(await panel.locator('[data-plugin-group="more"] [data-plugin-package="@hqzyai/dsh-experimental-liveshare"]').count()).toBe(0)
     expect(await panel.locator('[data-plugin-group="more"] [data-plugin-package]').count())
       .toBe(bundles.filter(bundle => !HIDDEN_BUNDLES.has(bundle.name)
-        && bundle.name !== '@deepseek-ai/dsh-experimental-liveshare' && bundle.name !== '@deepseek-ai/dsh-office-frame-forwarding-bundle'
+        && bundle.name !== '@hqzyai/dsh-experimental-liveshare' && bundle.name !== '@deepseek-ai/dsh-office-frame-forwarding-bundle'
         && bundle.official && (bundle.listedByDefault !== false || bundle.enabled || bundle.installed)).length)
     // Computer Use ships with the installation and is listed only on the macOS Hosts it supports.
     const cuaSupported = process.platform === 'darwin' || process.platform === 'win32'
@@ -1641,7 +1641,7 @@ describe('web e2e: plugin manager', () => {
       await probe.getByRole('button', { name: '插件', exact: true }).click()
       const panel = probe.locator('[data-plugin-panel]')
       await panel.getByRole('heading', { name: '插件', exact: true }).waitFor({ timeout: 20_000 })
-      const liveShare = '@deepseek-ai/dsh-experimental-liveshare'
+      const liveShare = '@hqzyai/dsh-experimental-liveshare'
       const card = panel.locator(`[data-plugin-package="${liveShare}"]`)
       // The profile is a managed one (the plugin manager lists its bundles) whose base bundle keeps HMR
       // on, so writing the patch file recomposes the running loader; each step first waits for that
@@ -1667,7 +1667,7 @@ describe('web e2e: plugin manager', () => {
       await writeFile(patchFile, [
         '- insert:',
         '    - id: liveshare-share-host',
-        "      name: '@deepseek-ai/dsh-experimental-liveshare'",
+        "      name: '@hqzyai/dsh-experimental-liveshare'",
         '',
       ].join('\n'))
       await expect.poll(shareHostRow, {

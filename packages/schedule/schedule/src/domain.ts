@@ -1,6 +1,6 @@
 /**
  * Host task decoding, timing validation, occurrence selection, and reminder framing.
- * @module @deepseek-ai/dsh-schedule
+ * @module @hqzyai/dsh-schedule
  */
 
 import { brandString } from '@deepseek-ai/dsh-brand'

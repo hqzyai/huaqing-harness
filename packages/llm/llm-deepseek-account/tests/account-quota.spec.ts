@@ -1,6 +1,6 @@
 /** Account-route quota classification stays separate from API-key and third-party quota. */
 import { Context } from '@deepseek-ai/cordis'
-import { BlockAssembler, LlmRuntime } from '@deepseek-ai/dsh-llm'
+import { BlockAssembler, LlmRuntime } from '@hqzyai/dsh-llm'
 import { accountStub } from '../../../account/deepseek-account/tests/account-stub.ts'
 import * as ApiKey from '@deepseek-ai/dsh-llm-deepseek-api-key'
 import { afterEach, expect, it, vi } from 'vitest'

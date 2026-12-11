@@ -6,7 +6,7 @@ import {
   IconGlobeOutlineRegular, IconPlanOutlineRegular, IconQuestionOutlineRegular, IconSearchOutlineRegular, IconSparkleRegular,
   IconThinkOutlineRegular, TextShimmer,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { GroupKey, NodeReference } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { GroupKey, NodeReference } from '@hqzyai/dsh-client-ui-conversation/client'
 import type { ProcessActivity, RunningProcessActivity } from '../contract/process-groups.ts'
 import type { ChatStoreState } from '../contract/store.ts'
 import type { ChatFlowSlotProps } from '../contract/slots.ts'

@@ -1,6 +1,6 @@
 /** The forge panel's extension slots and the props their owners pass. */
 
-import type { WorkspaceSelectedHandler } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { WorkspaceSelectedHandler } from '@hqzyai/dsh-client-ui-conversation/client'
 import type { ChangeRequestRef, ChangeRequestState } from '@deepseek-ai/dsh-experimental-forge/types'
 import type { ForgeLensFile } from '../types.ts'
 import type { ChangesTarget } from './changes-address.ts'

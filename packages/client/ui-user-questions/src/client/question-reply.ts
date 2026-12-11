@@ -1,6 +1,6 @@
 /** Answered-question Chat data from in-time tool results and late human replies. */
 import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { ConversationLocation, ConversationNodeDefinition } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { ConversationLocation, ConversationNodeDefinition } from '@hqzyai/dsh-client-ui-conversation/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/types'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'

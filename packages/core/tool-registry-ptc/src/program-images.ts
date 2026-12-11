@@ -4,7 +4,7 @@
  * @module
  */
 
-import type { ImageBlock } from '@deepseek-ai/dsh-llm'
+import type { ImageBlock } from '@hqzyai/dsh-llm'
 import type { PtcJsonValue } from '@deepseek-ai/dsh-ptc-runtime'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 

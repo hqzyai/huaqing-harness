@@ -6,7 +6,7 @@
  * name the reader the same way. The value is persisted in Session logs through `source.principal`, so it carries only the
  * share and the Relay-asserted identity: the triple plus an optional display name for attribution; no credential or avatar.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/src/host/viewer-principal
+ * @module @hqzyai/dsh-experimental-liveshare/src/host/viewer-principal
  */
 
 import type { ShareRpcActor } from '@deepseek-ai/dsh-experimental-liveshare-protocol'

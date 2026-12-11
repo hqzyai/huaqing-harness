@@ -3,7 +3,7 @@ description: "Browse immutable files published from Sessions in a dedicated Agen
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-artifacts
+# @hqzyai/dsh-client-ui-artifacts
 
 English | [中文](README.zh.md)
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Browser registration follows the owner grant and preserves published-file names. */
 import { Context } from '@deepseek-ai/cordis'
-import type { ArtifactListItem } from '@deepseek-ai/dsh-client-ui-artifacts/types'
+import type { ArtifactListItem } from '@hqzyai/dsh-client-ui-artifacts/types'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { StaticRemoteAccess } from '@deepseek-ai/dsh-client-test-runtime'
@@ -12,7 +12,7 @@ import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import type { ArtifactPanelInjected } from '../src/client/ArtifactListPage.tsx'
 import { apply, inject } from '../src/client/index.ts'
 
-vi.mock('@deepseek-ai/dsh-client-ui-artifacts/remote', () => ({ default: { package: '@deepseek-ai/dsh-client-ui-artifacts', methods: {} } }))
+vi.mock('@hqzyai/dsh-client-ui-artifacts/remote', () => ({ default: { package: '@hqzyai/dsh-client-ui-artifacts', methods: {} } }))
 
 const item: ArtifactListItem = {
   name: 'report.txt',

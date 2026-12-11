@@ -7,7 +7,7 @@
  */
 export const PROTECTED_PLUGINS: ReadonlySet<string> = new Set([
   '@deepseek-ai/dsh-plugin-manager', '@deepseek-ai/cordis-plugin-loader',
-  '@deepseek-ai/cordis-plugin-include', '@deepseek-ai/dsh-api-gateway',
+  '@deepseek-ai/cordis-plugin-include', '@hqzyai/dsh-api-gateway',
   '@deepseek-ai/dsh-host-webserver', '@deepseek-ai/dsh-client-modules',
   '@deepseek-ai/dsh-client-ui-plugin-manager',
   '@deepseek-ai/dsh-host-plugin-inventory', '@deepseek-ai/dsh-typert-registry',
@@ -25,7 +25,7 @@ export const PROTECTED_PLUGINS: ReadonlySet<string> = new Set([
  */
 export const HIDDEN_BUNDLES: ReadonlySet<string> = new Set([
   '@deepseek-ai/dsh-base',
-  '@deepseek-ai/dsh-web-app',
+  '@hqzyai/dsh-web-app',
   '@deepseek-ai/dsh-desktop-host',
   '@deepseek-ai/dsh-headless',
   '@deepseek-ai/dsh-sdk-app',
@@ -91,7 +91,7 @@ export const EXPERIMENTAL_BUNDLES: ReadonlySet<string> = new Set([
   '@deepseek-ai/dsh-experimental-badge-skill-bundle',
   '@deepseek-ai/dsh-experimental-ralph-bundle',
   '@deepseek-ai/dsh-experimental-plugin-market-bundle',
-  '@deepseek-ai/dsh-experimental-liveshare',
+  '@hqzyai/dsh-experimental-liveshare',
   '@deepseek-ai/dsh-deepseek-chat-import',
   '@deepseek-ai/dsh-session-auto-resume',
   '@deepseek-ai/dsh-client-ui-connectors',

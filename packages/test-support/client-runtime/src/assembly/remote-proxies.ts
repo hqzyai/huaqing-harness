@@ -13,7 +13,7 @@
  * @module @deepseek-ai/dsh-client-test-runtime/src/assembly/remote-proxies
  */
 import type { Context } from '@deepseek-ai/cordis'
-import { cancelledFailure, carrierFailure } from '@deepseek-ai/dsh-api-gateway/client'
+import { cancelledFailure, carrierFailure } from '@hqzyai/dsh-api-gateway/client'
 import type { ConnectionHandle } from '@deepseek-ai/dsh-client-connection/client'
 import type { RemoteMock } from '@deepseek-ai/dsh-remote-mock'
 import type { ClientPluginModule } from './roster.ts'

@@ -1,7 +1,7 @@
 /** Exclusive legacy Session import with same-provider open sequencing. @module */
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { JsonlSessionPersistence } from '@deepseek-ai/dsh-session-persistence-jsonl'
-import { HarnessError } from '@deepseek-ai/dsh-llm'
+import { HarnessError } from '@hqzyai/dsh-llm'
 import { setTimeout } from 'node:timers/promises'
 import { SessionAlreadyOwnedError } from '@deepseek-ai/dsh-session-persistence'
 import type { SessionAccess, SessionHandle, SessionPersistenceOpenOptions } from '@deepseek-ai/dsh-session-persistence'

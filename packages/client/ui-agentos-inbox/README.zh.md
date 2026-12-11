@@ -3,7 +3,7 @@ description: "查看 AgentOS 员工工作区内的封存产物发布和自动化
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-agentos-inbox
+# @hqzyai/dsh-client-ui-agentos-inbox
 
 [English](README.md) | 中文
 

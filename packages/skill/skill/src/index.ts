@@ -11,7 +11,7 @@
  */
 
 import { Context, Service } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-llm'
+import type {} from '@hqzyai/dsh-llm'
 import { errorMessage } from '@deepseek-ai/dsh-error'
 import { SkillError } from './error.ts'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
@@ -160,7 +160,7 @@ export interface SkillInvocationSource {
   readonly form: 'instructions'
 }
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@hqzyai/dsh-llm' {
   interface MessageSourceMap {
     /** A user-explicit skill invocation injected by the host. */
     'skill-invocation': SkillInvocationSource

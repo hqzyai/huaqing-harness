@@ -1,6 +1,6 @@
 /** The temporary file and byte count a PDF conversion reports, which the real Office export lane asserts. */
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { createToolResultMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
+import { createToolResultMessage, type ToolCallId } from '@hqzyai/dsh-llm'
 import { type SessionId, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { Context } from '@deepseek-ai/cordis'
 import { expect, it, onTestFinished } from 'vitest'

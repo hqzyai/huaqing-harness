@@ -7,7 +7,7 @@
 import { isAbsolute } from 'node:path'
 import { Service, type Context } from '@deepseek-ai/cordis'
 import type { EnvironmentRegistry } from '@deepseek-ai/dsh-environment'
-import { HarnessError } from '@deepseek-ai/dsh-llm'
+import { HarnessError } from '@hqzyai/dsh-llm'
 import type { Session } from '@deepseek-ai/dsh-session'
 import type { WorkingDirectoryService } from '@deepseek-ai/dsh-working-directory'
 import type { EnvironmentAliases } from './aliases.ts'

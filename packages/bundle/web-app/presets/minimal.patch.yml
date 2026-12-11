@@ -1,9 +1,9 @@
-# Agent preset minimal: one `@deepseek-ai/dsh-agent-preset` declaration inserted
+# Agent preset minimal: one `@hqzyai/dsh-agent-preset` declaration inserted
 # after the web patch. Edits saved from the Web editor override this row's
 # `config.plugins` by id from the profile patch.
 - insert:
     - id: preset-minimal
-      name: '@deepseek-ai/dsh-agent-preset'
+      name: '@hqzyai/dsh-agent-preset'
       config:
         id: minimal
         order: 3

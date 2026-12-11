@@ -30,7 +30,7 @@ import type {
   MessageFeedbackVersion,
   MessageFeedbackVersionConflict,
 } from './types.ts'
-import type { MessageId } from '@deepseek-ai/dsh-llm/types'
+import type { MessageId } from '@hqzyai/dsh-llm/types'
 
 export type * from './types.ts'
 

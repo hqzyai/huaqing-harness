@@ -1,6 +1,6 @@
 /** OAuth management through the real profile loader, SDK, and durable credential provider. */
 import { expect, it, onTestFinished, vi } from 'vitest'
-import { ToolCallId } from '@deepseek-ai/dsh-llm'
+import { ToolCallId } from '@hqzyai/dsh-llm'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { Client, UnauthorizedError } from '@modelcontextprotocol/client'
 import { McpOAuthCredentials } from '@deepseek-ai/dsh-mcp-client/src/oauth-credentials.ts'

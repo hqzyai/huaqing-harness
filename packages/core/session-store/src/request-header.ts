@@ -8,8 +8,8 @@
  * @module @deepseek-ai/dsh-session-store/request-header
  */
 
-import { callConfigEquals } from '@deepseek-ai/dsh-llm'
-import type { ToolSchema } from '@deepseek-ai/dsh-llm'
+import { callConfigEquals } from '@hqzyai/dsh-llm'
+import type { ToolSchema } from '@hqzyai/dsh-llm'
 import type { EpochHeader, RequestContext, SessionEvent } from '@deepseek-ai/dsh-session'
 import type { SessionStateDefinition } from '@deepseek-ai/dsh-session-data'
 

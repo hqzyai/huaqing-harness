@@ -1,7 +1,7 @@
 /** Test-only access to the assembled viewer page's real input facade and quiescent boot disposal. */
 import type { Context } from '@deepseek-ai/cordis'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type {} from '@hqzyai/dsh-client-ui-conversation/client'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { mountViewerPage, type AssembledViewerPage, type ViewerPageTarget } from './viewer-page.client.ts'
 

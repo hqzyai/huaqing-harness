@@ -13,7 +13,7 @@ import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/types'
 import { PartialArguments } from '@deepseek-ai/dsh-util-values'
 import type {
   ConversationMatch, ConversationNodeDefinition, ToolResultNode, TurnLocation,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
+} from '@hqzyai/dsh-client-ui-conversation/client'
 import { scheduleCreateCardModel } from './schedule-create-card.ts'
 
 /** Wire Tool name whose settled result carries one created task. */
@@ -27,7 +27,7 @@ export interface ScheduleTurnData {
   readonly created: readonly ScheduleCreatedTask[]
 }
 
-declare module '@deepseek-ai/dsh-client-ui-conversation/client' {
+declare module '@hqzyai/dsh-client-ui-conversation/client' {
   interface ConversationTurnDataMap {
     /** `schedule_create` results settled in this Turn, in settlement order. */
     'schedule-created': ScheduleTurnData

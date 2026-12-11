@@ -7,7 +7,7 @@
  * releases it once no share is left. Stopping a share stops the turn that admitted share-viewer input,
  * with the owner's own cancellation; an owner-started turn keeps running, and a turn this host cannot
  * attribute stops with the share.
- * @module @deepseek-ai/dsh-experimental-liveshare/src/host/source-access
+ * @module @hqzyai/dsh-experimental-liveshare/src/host/source-access
  */
 
 import type { Context } from '@deepseek-ai/cordis'

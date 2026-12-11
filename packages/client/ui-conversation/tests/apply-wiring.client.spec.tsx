@@ -8,7 +8,7 @@ import {
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { apply, inject, type ConversationShellInjected, type ViewTab } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import { apply, inject, type ConversationShellInjected, type ViewTab } from '@hqzyai/dsh-client-ui-conversation/client'
 
 usePinnedBrowserLanguages('zh-CN')
 

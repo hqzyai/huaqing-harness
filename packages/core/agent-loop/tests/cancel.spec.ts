@@ -8,11 +8,11 @@
  */
 import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { type ToolCallId, createUserMessage, expandAssistantStream } from '@deepseek-ai/dsh-llm'
+import { type ToolCallId, createUserMessage, expandAssistantStream } from '@hqzyai/dsh-llm'
 
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import LlmRuntime from '@deepseek-ai/dsh-llm'
+import LlmRuntime from '@hqzyai/dsh-llm'
 import { type SessionId, SessionLogOffset, TurnEndReason } from '@deepseek-ai/dsh-session'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'

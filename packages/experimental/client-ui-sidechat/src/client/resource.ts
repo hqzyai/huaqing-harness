@@ -1,7 +1,7 @@
 /** Ordinary Session references owned by Sidebar resource occurrences. */
 import type { ISessions, SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ResourceProvider } from '@deepseek-ai/dsh-client-resources/client'
-import type { UiConversation } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { UiConversation } from '@hqzyai/dsh-client-ui-conversation/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { RemoteError, remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
 

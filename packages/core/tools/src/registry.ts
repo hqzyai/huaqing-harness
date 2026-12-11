@@ -1,6 +1,6 @@
 /** Composable tool registries and the batches `ctx.tools.execute()` runs. @module */
-import { HarnessError } from '@deepseek-ai/dsh-llm'
-import type { ToolCallBlock, ToolCallId } from '@deepseek-ai/dsh-llm'
+import { HarnessError } from '@hqzyai/dsh-llm'
+import type { ToolCallBlock, ToolCallId } from '@hqzyai/dsh-llm'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { ScopeKey } from '@deepseek-ai/dsh-scope'
 import type { UserMessage } from '@deepseek-ai/dsh-session'

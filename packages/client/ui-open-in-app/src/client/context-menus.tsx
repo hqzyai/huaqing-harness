@@ -4,7 +4,7 @@ import { IconRightUpOutlineRegular, writeClipboard } from '@deepseek-ai/dsh-clie
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { Context } from '@deepseek-ai/cordis'
 import type { ContextMenuTargetMap, MenuAction } from '@deepseek-ai/dsh-client-ui-context-menu/client'
-import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
+import type {} from '@hqzyai/dsh-client-ui-workspace/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type {} from '@deepseek-ai/dsh-api-workspace-files/remote'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-browser/client'

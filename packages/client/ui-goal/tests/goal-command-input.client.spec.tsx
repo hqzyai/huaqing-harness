@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { SessionLiveEventEntry } from '@deepseek-ai/dsh-api-session-controller/client'
 import type {
   ConversationNodeDefinition, ConversationViewDefinition, UserTextInput,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import { ConversationNodeAssembler } from '@deepseek-ai/dsh-client-ui-conversation/client'
+} from '@hqzyai/dsh-client-ui-conversation/client'
+import { ConversationNodeAssembler } from '@hqzyai/dsh-client-ui-conversation/client'
 import type {
   ChatConversationViewNode, ChatSnapshot,
 } from '@deepseek-ai/dsh-client-ui-chat/client'

@@ -4,7 +4,7 @@
  * One global switch opens every installed plugin's offered methods, closes them all, or follows the
  * per-plugin list. Each plugin is then closed, open for every offered method, or a subset. A full
  * selection is stored as `all`; a subset stores its explicit endpoints.
- * @module @deepseek-ai/dsh-experimental-liveshare/src/client/ShareCapabilitiesPicker
+ * @module @hqzyai/dsh-experimental-liveshare/src/client/ShareCapabilitiesPicker
  */
 
 import { useCallback, type ReactNode } from 'react'

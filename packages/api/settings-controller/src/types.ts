@@ -7,7 +7,7 @@
  * @module @deepseek-ai/dsh-api-settings-controller/types
  */
 
-import type { LlmModelBadge } from '@deepseek-ai/dsh-llm/types'
+import type { LlmModelBadge } from '@hqzyai/dsh-llm/types'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface RemoteErrorDetailsMap {

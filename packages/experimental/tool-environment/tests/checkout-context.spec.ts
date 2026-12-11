@@ -18,11 +18,11 @@ import * as AgentInstructions from '@deepseek-ai/dsh-agent-instructions'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import EnvironmentRegistry from '@deepseek-ai/dsh-environment'
 import * as LocalEnvironment from '@deepseek-ai/dsh-environment-local'
-import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
+import LocalFileSystem from '@hqzyai/dsh-fs-local'
 import LlmRuntime, {
   LlmAdapter, ToolCallId, createUserMessage,
   type GenerateOptions, type LlmModelInfo, type LlmResolvedModelInfo, type StreamChunk,
-} from '@deepseek-ai/dsh-llm'
+} from '@hqzyai/dsh-llm'
 import LocalSandbox from '@deepseek-ai/dsh-sandbox-local'
 import SandboxPolicy from '@deepseek-ai/dsh-sandbox-policy'
 import type { SessionId } from '@deepseek-ai/dsh-session'

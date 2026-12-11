@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react'
 import type { FactoryComponentPropsOf } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: the Factory and `settings.section` declarations.
-import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
+import type {} from '@hqzyai/dsh-client-ui-settings/client'
 
 /**
  * Render the requested entry with the caller's leave action.

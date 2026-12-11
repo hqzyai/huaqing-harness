@@ -9,7 +9,7 @@
 
 import type { HostObservable, SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { ScheduleCatalogEntry } from '@deepseek-ai/dsh-schedule/client'
+import type { ScheduleCatalogEntry } from '@hqzyai/dsh-schedule/client'
 import type { CatalogSnapshot } from './catalog-source.ts'
 
 /** Selector hook the renderer binds from a slot's `hooks.catalog` observable. */

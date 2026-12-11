@@ -30,18 +30,18 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@deepseek-ai/dsh-fs": "workspace:*",
+    "@hqzyai/dsh-fs": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-util-file-operations": "workspace:*",
+    "@hqzyai/dsh-util-file-operations": "workspace:*",
     "zod": "4.6.6"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/dsh-environment": "workspace:*",
-    "@deepseek-ai/dsh-fs": "workspace:*",
-    "@deepseek-ai/dsh-fs-local": "workspace:*",
+    "@hqzyai/dsh-fs": "workspace:*",
+    "@hqzyai/dsh-fs-local": "workspace:*",
     "@deepseek-ai/dsh-fs-patch": "workspace:*",
     "@deepseek-ai/dsh-sandbox": "workspace:*"
   }

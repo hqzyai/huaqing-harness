@@ -1,7 +1,7 @@
 /** Patch parsing and target identity shared by preflight and sequential commits. */
 import type { Context } from '@deepseek-ai/cordis'
-import { FsError } from '@deepseek-ai/dsh-fs'
-import type { FsTarget, FsTargetKey, FsVersion, FsWriteIntent } from '@deepseek-ai/dsh-fs'
+import { FsError } from '@hqzyai/dsh-fs'
+import type { FsTarget, FsTargetKey, FsVersion, FsWriteIntent } from '@hqzyai/dsh-fs'
 import { parsePatch } from '@deepseek-ai/dsh-fs-patch'
 
 import type { ToolExecution } from '@deepseek-ai/dsh-tools'

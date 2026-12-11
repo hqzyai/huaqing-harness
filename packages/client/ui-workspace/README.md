@@ -3,7 +3,7 @@ description: "Shared Workspace browser and picker plugin for the dsh web client:
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-workspace
+# @hqzyai/dsh-client-ui-workspace
 
 English | [中文](README.zh.md)
 
@@ -145,7 +145,7 @@ A caller needs only the standard `renderFactorySlot` prop that every registered 
 import { useRef, useState } from 'react'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
+import type {} from '@hqzyai/dsh-client-ui-workspace/client'
 
 function WorkspaceField({ label, renderFactorySlot }: PropsRenderFactories & { label: string }) {
   const anchorRef = useRef<HTMLButtonElement>(null)
@@ -186,7 +186,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
+import type {} from '@hqzyai/dsh-client-ui-workspace/client'
 import { MenuItemButton } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {
   InjectFace, LocaleDictOf, PropsLocale, PropsRuntime,

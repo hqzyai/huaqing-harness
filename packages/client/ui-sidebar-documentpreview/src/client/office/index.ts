@@ -31,7 +31,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
  * @param config - Resolved Office preview cache limits.
  */
 export function apply(ctx: Context, config: OfficeLimits): void {
-  const id = '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/office'
+  const id = '@hqzyai/dsh-client-ui-sidebar-documentpreview/office'
   const extensions = ['doc', 'docx', 'ppt', 'pptx', 'xlsx', 'xls']
   ctx.effect(() => ctx.locale.register('sidebarOffice', { zh, en, ja, es, fr, de, ru, pt }))
   const t = ctx.locale.bind('sidebarOffice')

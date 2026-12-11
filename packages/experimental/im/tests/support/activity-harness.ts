@@ -6,7 +6,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import { h } from '@deepseek-ai/cordis-plugin-im-core'
 import type { Agent, AgentStatus, AssistantStreamFrame } from '@deepseek-ai/dsh-agent'
-import { ToolCallId, type GenerateOptions, type StreamChunk } from '@deepseek-ai/dsh-llm'
+import { ToolCallId, type GenerateOptions, type StreamChunk } from '@hqzyai/dsh-llm'
 import type { Session, SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-tools'
 import {

@@ -48,7 +48,7 @@ describe('desktop external plugin profile', () => {
     await manager.applyRelease()
     seedPlugin(manager)
     const profile = manager.paths.profile
-    const name = '@deepseek-ai/dsh-web-app'
+    const name = '@hqzyai/dsh-web-app'
     const path = join(profile, 'node_modules', name)
     mkdirSync(path, { recursive: true })
     writeFileSync(join(path, 'package.json'), JSON.stringify({ name, version: '1.0.0' }))
@@ -121,7 +121,7 @@ describe('desktop external plugin profile', () => {
     }
     expect(manifest.dependencies.plugin).toBe('1.0.0')
     expect(manifest.dsh.profile.bundles).not.toContain('plugin')
-    expect(manifest.dsh.profile.bundles).toContain('@deepseek-ai/dsh-web-app')
+    expect(manifest.dsh.profile.bundles).toContain('@hqzyai/dsh-web-app')
     await manager.applyRelease()
     expect(readFileSync(patch, 'utf8')).toContain('[]')
   })
@@ -336,10 +336,10 @@ it('adds the Desktop bundle to an existing profile before third-party overrides 
   const root = temporaryRoot()
   createPluginProfile(root)
   const manifest = readProfileManifest('test', root)
-  writeProfileManifest(root, { ...manifest, dsh: { profile: { bundles: ['@deepseek-ai/dsh-web-app', 'third-party'] } } })
+  writeProfileManifest(root, { ...manifest, dsh: { profile: { bundles: ['@hqzyai/dsh-web-app', 'third-party'] } } })
   createPluginProfile(root)
   createPluginProfile(root)
   expect(readProfileManifest('test', root).dsh?.profile?.bundles).toEqual([
-    '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host', 'third-party',
+    '@hqzyai/dsh-web-app', '@deepseek-ai/dsh-desktop-host', 'third-party',
   ])
 })

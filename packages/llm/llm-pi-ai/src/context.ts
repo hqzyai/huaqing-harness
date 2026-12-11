@@ -5,9 +5,9 @@
  */
 
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { extractTextContent, requestImageBudgetFailure, uniqueRequestImageRefs } from '@deepseek-ai/dsh-llm/message'
-import { contentHasImage, LlmError, offloadedImageText, projectOffloadedImages, requestImageHandleText } from '@deepseek-ai/dsh-llm'
-import type { ContentBlock, GenerateOptions, ImageAttachmentAccessResolver, Message, RequestMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
+import { extractTextContent, requestImageBudgetFailure, uniqueRequestImageRefs } from '@hqzyai/dsh-llm/message'
+import { contentHasImage, LlmError, offloadedImageText, projectOffloadedImages, requestImageHandleText } from '@hqzyai/dsh-llm'
+import type { ContentBlock, GenerateOptions, ImageAttachmentAccessResolver, Message, RequestMessage, ToolCallId } from '@hqzyai/dsh-llm'
 import type { AttachmentId } from '@deepseek-ai/dsh-attachment/types'
 import type {
   AttachmentStore,

@@ -24,9 +24,9 @@
  */
 
 import { normalizeApiKey } from '@deepseek-ai/dsh-credentials'
-import { INVALID_CREDENTIAL_CODE, LlmError } from '@deepseek-ai/dsh-llm'
-import type { LlmDiscoveredModel, LlmModelDiscoveryOperation } from '@deepseek-ai/dsh-llm'
-import { attributionHeaders } from '@deepseek-ai/dsh-llm'
+import { INVALID_CREDENTIAL_CODE, LlmError } from '@hqzyai/dsh-llm'
+import type { LlmDiscoveredModel, LlmModelDiscoveryOperation } from '@hqzyai/dsh-llm'
+import { attributionHeaders } from '@hqzyai/dsh-llm'
 import { catalogModels } from './catalog.ts'
 
 /**

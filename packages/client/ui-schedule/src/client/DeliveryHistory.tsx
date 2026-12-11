@@ -9,7 +9,7 @@ import {
 import type {
   ScheduleDeliveryOutcome, ScheduleDeliveryOutcomeRequest, ScheduleDeliveryRecord, ScheduleRefusalRecord,
   ScheduleRunHistoryRequest, ScheduleRunHistoryResult,
-} from '@deepseek-ai/dsh-schedule/client'
+} from '@hqzyai/dsh-schedule/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { formatScheduleNextRun } from './schedule-format.ts'
 import css from './TaskManagerPage.module.css'

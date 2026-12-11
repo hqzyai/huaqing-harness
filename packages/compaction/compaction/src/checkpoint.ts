@@ -11,7 +11,7 @@
  * @module @deepseek-ai/dsh-compaction/checkpoint
  */
 
-import type { MessageSource } from '@deepseek-ai/dsh-llm/message'
+import type { MessageSource } from '@hqzyai/dsh-llm/message'
 import type { CommandId } from '@deepseek-ai/dsh-commands/types'
 import type { CompactionId } from './brand.ts'
 

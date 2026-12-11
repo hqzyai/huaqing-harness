@@ -23,7 +23,7 @@ import {
   type SessionTelemetrySeverity,
   type SessionTelemetrySharingStatus,
 } from '@deepseek-ai/dsh-session-telemetry'
-import { APP_IDENTITY } from '@deepseek-ai/dsh-llm'
+import { APP_IDENTITY } from '@hqzyai/dsh-llm'
 import { sessionLogEnvironment } from './environment.ts'
 import { getOrCreateAnonymousUserId } from '@deepseek-ai/dsh-anonymous-user-id'
 import type { LogExporterOptions, SessionLogProcessorOptions, SessionLogReporter } from '@deepseek-ai/dsh-otel'

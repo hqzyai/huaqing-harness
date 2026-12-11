@@ -9,7 +9,7 @@ import type {
   EditorDocument, EditorInfo, EditorViewport, OfficeEditorRequest, OfficeKit, PresentationControl,
 } from '@deepseek-ai/dsh-office-kit'
 import type { FrameChannel } from '@deepseek-ai/dsh-frame-forwarding'
-import type { FsTarget } from '@deepseek-ai/dsh-fs'
+import type { FsTarget } from '@hqzyai/dsh-fs'
 import type {} from '@deepseek-ai/dsh-sandbox-policy'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { assertNever } from '@deepseek-ai/dsh-util-values'

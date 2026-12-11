@@ -7,7 +7,7 @@
  * and which DSH built it. The Relay's own release stays a detail on that link rather than a second
  * identifier in the page's chrome.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/src/client/viewer-brand
+ * @module @hqzyai/dsh-experimental-liveshare/src/client/viewer-brand
  */
 
 import { useSyncExternalStore, type ReactNode } from 'react'

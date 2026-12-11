@@ -3,7 +3,7 @@ description: "在 AgentOS 员工工作台显示员工问候、员工身份和月
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-agentos-employee-shell
+# @hqzyai/dsh-client-ui-agentos-employee-shell
 
 [English](README.md) | 中文
 

@@ -13,7 +13,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { createResourceFetcher, ResourceTooLargeError, type Element, type PrepareContext } from '@deepseek-ai/cordis-plugin-im-core'
 import { AttachmentId, type AttachmentStore, type ImageMediaType } from '@deepseek-ai/dsh-attachment'
-import type { FileBlock, ImageBlock } from '@deepseek-ai/dsh-llm'
+import type { FileBlock, ImageBlock } from '@hqzyai/dsh-llm'
 import { z } from 'zod'
 import { splitKey, type ImApi, type ImChatKey, type ImConfig, type ImMessage, type ImMessageKey } from './api.ts'
 import { ImError } from './error.ts'

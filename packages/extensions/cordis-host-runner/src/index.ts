@@ -2,7 +2,7 @@
  * Dynamic Cordis Plugin service: immutable package definitions, one active run
  * per Plugin, human-approved Client activation, Host/Client invocation, and the
  * runtime inspection registry with its first-party Host providers.
- * @module @deepseek-ai/dsh-cordis-host-runner
+ * @module @hqzyai/dsh-cordis-host-runner
  */
 
 import { Context } from '@deepseek-ai/cordis'
@@ -11,8 +11,8 @@ import type { Fiber } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-declare module '@deepseek-ai/dsh-llm' {
+import { createUserMessage } from '@hqzyai/dsh-llm'
+declare module '@hqzyai/dsh-llm' {
   interface MessageSourceMap {
     'cordis-host-runner': { kind: 'cordis-host-runner' }
   }

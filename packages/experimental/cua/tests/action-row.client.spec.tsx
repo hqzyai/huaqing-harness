@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { CuaActionRow, type CuaActionRowProps, type CuaHostView } from '../src/client/actions/ActionRow.tsx'
 import { en } from '../src/client/actions/locales.ts'
-import type { MessageImagesContentInput } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { MessageImagesContentInput } from '@hqzyai/dsh-client-ui-conversation/client'
 
 afterEach(cleanup)
 

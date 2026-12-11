@@ -10,8 +10,8 @@ import AgentRegistry from '@deepseek-ai/dsh-agent'
 import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { GoalId } from '@deepseek-ai/dsh-goal/types'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { ContextFormed, MessageSource } from '@deepseek-ai/dsh-llm'
+import { createUserMessage } from '@hqzyai/dsh-llm'
+import type { ContextFormed, MessageSource } from '@hqzyai/dsh-llm'
 import {
   SESSION_FORMAT_VERSION,
   type SessionEvent,
@@ -25,7 +25,7 @@ import type { ProjectionCheckpoint, ProjectionHandle } from '@deepseek-ai/dsh-se
 import { goalToolTurnProjectionDefinition } from '@deepseek-ai/dsh-tool-goal/src/projection.ts'
 import type { GoalToolTurnState } from '@deepseek-ai/dsh-tool-goal/src/projection.ts'
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@hqzyai/dsh-llm' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }

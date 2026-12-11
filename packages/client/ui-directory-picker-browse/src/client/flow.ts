@@ -11,7 +11,7 @@ import type { ReactElement } from 'react'
 import type { DirectoryListing } from '@deepseek-ai/dsh-api-remotes/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: the owner contract of the directory-flow holes.
-import type { DirectoryFlowOwnerProps } from '@deepseek-ai/dsh-client-ui-workspace/client'
+import type { DirectoryFlowOwnerProps } from '@hqzyai/dsh-client-ui-workspace/client'
 import {
   DirectoryBrowser,
   type DirectoryBrowserCreate,

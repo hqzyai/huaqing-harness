@@ -14,7 +14,7 @@ declare module '@deepseek-ai/dsh-session/types' {
   }
 }
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
+import LocalFileSystem from '@hqzyai/dsh-fs-local'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import WorkingDirectory from '@deepseek-ai/dsh-working-directory'
 import { EnvironmentSelection } from '../src/selection.ts'

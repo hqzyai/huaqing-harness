@@ -14,7 +14,7 @@
  * @module @deepseek-ai/dsh-session-store/tool-history
  */
 
-import type { MessageId, ToolHistory, ToolSchema } from '@deepseek-ai/dsh-llm'
+import type { MessageId, ToolHistory, ToolSchema } from '@hqzyai/dsh-llm'
 import type { SessionEvent, SessionSeq } from '@deepseek-ai/dsh-session'
 import type { SessionStateDefinition } from '@deepseek-ai/dsh-session-data'
 

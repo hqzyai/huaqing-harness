@@ -6,11 +6,11 @@
 import { Context } from '@deepseek-ai/cordis'
 import { type SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
 import type { Agent, PreStepDecision } from '@deepseek-ai/dsh-agent'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
+import { createUserMessage } from '@hqzyai/dsh-llm'
 import {
   MemorySessionDataService, createUnpublishedSession, mountAgentLoopTestDependencies, mountAgentLoopTestHarness,
 } from '@deepseek-ai/dsh-agent-loop-testkit'
-import TypertGateway from '@deepseek-ai/dsh-api-gateway'
+import TypertGateway from '@hqzyai/dsh-api-gateway'
 import RemoteAccessService from '@deepseek-ai/dsh-api-remote-access'
 import type { SessionRequestId } from '@deepseek-ai/dsh-api-session-controller'
 import { Peer } from '@deepseek-ai/dsh-client-connection'

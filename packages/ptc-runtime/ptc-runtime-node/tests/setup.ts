@@ -1,7 +1,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import { onTestFinished } from 'vitest'
 import SessionStore from '@deepseek-ai/dsh-session-store'
-import FileSystem from '@deepseek-ai/dsh-fs-local'
+import FileSystem from '@hqzyai/dsh-fs-local'
 import Subprocess from '@deepseek-ai/dsh-subprocess-local'
 import Sandbox from '@deepseek-ai/dsh-sandbox-local'
 import SandboxPolicy from '@deepseek-ai/dsh-sandbox-policy'

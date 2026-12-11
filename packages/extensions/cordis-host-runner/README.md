@@ -3,7 +3,7 @@ description: "Host half of dynamic Cordis packages for agents and maintainers ch
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-cordis-host-runner
+# @hqzyai/dsh-cordis-host-runner
 
 English | [中文](README.zh.md)
 
@@ -30,7 +30,7 @@ Mount this plugin once in the Host composition for the inspection registry and i
 ### Minimal configuration
 
 ```yaml
-- name: '@deepseek-ai/dsh-cordis-host-runner'
+- name: '@hqzyai/dsh-cordis-host-runner'
   config:
     vmTimeoutMs: 5000
 ```

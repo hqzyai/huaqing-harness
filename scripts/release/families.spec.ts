@@ -101,7 +101,7 @@ describe('release families', () => {
       '@deepseek-ai/dsh-experimental-inspector-profile',
       '@deepseek-ai/dsh-experimental-inspector',
       '@deepseek-ai/dsh-experimental-liveshare-protocol',
-      '@deepseek-ai/dsh-experimental-liveshare',
+      '@hqzyai/dsh-experimental-liveshare',
       '@deepseek-ai/dsh-llm-mock',
       '@deepseek-ai/dsh-office-frame-forwarding-bundle',
       '@deepseek-ai/dsh-experimental-plugin-market-bundle',

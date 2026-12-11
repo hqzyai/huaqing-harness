@@ -3,7 +3,7 @@ description: "Create and manage scheduled instructions, with delivery to existin
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-schedule
+# @hqzyai/dsh-schedule
 
 English | [中文](README.zh.md)
 
@@ -194,8 +194,8 @@ Construct producers inside their owning `ctx.effect`. In this example, the integ
 
 ```ts
 import type { Context } from '@deepseek-ai/cordis'
-import type { AutomationCandidate } from '@deepseek-ai/dsh-schedule'
-import type { ScheduleId } from '@deepseek-ai/dsh-schedule/client'
+import type { AutomationCandidate } from '@hqzyai/dsh-schedule'
+import type { ScheduleId } from '@hqzyai/dsh-schedule/client'
 
 class ObservationSource {
   constructor(private readonly submit: (candidate: AutomationCandidate) => Promise<void>) {}

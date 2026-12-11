@@ -1,7 +1,7 @@
 /** Directory discovery and exact queries through one model-facing tool. */
 import { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import { CordisInspectRegistryService } from '@deepseek-ai/dsh-cordis-host-runner'
+import { CordisInspectRegistryService } from '@hqzyai/dsh-cordis-host-runner'
 import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'

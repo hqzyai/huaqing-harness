@@ -2,8 +2,8 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import type {} from '@deepseek-ai/dsh-api-gateway'
-import type { UserMessage } from '@deepseek-ai/dsh-llm'
+import type {} from '@hqzyai/dsh-api-gateway'
+import type { UserMessage } from '@hqzyai/dsh-llm'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { deadline, MAX_TIMER_DELAY_MS, timeoutOf } from '@deepseek-ai/dsh-timeout'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'

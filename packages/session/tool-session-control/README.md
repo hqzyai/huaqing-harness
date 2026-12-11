@@ -25,7 +25,7 @@ Let an Agent in a Web profile send a message to another ordinary Session, includ
 <a id="use-this-package"></a>
 ## Use this package
 
-Enable the disabled `tool-session-control` row of the `@deepseek-ai/dsh-web-app` bundle with a profile patch; the [user guide](../../../docs/user/session-control.md) shows the patch and how to inspect the composed row.
+Enable the disabled `tool-session-control` row of the `@hqzyai/dsh-web-app` bundle with a profile patch; the [user guide](../../../docs/user/session-control.md) shows the patch and how to inspect the composed row.
 
 ### When to choose it
 

@@ -1,6 +1,6 @@
 /** Host PTC dispatch policy declarations with live Agent and tool execution types. @module */
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { ContentBlock, ToolCallId } from '@deepseek-ai/dsh-llm'
+import type { ContentBlock, ToolCallId } from '@hqzyai/dsh-llm'
 import type { Scoped } from '@deepseek-ai/dsh-scope'
 import type { ToolExecution, ToolsService } from '@deepseek-ai/dsh-tools'
 

@@ -15,7 +15,7 @@ import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai
 import { brandString } from '@deepseek-ai/dsh-brand'
 import EnvironmentRegistry from '@deepseek-ai/dsh-environment'
 import * as SshConfigEnvironment from '@deepseek-ai/dsh-environment-ssh-config'
-import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
+import LocalFileSystem from '@hqzyai/dsh-fs-local'
 import LocalSandbox from '@deepseek-ai/dsh-sandbox-local'
 import SandboxPolicy from '@deepseek-ai/dsh-sandbox-policy'
 import type { SessionId } from '@deepseek-ai/dsh-session'

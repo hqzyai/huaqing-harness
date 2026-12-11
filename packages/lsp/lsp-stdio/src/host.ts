@@ -1,8 +1,8 @@
 /** Filesystem-seam source access for the generic stdio LSP provider. */
 
 import { Buffer } from 'node:buffer'
-import { FsError } from '@deepseek-ai/dsh-fs'
-import type { FileSystem, FsTarget } from '@deepseek-ai/dsh-fs'
+import { FsError } from '@hqzyai/dsh-fs'
+import type { FileSystem, FsTarget } from '@hqzyai/dsh-fs'
 import { LspError } from '@deepseek-ai/dsh-lsp'
 import { throwIfAborted } from './abort.ts'
 

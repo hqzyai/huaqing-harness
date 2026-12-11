@@ -12,7 +12,7 @@
  * source here, and the Client entries that import them (the Remote assembly and the remote-access
  * plugin) are answered through `vi.doMock` before the roster is first imported.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/tests/viewer-page
+ * @module @hqzyai/dsh-experimental-liveshare/tests/viewer-page
  */
 
 import { readFileSync, writeFileSync } from 'node:fs'

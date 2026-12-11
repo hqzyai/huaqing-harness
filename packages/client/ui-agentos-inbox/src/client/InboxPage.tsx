@@ -1,10 +1,10 @@
 /** Open a workspace notification and acknowledge it from the owner inbox. */
 import { useCallback, useId, useMemo, useRef, type RefObject } from 'react'
-import type { ScheduleId } from '@deepseek-ai/dsh-schedule/client'
+import type { ScheduleId } from '@hqzyai/dsh-schedule/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { Button, IconAlarmClockOutlineRegular, IconArchiveOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { EmployeeInboxItem } from '@deepseek-ai/dsh-client-ui-agentos-inbox/types'
+import type { EmployeeInboxItem } from '@hqzyai/dsh-client-ui-agentos-inbox/types'
 import type {} from './locales.ts'
 import { DeliveryOutcomeControl, type ReadDeliveryOutcome } from './DeliveryOutcomeControl.tsx'
 import { inboxKey, useInbox, type InboxOperations } from './use-inbox.ts'

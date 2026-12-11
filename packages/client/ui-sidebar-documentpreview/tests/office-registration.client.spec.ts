@@ -111,7 +111,7 @@ it.each(['remote', 'render', 'files'] as const)('keeps Word and PowerPoint regis
   expect(h.registry.getSnapshot()).toEqual([])
   expect(h.removeLocale).toHaveBeenCalledOnce()
   expect(h.register).toHaveBeenCalledWith(expect.objectContaining({
-    name: 'sidebar.right.tab.document', key: '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/office', locale: 'sidebarOffice',
+    name: 'sidebar.right.tab.document', key: '@hqzyai/dsh-client-ui-sidebar-documentpreview/office', locale: 'sidebarOffice',
   }), OfficeBody)
   expect(h.removeNotice).toHaveBeenCalledTimes(3)
 })
@@ -292,8 +292,8 @@ it.each([undefined, 'render'] as const)('routes workbooks through Office without
   try {
     await excel.await()
     for (const path of ['book.xlsx', 'legacy.xls'])
-      expect(h.registry.candidates(path).map(candidate => candidate.id)).toEqual(['@deepseek-ai/dsh-client-ui-sidebar-documentpreview/office'])
-    expect(h.registry.candidates('table.csv').map(candidate => candidate.id)[0]).toBe('@deepseek-ai/dsh-client-ui-sidebar-documentpreview/excel')
+      expect(h.registry.candidates(path).map(candidate => candidate.id)).toEqual(['@hqzyai/dsh-client-ui-sidebar-documentpreview/office'])
+    expect(h.registry.candidates('table.csv').map(candidate => candidate.id)[0]).toBe('@hqzyai/dsh-client-ui-sidebar-documentpreview/excel')
     expect(h.readBytes).not.toHaveBeenCalled()
     h.readBytes.mockResolvedValueOnce({ ok: true, value: source })
     expect(await h.read(undefined, 'book.xlsx')).toEqual({ ok: true, value: source })

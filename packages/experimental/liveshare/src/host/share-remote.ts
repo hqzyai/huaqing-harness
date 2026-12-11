@@ -3,7 +3,7 @@
  *
  * Every method delegates to the one {@link OwnerShareOperations} implementation that owns each
  * share-management side effect, so the owner page gains a Remote surface without a second copy.
- * @module @deepseek-ai/dsh-experimental-liveshare/src/host/share-remote
+ * @module @hqzyai/dsh-experimental-liveshare/src/host/share-remote
  */
 
 import type { Context } from '@deepseek-ai/cordis'

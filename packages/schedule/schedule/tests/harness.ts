@@ -4,7 +4,7 @@ import { createLiveSession, MemorySessionDataService, unsupportedModel, unsuppor
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import { Context, Service } from '@deepseek-ai/cordis'
 import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
-import type { UserMessage } from '@deepseek-ai/dsh-llm'
+import type { UserMessage } from '@hqzyai/dsh-llm'
 import { SESSION_FORMAT_VERSION, type SessionHeaderMeta, type SessionId } from '@deepseek-ai/dsh-session'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import { brandString } from '@deepseek-ai/dsh-brand'

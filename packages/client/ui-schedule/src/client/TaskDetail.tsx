@@ -5,7 +5,7 @@ import clsx from 'clsx'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {
   ScheduleCatalogEntry, ScheduleCreateRequest, ScheduleEditRequest, ScheduleId, SchedulePatch,
-} from '@deepseek-ai/dsh-schedule/client'
+} from '@hqzyai/dsh-schedule/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
 import {

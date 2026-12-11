@@ -1,6 +1,6 @@
 /** The custom servers section's state: the server rows the `connectors` Remote streams, its changes' outcomes, and the probes. */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import type { RemoteStream } from '@deepseek-ai/dsh-api-gateway/client'
+import type { RemoteStream } from '@hqzyai/dsh-api-gateway/client'
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type { CustomServersList, CustomServerView } from '../types.ts'

@@ -34,7 +34,7 @@ kind: "package-reference"
 一个后端、策略插件，然后是工具；附件存储为可选，用于启用 `read_image`。
 
 ```yaml
-- name: '@deepseek-ai/dsh-fs-local'
+- name: '@hqzyai/dsh-fs-local'
 - name: '@deepseek-ai/dsh-fs-observation-policy'
 - name: '@deepseek-ai/dsh-tool-fs'
 ```

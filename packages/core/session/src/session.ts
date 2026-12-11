@@ -4,7 +4,7 @@
  * @module @deepseek-ai/dsh-session/session
  */
 
-import type { Message, ToolHistory } from '@deepseek-ai/dsh-llm'
+import type { Message, ToolHistory } from '@hqzyai/dsh-llm'
 import type { SessionSurface } from './surface.ts'
 import type {
   EpochHeader,

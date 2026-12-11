@@ -8,7 +8,7 @@
  * @module @deepseek-ai/dsh-experimental-auto-review
  */
 
-declare module '@deepseek-ai/dsh-llm/types' {
+declare module '@hqzyai/dsh-llm/types' {
   interface LlmRequestPurposeMap {
     'auto-review': true
   }
@@ -28,7 +28,7 @@ import {
   type StreamChunk,
   type ToolCallId,
   type ToolSchema,
-} from '@deepseek-ai/dsh-llm'
+} from '@hqzyai/dsh-llm'
 import { deepFreeze } from '@deepseek-ai/dsh-util-values'
 import { AUTO_PRESET } from '@deepseek-ai/dsh-permission-presets'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'

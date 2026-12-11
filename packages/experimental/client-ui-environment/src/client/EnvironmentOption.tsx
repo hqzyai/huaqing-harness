@@ -10,7 +10,7 @@ import {
 import type { InjectFace, PropsLocale, PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: the generic dialog Factory's input props and listing contract.
 import type { DirectoryBrowserListing } from '@deepseek-ai/dsh-client-ui-directory-picker-browse/client'
-import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type {} from '@hqzyai/dsh-client-ui-conversation/client'
 import type { RemoteFailure, RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type { EnvironmentHost, EnvironmentListing, EnvironmentState } from '../types.ts'
 import type { EnvironmentFace } from './controller.ts'

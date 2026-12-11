@@ -13,18 +13,18 @@ import type { Agent, AgentHandle } from '@deepseek-ai/dsh-agent'
 import { stringifyEntryYaml } from '@deepseek-ai/cordis-plugin-include'
 import { bundlePatchPaths, composeEntries, loadOverlayPatches } from '@deepseek-ai/dsh-app-boot'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { type MessageId, type ToolCallId, createUserMessage, LlmAdapter } from '@deepseek-ai/dsh-llm'
+import { type MessageId, type ToolCallId, createUserMessage, LlmAdapter } from '@hqzyai/dsh-llm'
 import { appendDelivery } from '../../../packages/schedule/schedule/src/delivery-history.ts'
-import type { ScheduleTask } from '@deepseek-ai/dsh-schedule'
-import type { ContextFormed, GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
+import type { ScheduleTask } from '@hqzyai/dsh-schedule'
+import type { ContextFormed, GenerateOptions, StreamChunk } from '@hqzyai/dsh-llm'
 import type { SessionId, SessionEvent } from '@deepseek-ai/dsh-session'
 import {
   createAfterScheduleRecord,
   createEveryScheduleRecord,
   type EveryScheduleRecord,
   type ScheduleRecord,
-} from '@deepseek-ai/dsh-schedule'
-import type { ScheduleId } from '@deepseek-ai/dsh-schedule/client'
+} from '@hqzyai/dsh-schedule'
+import type { ScheduleId } from '@hqzyai/dsh-schedule/client'
 import {
   assertFixtureInventory,
   captureStableAria,
@@ -42,7 +42,7 @@ import {
   saveFailureShot,
 } from './support.ts'
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@hqzyai/dsh-llm' {
   interface MessageSourceMap {
     'schedule-web-e2e': { kind: 'schedule-web-e2e' } & ContextFormed
   }
@@ -1054,8 +1054,8 @@ describe.skipIf(MODE === 'record')('web e2e: active Schedule catalog', () => {
     // The delivered composition carries the Schedule service and its task page;
     // the clock stays preset-level, so no Host row declares it.
     for (const row of [
-      { id: 'schedule', name: '@deepseek-ai/dsh-schedule' },
-      { id: 'ui-schedule', name: '@deepseek-ai/dsh-client-ui-schedule' },
+      { id: 'schedule', name: '@hqzyai/dsh-schedule' },
+      { id: 'ui-schedule', name: '@hqzyai/dsh-client-ui-schedule' },
     ]) {
       expect(shipped.filter(entry => entry.id === row.id && entry.name === row.name && entry.disabled !== true))
         .toHaveLength(1)

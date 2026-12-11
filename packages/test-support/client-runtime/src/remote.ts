@@ -1,6 +1,6 @@
 /** Test-owned Remote face: `$on` subscriptions with an explicit test event driver, and reconnecting streams. */
 import type { Context } from '@deepseek-ai/cordis'
-import { RemoteStream, type RemoteStreamOptions } from '@deepseek-ai/dsh-api-gateway/client'
+import { RemoteStream, type RemoteStreamOptions } from '@hqzyai/dsh-api-gateway/client'
 import type { ConnectionGeneration, ConnectionHandle } from '@deepseek-ai/dsh-client-connection/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 

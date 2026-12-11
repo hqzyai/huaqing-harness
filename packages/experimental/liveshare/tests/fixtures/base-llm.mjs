@@ -2,8 +2,8 @@
 
 import { existsSync, writeFileSync } from 'node:fs'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { LlmAdapter } from '@deepseek-ai/dsh-llm'
-/** @import { ToolCallId } from '@deepseek-ai/dsh-llm/types' */
+import { LlmAdapter } from '@hqzyai/dsh-llm'
+/** @import { ToolCallId } from '@hqzyai/dsh-llm/types' */
 
 let nextCall = 0
 let callCount = 0

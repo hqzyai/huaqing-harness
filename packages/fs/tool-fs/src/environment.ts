@@ -8,7 +8,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import type { EnvironmentRegistry } from '@deepseek-ai/dsh-environment'
-import type { FileSystem } from '@deepseek-ai/dsh-fs'
+import type { FileSystem } from '@hqzyai/dsh-fs'
 import type { EscalationEnvironment, SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
 import { remoteSandboxPolicy } from '@deepseek-ai/dsh-sandbox'
 import { EnvironmentUnavailableError, type ToolEnvironmentTarget, type ToolExecution } from '@deepseek-ai/dsh-tools'

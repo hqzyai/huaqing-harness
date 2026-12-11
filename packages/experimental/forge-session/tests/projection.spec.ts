@@ -1,7 +1,7 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { createAssistantMessage, createToolResultMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
+import { createAssistantMessage, createToolResultMessage, type ToolCallId } from '@hqzyai/dsh-llm'
 import { type SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
 import { appendPluginRecord, type Session } from '@deepseek-ai/dsh-session-store'
 import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'

@@ -17,7 +17,7 @@ import { isAbsolute, resolve } from 'node:path'
 import { Readable, Writable } from 'node:stream'
 import Schema from '@deepseek-ai/schemastery'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { errorChain } from '@deepseek-ai/dsh-llm'
+import { errorChain } from '@hqzyai/dsh-llm'
 import {
   agent as createAcpAgentApp,
   methods,

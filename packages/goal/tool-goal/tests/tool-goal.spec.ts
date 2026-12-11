@@ -10,10 +10,10 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import type { GoalId } from '@deepseek-ai/dsh-goal/types'
 import GoalService from '@deepseek-ai/dsh-goal'
 import type { GoalRef } from '@deepseek-ai/dsh-goal'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { MessageSource } from '@deepseek-ai/dsh-llm'
-import type { ContextFormed } from '@deepseek-ai/dsh-llm'
+import type { ToolCallId } from '@hqzyai/dsh-llm/types'
+import { createUserMessage } from '@hqzyai/dsh-llm'
+import type { MessageSource } from '@hqzyai/dsh-llm'
+import type { ContextFormed } from '@hqzyai/dsh-llm'
 import {
   SESSION_FORMAT_VERSION,
   type SessionEvent,
@@ -32,7 +32,7 @@ import * as toolGoal from '@deepseek-ai/dsh-tool-goal'
 import { createLiveSession, createUnpublishedSession, MemorySessionDataService, unsupportedModel, createInboxStub } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { z } from 'zod'
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@hqzyai/dsh-llm' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }

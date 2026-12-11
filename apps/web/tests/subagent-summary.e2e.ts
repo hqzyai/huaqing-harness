@@ -8,7 +8,7 @@ import {
   AssistantStreamAccumulator, type LlmAttemptId, type ToolCallId,
   createAssistantMessage, createToolResultMessage, createUserMessage,
   type StreamChunk,
-} from '@deepseek-ai/dsh-llm'
+} from '@hqzyai/dsh-llm'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type { Browser, Locator, Page } from 'playwright'
 import { chromium } from 'playwright'

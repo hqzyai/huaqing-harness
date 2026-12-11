@@ -5,8 +5,8 @@ import { expect, onTestFinished, vi } from 'vitest'
 import { createClientTest, webApp } from '@deepseek-ai/dsh-client-test-runtime/src/assembly/index.ts'
 
 const STATUS = '@deepseek-ai/dsh-client-ui-session-status'
-const WORKSPACE = '@deepseek-ai/dsh-client-ui-workspace'
-const CONVERSATION = '@deepseek-ai/dsh-client-ui-conversation'
+const WORKSPACE = '@hqzyai/dsh-client-ui-workspace'
+const CONVERSATION = '@hqzyai/dsh-client-ui-conversation'
 
 const it = createClientTest({ roster: webApp.closure([WORKSPACE, CONVERSATION]) }, { mount: true })
 

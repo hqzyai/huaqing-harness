@@ -4,8 +4,8 @@
 // service's scopeOf/binding path runs against production resolution (no local
 // tag probe).
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { UserMessage } from '@deepseek-ai/dsh-llm/types'
-import type { MessageId } from '@deepseek-ai/dsh-llm/types'
+import type { UserMessage } from '@hqzyai/dsh-llm/types'
+import type { MessageId } from '@hqzyai/dsh-llm/types'
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it, vi } from 'vitest'
 import { makeTranslate, RemoteError, SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'

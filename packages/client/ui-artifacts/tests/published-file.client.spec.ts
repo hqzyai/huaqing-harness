@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** Browser reads are restricted to exact publication receipts and bounded response sizes. */
-import type { ArtifactListItem } from '@deepseek-ai/dsh-client-ui-artifacts/types'
+import type { ArtifactListItem } from '@hqzyai/dsh-client-ui-artifacts/types'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { afterEach, expect, it, vi } from 'vitest'
 import { artifactDownloadUrl, artifactPreviewKind, readArtifactPreview, readPublishedFile } from '../src/client/published-file.ts'

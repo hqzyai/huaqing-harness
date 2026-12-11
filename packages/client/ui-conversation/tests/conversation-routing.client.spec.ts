@@ -4,10 +4,10 @@ import type { SessionEventLike } from '@deepseek-ai/dsh-api-session-controller/c
 import { SessionSeq, type SessionEvent } from '@deepseek-ai/dsh-session/types'
 import {
   ConversationEventRegistry, ConversationNodeAssembler,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
+} from '@hqzyai/dsh-client-ui-conversation/client'
 import type {
   ConversationMatchHandler, ConversationNodeDefinition, ConversationNodeDefinitionInput,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
+} from '@hqzyai/dsh-client-ui-conversation/client'
 
 function registry(): ConversationEventRegistry {
   const ctx = new Context()

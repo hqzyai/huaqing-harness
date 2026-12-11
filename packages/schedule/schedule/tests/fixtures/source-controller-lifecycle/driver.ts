@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { glob, writeFile } from 'node:fs/promises'
 import { Fiber } from '@deepseek-ai/cordis'
 import { boot, resolveConfigPath } from '@deepseek-ai/dsh-app-boot'
-import { LlmAdapter, type GenerateOptions, type LlmResolvedModelInfo, type StreamChunk } from '@deepseek-ai/dsh-llm'
-import ScheduleService, { scheduleDomain, type AutomationCandidate } from '@deepseek-ai/dsh-schedule'
+import { LlmAdapter, type GenerateOptions, type LlmResolvedModelInfo, type StreamChunk } from '@hqzyai/dsh-llm'
+import ScheduleService, { scheduleDomain, type AutomationCandidate } from '@hqzyai/dsh-schedule'
 import { SessionLogOffset } from '@deepseek-ai/dsh-session'
 import { installCreateGate } from './persistence.ts'
 
@@ -56,7 +56,7 @@ assert.ok(phase === 'before' || phase === 'after')
 assert.ok(disposition === 'keep' || disposition === 'dispose')
 assert.ok(mode === 'src' || mode === 'lib')
 assert.equal(process.execArgv.includes('--import'), mode === 'src')
-const scheduleModule = import.meta.resolve('@deepseek-ai/dsh-schedule')
+const scheduleModule = import.meta.resolve('@hqzyai/dsh-schedule')
 assert.ok(new URL(scheduleModule).pathname.includes(mode === 'lib' ? '/lib/' : '/src/'))
 const ctx = await boot('source-controller-lifecycle', resolveConfigPath(configPath, undefined))
 let work: Promise<object> | undefined

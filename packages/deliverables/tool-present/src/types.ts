@@ -1,6 +1,6 @@
 /** Durable file deliveries produced by the present tool. */
 import type { FileAttachmentRef } from '@deepseek-ai/dsh-attachment/types'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
+import type { ToolCallId } from '@hqzyai/dsh-llm/types'
 
 /** A declared filesystem file whose current contents remain at its source path. */
 export interface PresentedFile {

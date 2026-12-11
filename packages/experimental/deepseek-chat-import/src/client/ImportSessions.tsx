@@ -7,7 +7,7 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { HocShare, InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime, SlotMap } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
-import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
+import type {} from '@hqzyai/dsh-client-ui-workspace/client'
 import type {} from '@deepseek-ai/dsh-api-remote-access/client'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type { DeepseekChatImportFailureReason, DeepseekChatImportResult } from '../types.ts'

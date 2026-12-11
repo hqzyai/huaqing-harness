@@ -14,7 +14,7 @@ async function memoryFixtureContext(): Promise<Context> {
   return fixtureCtx
 }
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { createToolResultMessage, type ToolCallId, type ToolSchema } from '@deepseek-ai/dsh-llm'
+import { createToolResultMessage, type ToolCallId, type ToolSchema } from '@hqzyai/dsh-llm'
 import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
 import { type SessionId, SessionSeq, SESSION_FORMAT_VERSION, type SessionEvent } from '@deepseek-ai/dsh-session'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'

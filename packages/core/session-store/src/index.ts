@@ -10,7 +10,7 @@ import { Context, Service } from '@deepseek-ai/cordis'
 import { deepFreeze, snapshotJsonValue } from '@deepseek-ai/dsh-util-values'
 import { scopeOf, scopeTarget } from '@deepseek-ai/dsh-scope'
 import type { Scoped } from '@deepseek-ai/dsh-scope'
-import type { Message, ToolHistory } from '@deepseek-ai/dsh-llm'
+import type { Message, ToolHistory } from '@hqzyai/dsh-llm'
 import {
   needsInheritedSeedMarker,
   SessionLogOffset,

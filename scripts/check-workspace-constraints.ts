@@ -208,16 +208,17 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   // chunk that entry imports. Its `./types` export is a type-only module, so
   // the emitted tree contributes that one runtime file; the declarations still
   // ship as the whole tree.
-  '@deepseek-ai/dsh-experimental-liveshare': [
+  '@hqzyai/dsh-experimental-liveshare': [
     'lib/owner-gateway/cli.js',
     'lib/retry-backoff-*.js',
   ],
   // Owned Worker bundles import this public bootstrap before their business entry.
   '@deepseek-ai/dsh-app-boot': ['lib/worker/profile-resolution-bootstrap.js'],
+  '@hqzyai/dsh-api-gateway': ['lib/client.browser.*.js'],
   '@deepseek-ai/dsh-client-ui-primitives': ['lib/client.*.js'],
   // The providing row publishes one chunk file per module id its entry registration provides.
   '@deepseek-ai/dsh-client-ui-react': ['lib/client.*.js'],
-  '@deepseek-ai/dsh-client-ui-sidebar-documentpreview': ['lib/client.*.js'],
+  '@hqzyai/dsh-client-ui-sidebar-documentpreview': ['lib/client.*.js'],
   '@deepseek-ai/dsh-client-ui-sidebar-terminal': ['lib/client.*.js'],
   '@deepseek-ai/dsh-client-web': ['lib/**/*.css', 'lib/apply-injections.js'],
   '@deepseek-ai/dsh-client-ui-theme': ['lib/styles'],
@@ -237,7 +238,7 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   // The Inspector owns a Worker and a mirrored frontend outside package export paths.
   '@deepseek-ai/dsh-experimental-inspector': ['lib/client.*.js', 'lib/worker.js', 'lib/devtools/**'],
   // Creator's composition guidance travels with the declaration package.
-  '@deepseek-ai/dsh-agent-preset': ['skills'],
+  '@hqzyai/dsh-agent-preset': ['skills'],
   // Personalized pages ship the location guidance used by their Creator.
   '@deepseek-ai/dsh-creation-recommendations': ['references/*.md', 'skills/*.md'],
   // Official-plugin recommendations ship the skill text their provider loads.
@@ -248,7 +249,7 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   // delegation-tool instances.
   '@deepseek-ai/dsh-tool-subagent': ['lib/model-selection-settings.js'],
   // A provider row is a separate Loader entry of the adapter package.
-  '@deepseek-ai/dsh-llm-pi-ai': ['lib/provider-row.js'],
+  '@hqzyai/dsh-llm-pi-ai': ['lib/provider-row.js'],
   // A server row is a separate Loader entry of the manager package.
   '@deepseek-ai/dsh-mcp-manager': ['lib/server-row.js'],
   // The JSONL backend resolves its private verification Worker relative to
@@ -285,7 +286,7 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   // resolve at install time, before the build produces lib/bin.js.
   '@deepseek-ai/dsh-experimental-webworker-packer': ['bin.js', 'lib/repository-*.js'],
   // Startup and runtime share the advertised URL parser.
-  '@deepseek-ai/dsh-web-app': ['lib/public-url-*.js'],
+  '@hqzyai/dsh-web-app': ['lib/public-url-*.js'],
   // The headless entry and its startup row share the JSON projection code
   // through a hashed tsdown chunk; both import it by relative path.
   '@deepseek-ai/dsh-headless': ['lib/json-stream-*.js'],
@@ -517,7 +518,7 @@ function isReleaseMemberDirectory(dir: string): boolean {
  */
 export function checkDshFamilyVersion(manifest: PackageManifest, expected: string | undefined): string | undefined {
   const name = manifest.name
-  if (name !== '@deepseek-ai/dsh' && name?.startsWith('@deepseek-ai/dsh-') !== true) return undefined
+  if (name !== '@deepseek-ai/dsh' && !/^@(deepseek-ai|hqzyai)\/dsh-/.test(name ?? '')) return undefined
   if (manifest.version !== expected) {
     return `${name}: package.json version must match root version ${expected ?? '(missing)'}`
   }
@@ -599,7 +600,7 @@ export function checkWorkspaceManifest({ dir, manifest }: WorkspaceManifest): st
     }
   }
 
-  if (dir.startsWith('packages/') && manifest.name?.startsWith('@deepseek-ai/dsh-')) {
+  if (dir.startsWith('packages/') && /^@(deepseek-ai|hqzyai)\/dsh-/.test(manifest.name ?? '')) {
     const peer = manifest.peerDependencies?.['@deepseek-ai/cordis']
     const dev = manifest.devDependencies?.['@deepseek-ai/cordis']
 
@@ -631,7 +632,7 @@ export function checkWorkspaceManifest({ dir, manifest }: WorkspaceManifest): st
       && !hasExportPair(manifest, './pipeline', './lib/types/pipeline.d.ts', './lib/pipeline.js')) {
       errors.push(`${label}: exports["./pipeline"] must expose lib/types/pipeline.d.ts and lib/pipeline.js`)
     }
-    if (manifest.name === '@deepseek-ai/dsh-llm-pi-ai') {
+    if (manifest.name === '@hqzyai/dsh-llm-pi-ai') {
       if (!hasExportPair(manifest, './provider', './lib/types/provider-row.d.ts', './lib/provider-row.js')) {
         errors.push(`${label}: exports["./provider"] must expose lib/types/provider-row.d.ts and lib/provider-row.js`)
       }
@@ -746,9 +747,9 @@ export function checkWorkspaceProtocol(manifests: readonly WorkspaceManifest[]):
     for (const section of dependencySections) {
       for (const [name, range] of Object.entries(manifest[section] ?? {})) {
         if (!members.has(name)) continue
-        const expected = name === '@deepseek-ai/dsh' || name.startsWith('@deepseek-ai/dsh-')
-          ? 'workspace:*'
-          : vendors.has(name) ? 'workspace:~' : undefined
+        let expected: string | undefined
+        if (name === '@deepseek-ai/dsh' || /^@(deepseek-ai|hqzyai)\/dsh-/.test(name)) expected = 'workspace:*'
+        else if (vendors.has(name)) expected = 'workspace:~'
         if (expected !== undefined ? range === expected : range.startsWith('workspace:')) continue
         errors.push(`${manifest.name ?? dir}: ${section}.${name} must use ${expected ?? 'the workspace: protocol'}, got ${range}`)
       }

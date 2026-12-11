@@ -11,7 +11,7 @@ import {
   RemoteSnapshotStream,
   RemoteStreamCarrierError,
   type ClientRemote,
-} from '@deepseek-ai/dsh-api-gateway/client'
+} from '@hqzyai/dsh-api-gateway/client'
 import type {} from '@deepseek-ai/dsh-api-remote-access/remote'
 import type { HostObservable, RootStandardSourceContribution } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: the SlotRegistry (`ctx.slots`) merge.

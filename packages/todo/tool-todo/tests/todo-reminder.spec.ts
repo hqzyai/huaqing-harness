@@ -20,8 +20,8 @@ async function memoryFixtureContext(): Promise<Context> {
 }
 import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import { createAssistantMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { GenerateOptions } from '@deepseek-ai/dsh-llm'
+import { createAssistantMessage, createUserMessage } from '@hqzyai/dsh-llm'
+import type { GenerateOptions } from '@hqzyai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import type { Session as SessionInterface } from '@deepseek-ai/dsh-session'
 import type { Session } from '@deepseek-ai/dsh-session-store'

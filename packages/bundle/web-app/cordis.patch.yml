@@ -151,7 +151,7 @@
     # reminder tools belong to the `standard`, `cordis`, and `ptc` presets,
     # which declare them in their own scope.
     - id: schedule
-      name: '@deepseek-ai/dsh-schedule'
+      name: '@hqzyai/dsh-schedule'
 
     # Configuration-surface reads and writes over Typert Remote. Each method
     # reports an actionable error when its settings-domain provider is absent.
@@ -184,12 +184,12 @@
     # Inspection registry plus the process-global Host inspect providers that
     # every preset's `tool-cordis` row reads.
     - id: cordis-host-runner
-      name: '@deepseek-ai/dsh-cordis-host-runner'
+      name: '@hqzyai/dsh-cordis-host-runner'
 
     # Ordinary provider for the parsed Web flags. Its plugin-level injection
     # waits for cmdlineArgs; no launcher metadata or special row kind is needed.
     - id: web-startup
-      name: '@deepseek-ai/dsh-web-app/startup'
+      name: '@hqzyai/dsh-web-app/startup'
 
     # ── layer 2: transport/service ──────────────────────────────────────────────
 
@@ -217,7 +217,7 @@
     # Invocation-only values come from webStartup; the advertised URL is
     # this row's `publicUrl`, otherwise the bind-address URL.
     - id: web-runtime
-      name: '@deepseek-ai/dsh-web-app'
+      name: '@hqzyai/dsh-web-app'
       inject: [webStartup]
       config:
         publicUrl: !!js ctx.webStartup.publicUrl
@@ -283,7 +283,7 @@
       name: '@deepseek-ai/dsh-api-remotes'
 
     - id: cordis-client-runner
-      name: '@deepseek-ai/dsh-cordis-client-runner'
+      name: '@hqzyai/dsh-cordis-client-runner'
 
     - id: ui-theme
       name: '@deepseek-ai/dsh-client-ui-theme'
@@ -295,7 +295,7 @@
       name: '@deepseek-ai/dsh-client-shortcuts'
 
     - id: ui-shortcuts
-      name: '@deepseek-ai/dsh-client-ui-shortcuts'
+      name: '@hqzyai/dsh-client-ui-shortcuts'
 
     - id: ui-layout
       name: '@deepseek-ai/dsh-client-ui-layout'
@@ -367,7 +367,7 @@
     # The right Sidebar's document tab: bounded file reads with selectable
     # Markdown, code, HTML, PDF, Office, and plain-text renderers.
     - id: ui-sidebar-documentpreview
-      name: '@deepseek-ai/dsh-client-ui-sidebar-documentpreview'
+      name: '@hqzyai/dsh-client-ui-sidebar-documentpreview'
 
     # Web profiles opt in; Desktop retains sandboxed HTTP(S) Browser tabs.
     - id: ui-sidebar-browser
@@ -381,10 +381,10 @@
       name: '@deepseek-ai/dsh-client-ui-sidebar-files'
 
     - id: ui-settings
-      name: '@deepseek-ai/dsh-client-ui-settings'
+      name: '@hqzyai/dsh-client-ui-settings'
 
     - id: ui-settings-general
-      name: '@deepseek-ai/dsh-client-ui-settings-general'
+      name: '@hqzyai/dsh-client-ui-settings-general'
 
     - id: remote-connection
       name: '@deepseek-ai/dsh-client-remote-connection'
@@ -393,15 +393,15 @@
       name: '@deepseek-ai/dsh-client-ui-settings-models'
 
     - id: ui-agentos-employee-shell
-      name: '@deepseek-ai/dsh-client-ui-agentos-employee-shell'
+      name: '@hqzyai/dsh-client-ui-agentos-employee-shell'
       disabled: true
 
     - id: ui-agentos-inbox
-      name: '@deepseek-ai/dsh-client-ui-agentos-inbox'
+      name: '@hqzyai/dsh-client-ui-agentos-inbox'
       disabled: true
 
     - id: ui-artifacts
-      name: '@deepseek-ai/dsh-client-ui-artifacts'
+      name: '@hqzyai/dsh-client-ui-artifacts'
       disabled: true
 
     # Plugin management: the sidebar Plugins page installs, enables, disables,
@@ -416,7 +416,7 @@
       name: '@deepseek-ai/dsh-client-ui-connector-account'
 
     - id: ui-conversation
-      name: '@deepseek-ai/dsh-client-ui-conversation'
+      name: '@hqzyai/dsh-client-ui-conversation'
 
     - id: ui-approval
       name: '@deepseek-ai/dsh-client-ui-approval'
@@ -451,7 +451,7 @@
     # assistant message. Remove this entry to turn the surface off; the tail
     # hole renders empty.
     - id: ui-deliverables
-      name: '@deepseek-ai/dsh-client-ui-deliverables'
+      name: '@hqzyai/dsh-client-ui-deliverables'
 
     # Records each top-level turn's changed files from git working-tree
     # snapshots; the changed-files card above renders its events.
@@ -476,7 +476,7 @@
 
 
     - id: ui-workspace
-      name: '@deepseek-ai/dsh-client-ui-workspace'
+      name: '@hqzyai/dsh-client-ui-workspace'
 
     # Both picking surfaces register their Component Factory in every browser,
     # independent of which backend the Host mounted; directory-picker-auto's
@@ -524,7 +524,7 @@
     # Task management and Session reminder catalog over the Host Schedule
     # service mounted above.
     - id: ui-schedule
-      name: '@deepseek-ai/dsh-client-ui-schedule'
+      name: '@hqzyai/dsh-client-ui-schedule'
 
     # Session panel: the header toggle and the floating panel over the main
     # Conversation body, with the Environment section other plugins extend.
@@ -543,7 +543,7 @@
 
     # Model selection: the /model popupSelect + composer seat over session.models.
     - id: ui-model-selection
-      name: '@deepseek-ai/dsh-client-ui-model-selection'
+      name: '@hqzyai/dsh-client-ui-model-selection'
 
     - id: ui-permission
       name: '@deepseek-ai/dsh-client-ui-permission-presets'

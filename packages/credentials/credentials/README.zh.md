@@ -36,7 +36,7 @@ kind: "package-reference"
 加载本地存储包并给出文档路径：
 
 ```yaml
-- name: '@deepseek-ai/dsh-credentials-local'
+- name: '@hqzyai/dsh-credentials-local'
   config:
     path: /absolute/path/to/.credentials.yaml
 ```

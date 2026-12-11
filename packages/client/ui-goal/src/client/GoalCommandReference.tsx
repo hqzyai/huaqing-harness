@@ -1,5 +1,5 @@
 /** Display-only command references; command execution stays with the original command input. */
-import type { UserTextNodeProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { UserTextNodeProps } from '@hqzyai/dsh-client-ui-conversation/client'
 import { ReferenceChip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 /**

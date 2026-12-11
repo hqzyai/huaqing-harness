@@ -3,7 +3,7 @@
  * `workspaceFiles` methods by name, and the stream supervisor structurally, so
  * the feed and the provider are testable against a scripted face.
  */
-import type { ClientRemote } from '@deepseek-ai/dsh-api-gateway/client'
+import type { ClientRemote } from '@hqzyai/dsh-api-gateway/client'
 // Merges the generated `workspaceFiles` namespace into the Remote face.
 import type {} from '@deepseek-ai/dsh-api-workspace-files/remote'
 

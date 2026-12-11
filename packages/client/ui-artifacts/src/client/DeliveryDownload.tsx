@@ -1,6 +1,6 @@
 /** Download the sealed version from its conversation card. */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type {} from '@deepseek-ai/dsh-client-ui-deliverables/client'
+import type {} from '@hqzyai/dsh-client-ui-deliverables/client'
 import { Button, IconDownloadOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ArtifactPanelInjected } from './ArtifactListPage.tsx'

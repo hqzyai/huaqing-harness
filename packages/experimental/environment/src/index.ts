@@ -10,7 +10,7 @@
 import { Context, Service } from '@deepseek-ai/cordis'
 import schema from '@deepseek-ai/schemastery'
 import { z } from 'zod'
-import { HarnessError } from '@deepseek-ai/dsh-llm'
+import { HarnessError } from '@hqzyai/dsh-llm'
 import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
 import { EnvironmentError, SANDBOX_UNAVAILABLE } from './errors.ts'
 import { EnvironmentHandle } from './handle.ts'

@@ -16,8 +16,8 @@ import type { FileUploadReceiptId, StagedAttachment } from '@deepseek-ai/dsh-cli
 import type {} from '@deepseek-ai/dsh-client-file-upload'
 import {
   type ReasoningEffortId, createUserMessage, freezeMessage,
-} from '@deepseek-ai/dsh-llm'
-import type { MessageId, MessageSource } from '@deepseek-ai/dsh-llm'
+} from '@hqzyai/dsh-llm'
+import type { MessageId, MessageSource } from '@hqzyai/dsh-llm'
 import { SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
 import type { Session, SessionEvent, SessionHeader, SessionId, UserMessage } from '@deepseek-ai/dsh-session'
 import { SessionQueryError, type SessionObservation } from '@deepseek-ai/dsh-session-query'

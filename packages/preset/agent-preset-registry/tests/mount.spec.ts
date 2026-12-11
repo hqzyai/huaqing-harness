@@ -183,7 +183,7 @@ it('mounts a row that a bundle lists in its preset from the package that bundle 
     name: 'base', version: '1.0.0', dependencies: { schedule: '*' }, dsh: { bundle: { patch: './cordis.patch.yml' } },
   }))
   write(join(install, 'node_modules', 'base', 'cordis.patch.yml'), JSON.stringify([
-    { insert: [{ id: 'preset-standard', name: '@deepseek-ai/dsh-agent-preset', config: preset }] },
+    { insert: [{ id: 'preset-standard', name: '@hqzyai/dsh-agent-preset', config: preset }] },
   ]))
   copy(join(install, 'node_modules', 'schedule'), 'installed')
   const profileDir = join(home, 'profiles', 'web')

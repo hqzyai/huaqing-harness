@@ -1,6 +1,6 @@
 import { Context } from '@deepseek-ai/cordis'
 import { createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { createMessage } from '@deepseek-ai/dsh-llm'
+import { createMessage } from '@hqzyai/dsh-llm'
 import { type SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import { afterEach, describe, expect, it, vi } from 'vitest'

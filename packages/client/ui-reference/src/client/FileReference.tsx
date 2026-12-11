@@ -1,6 +1,6 @@
 /** File navigation feedback belongs to the individual inline reference that requested it. */
 import { useCallback, useState } from 'react'
-import type { UserTextNodeProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { UserTextNodeProps } from '@hqzyai/dsh-client-ui-conversation/client'
 import type { HostObservable, InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { Button, Modal, ReferenceChip, UserTextRun } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { NS } from './locales.ts'

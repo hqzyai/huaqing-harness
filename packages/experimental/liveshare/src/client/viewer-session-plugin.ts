@@ -6,11 +6,11 @@
  * states the page's condition; which writes each Session offers comes from the calling Peer's access
  * snapshot, which every surface reads through its own access Hook.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/src/client/viewer-session-plugin
+ * @module @hqzyai/dsh-experimental-liveshare/src/client/viewer-session-plugin
  */
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import type { ComposerBlock } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { ComposerBlock } from '@hqzyai/dsh-client-ui-conversation/client'
 import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ConnectionHandle } from '@deepseek-ai/dsh-client-connection/client'
 // Type-only: pulls the `remoteAccess` Client service merge.

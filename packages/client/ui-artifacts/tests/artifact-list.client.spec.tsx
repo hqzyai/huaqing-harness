@@ -2,7 +2,7 @@
 /** Authorized artifact pages render receipts without displaying their internal identity. */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { ArtifactListCursor, ArtifactListItem, ArtifactListPage } from '@deepseek-ai/dsh-client-ui-artifacts/types'
+import type { ArtifactListCursor, ArtifactListItem, ArtifactListPage } from '@hqzyai/dsh-client-ui-artifacts/types'
 import { ArtifactPanel, type ArtifactPanelProps } from '../src/client/ArtifactListPage.tsx'
 import { en } from '../src/client/locales.ts'
 

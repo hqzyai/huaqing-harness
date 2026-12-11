@@ -44,7 +44,7 @@ export const SANDBOX_UNAVAILABLE = 'SANDBOX_UNAVAILABLE'
 
 /**
  * A sandbox failure this daemon raises. The daemon ships as one file copied outside any package tree, so it cannot load
- * the harness error base: `@deepseek-ai/dsh-llm`'s entry reads its own `package.json` when imported. Only an error's
+ * the harness error base: `@hqzyai/dsh-llm`'s entry reads its own `package.json` when imported. Only an error's
  * `name`, `message` and `code` cross the connection, so this carries the same facts a host observes.
  */
 export class SandboxError extends Error {

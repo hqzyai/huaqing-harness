@@ -1,6 +1,6 @@
 /** Page requests and pagination state owned by the mounted artifact list. */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ArtifactKind, ArtifactListItem, ArtifactListPage, ArtifactListRequest } from '@deepseek-ai/dsh-client-ui-artifacts/types'
+import type { ArtifactKind, ArtifactListItem, ArtifactListPage, ArtifactListRequest } from '@hqzyai/dsh-client-ui-artifacts/types'
 
 /** Fetch one page. An unavailable read produces no page. */
 export type ReadArtifactPage = (

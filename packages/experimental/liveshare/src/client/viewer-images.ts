@@ -10,7 +10,7 @@
  *
  * The client face mounts this plugin only on a viewer page; the owner's own page keeps its file route.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/src/client/viewer-images
+ * @module @hqzyai/dsh-experimental-liveshare/src/client/viewer-images
  */
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'

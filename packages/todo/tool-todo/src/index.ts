@@ -9,8 +9,8 @@ import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { z as zod } from 'zod'
 import type { ZodType } from 'zod'
-import type { ContextFormed } from '@deepseek-ai/dsh-llm'
-declare module '@deepseek-ai/dsh-llm' {
+import type { ContextFormed } from '@hqzyai/dsh-llm'
+declare module '@hqzyai/dsh-llm' {
   interface MessageSourceMap {
     'todo-reminder': { kind: 'todo-reminder' } & ContextFormed
   }

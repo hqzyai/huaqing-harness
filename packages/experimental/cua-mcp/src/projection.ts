@@ -1,6 +1,6 @@
 /** MCP projection of one DSH tool execution: text passes through, screenshots become inline images. @module */
 import type { AttachmentStore, ImageAttachmentRef, ImageRequestTarget } from '@deepseek-ai/dsh-attachment'
-import type { ContentBlock, UserMessage } from '@deepseek-ai/dsh-llm'
+import type { ContentBlock, UserMessage } from '@hqzyai/dsh-llm'
 import type { ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import type { CallToolResult } from '@modelcontextprotocol/server'
 

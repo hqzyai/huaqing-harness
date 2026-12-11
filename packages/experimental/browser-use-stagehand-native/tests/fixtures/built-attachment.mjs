@@ -6,7 +6,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import * as Provider from '../../lib/index.js'
 
-/** @type {(value: string) => import('@deepseek-ai/dsh-llm').ToolCallId} */
+/** @type {(value: string) => import('@hqzyai/dsh-llm').ToolCallId} */
 const toolCallId = brandString
 /** @type {(value: string) => import('@deepseek-ai/dsh-session/types').SessionId} */
 const sessionId = brandString

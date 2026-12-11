@@ -28,7 +28,7 @@ const viewSource: SessionReferenceSource = 'referenceTestView'
 const workSource: SessionReferenceSource = 'referenceTestWork'
 const ID = brandString<SessionId>('reference-session')
 const EMPTY_HISTORY = ok({ cursor: -1, records: [], hasMore: false })
-const it = createClientTest({ roster: webApp.closure(['@deepseek-ai/dsh-api-gateway']) })
+const it = createClientTest({ roster: webApp.closure(['@hqzyai/dsh-api-gateway']) })
 
 async function bench(mock: RemoteMock, start: () => Promise<TestClient>, listed = true) {
   const client = await start()

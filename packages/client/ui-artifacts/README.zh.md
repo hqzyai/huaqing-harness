@@ -3,7 +3,7 @@ description: "浏览 AgentOS 员工独占 Runtime 中由 Session 发布的不可
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-artifacts
+# @hqzyai/dsh-client-ui-artifacts
 
 [English](README.md) | 中文
 

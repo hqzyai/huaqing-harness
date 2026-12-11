@@ -11,7 +11,7 @@ import { dirname, isAbsolute } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import type { EnvironmentChannel, EnvironmentConfirmation, EnvironmentOpenContext, EnvironmentTransport } from '@deepseek-ai/dsh-environment'
 import { dshPath, expandHomePath } from '@deepseek-ai/dsh-home-paths'
-import { HarnessError } from '@deepseek-ai/dsh-llm'
+import { HarnessError } from '@hqzyai/dsh-llm'
 import schema from '@deepseek-ai/schemastery'
 import { z } from 'zod'
 import {

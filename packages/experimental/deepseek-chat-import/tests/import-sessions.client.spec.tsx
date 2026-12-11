@@ -6,7 +6,7 @@ import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-sess
 import type { WorkspaceId, WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { GlobalStandardProps, PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { WorkspacePickerInput } from '@deepseek-ai/dsh-client-ui-workspace/client'
+import type { WorkspacePickerInput } from '@hqzyai/dsh-client-ui-workspace/client'
 import { ImportSessionsAction } from '../src/client/ImportSessions.tsx'
 import type { DeepseekChatImportOutcome, ImportSessionsActionProps } from '../src/client/ImportSessions.tsx'
 import type { UploadProgress } from '../src/client/upload.ts'

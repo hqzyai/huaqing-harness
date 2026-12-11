@@ -133,7 +133,7 @@
       name: '@deepseek-ai/dsh-bash-local'
 
     - id: fs-local
-      name: '@deepseek-ai/dsh-fs-local'
+      name: '@hqzyai/dsh-fs-local'
       config:
         cwd: !!js process.cwd()
 

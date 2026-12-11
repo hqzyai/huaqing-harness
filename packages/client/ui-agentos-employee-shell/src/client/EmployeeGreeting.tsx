@@ -1,5 +1,5 @@
 /** Greeting for the standalone employee New Session home. */
-import type { HeroHeadlineOwnerProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { HeroHeadlineOwnerProps } from '@hqzyai/dsh-client-ui-conversation/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ReadEmployeeProfile } from './personal-center.ts'
 import { useEmployeeProfile } from './use-employee-profile.ts'

@@ -1,6 +1,6 @@
 /** Observe command-admitted activity through quiescence and preserve a goal's first terminal outcome. */
 
-import { extractTextContent } from '@deepseek-ai/dsh-llm/message'
+import { extractTextContent } from '@hqzyai/dsh-llm/message'
 
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'

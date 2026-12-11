@@ -7,7 +7,7 @@ import {
   type GenerateOptions,
   type LlmResolvedModelInfo,
   type StreamChunk,
-} from '@deepseek-ai/dsh-llm'
+} from '@hqzyai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-tools'
 
 const HIGH = brandString<ReasoningEffortId>('high')

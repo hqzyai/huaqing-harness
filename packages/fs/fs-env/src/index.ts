@@ -4,14 +4,14 @@
  * read with `ctx.get('environments')`. A mutation takes its sandbox policy per call, as every `FileSystem` mutation
  * does, and its runs carry it to the environment, which enforces it itself — the daemon's file guard refuses a denied
  * write before it touches the file, so a denial arrives as `FS_SANDBOX_DENIED` here. The rules themselves are
- * `fileOperation` from `@deepseek-ai/dsh-util-file-operations`, the same function `LocalFileSystem` runs on this host,
+ * `fileOperation` from `@hqzyai/dsh-util-file-operations`, the same function `LocalFileSystem` runs on this host,
  * so an environment's files and the local provider's cannot diverge.
  * @module @deepseek-ai/dsh-fs-env
  */
 
 import type { EnvironmentHandle, EnvironmentRegistry, EnvironmentRemoteFailure, EnvironmentRunner } from '@deepseek-ai/dsh-environment'
-import { FS_ERROR_CODES, FsError, type FileSystem, type FsTarget } from '@deepseek-ai/dsh-fs'
-import { fileOperation, fileOperations, type FileOperationRequest, type FileOperationResults } from '@deepseek-ai/dsh-util-file-operations'
+import { FS_ERROR_CODES, FsError, type FileSystem, type FsTarget } from '@hqzyai/dsh-fs'
+import { fileOperation, fileOperations, type FileOperationRequest, type FileOperationResults } from '@hqzyai/dsh-util-file-operations'
 import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
 import { z } from 'zod'
 

@@ -7,7 +7,7 @@ import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import type { ReasoningEffortId, LlmRuntime } from '@deepseek-ai/dsh-llm'
+import type { ReasoningEffortId, LlmRuntime } from '@hqzyai/dsh-llm'
 import { createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { AcpModelControl } from '../src/model-control.ts'
 

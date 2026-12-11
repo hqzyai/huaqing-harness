@@ -6,7 +6,7 @@
  * Relay-scoped socket guard instead of reaching the process fail-loud path. A replaced
  * `globalThis.fetch` is deliberately ignored so instrumentation cannot move Relay traffic onto the
  * shared transport.
- * @module @deepseek-ai/dsh-experimental-liveshare/src/host/relay-fetch
+ * @module @hqzyai/dsh-experimental-liveshare/src/host/relay-fetch
  */
 
 import { createRouteDispatcher } from '@deepseek-ai/dsh-http-proxy'

@@ -6,7 +6,7 @@
  * @module @deepseek-ai/dsh-session-title-llm
  */
 
-declare module '@deepseek-ai/dsh-llm/types' {
+declare module '@hqzyai/dsh-llm/types' {
   interface LlmRequestPurposeMap {
     'session-title': true
   }
@@ -14,9 +14,9 @@ declare module '@deepseek-ai/dsh-llm/types' {
 
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import { createUserMessage, BlockAssembler } from '@deepseek-ai/dsh-llm'
-import type { ContextFormed } from '@deepseek-ai/dsh-llm'
-declare module '@deepseek-ai/dsh-llm' {
+import { createUserMessage, BlockAssembler } from '@hqzyai/dsh-llm'
+import type { ContextFormed } from '@hqzyai/dsh-llm'
+declare module '@hqzyai/dsh-llm' {
   interface MessageSourceMap {
     'dsh-session-title-llm': { kind: 'dsh-session-title-llm' } & ContextFormed
   }
@@ -29,7 +29,7 @@ import type {
   LlmResolvedModelInfo,
   Message,
   ReasoningEffortId,
-} from '@deepseek-ai/dsh-llm'
+} from '@hqzyai/dsh-llm'
 import { deadline, MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
 import { assertNever, deepFreeze } from '@deepseek-ai/dsh-util-values'
 import type { SessionSeq } from '@deepseek-ai/dsh-session'

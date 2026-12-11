@@ -1,6 +1,6 @@
 /** DeepSeek `GET /models` listing: one authenticated request and per-entry decoding. */
-import { APP_IDENTITY, attributionHeaders, LlmError } from '@deepseek-ai/dsh-llm'
-import type { LlmModelBadge, LlmModelBadgeTone, ModelModality } from '@deepseek-ai/dsh-llm'
+import { APP_IDENTITY, attributionHeaders, LlmError } from '@hqzyai/dsh-llm'
+import type { LlmModelBadge, LlmModelBadgeTone, ModelModality } from '@hqzyai/dsh-llm'
 import { timeoutOf } from '@deepseek-ai/dsh-timeout'
 
 const LISTED_MODALITIES = ['text', 'image'] as const satisfies readonly ModelModality[]

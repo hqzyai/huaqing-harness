@@ -1,5 +1,5 @@
 /** Windowed reads of one assistant message from a stored Session log. */
-import type { MessageId } from '@deepseek-ai/dsh-llm/types'
+import type { MessageId } from '@hqzyai/dsh-llm/types'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
 import type { SessionHandle } from '@deepseek-ai/dsh-session-persistence'
 

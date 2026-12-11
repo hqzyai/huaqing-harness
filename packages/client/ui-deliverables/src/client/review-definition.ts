@@ -15,7 +15,7 @@ import type { NS } from './locales.ts'
 export const CHANGES_REVIEW_KIND = 'changes-review'
 
 /** This implementation's identity in the tab system, and the key its body registers under. */
-export const CHANGES_REVIEW_ID = '@deepseek-ai/dsh-client-ui-deliverables'
+export const CHANGES_REVIEW_ID = '@hqzyai/dsh-client-ui-deliverables'
 
 /** The file a review opens on. */
 export interface ChangesReviewParams {

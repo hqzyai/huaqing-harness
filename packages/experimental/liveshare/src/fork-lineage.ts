@@ -9,7 +9,7 @@
  * (`host/viewer-read.ts`) is the only producer, and a client reads the value back from a session
  * list row's projection values.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/src/fork-lineage
+ * @module @hqzyai/dsh-experimental-liveshare/src/fork-lineage
  */
 
 // Loads the projection package's type namespace, which the augmentation below merges into; the

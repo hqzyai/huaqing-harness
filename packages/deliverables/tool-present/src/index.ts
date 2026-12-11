@@ -4,7 +4,7 @@ import type { AttachmentStore, FileAttachmentRef } from '@deepseek-ai/dsh-attach
 import type {} from '@deepseek-ai/dsh-working-directory'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import { FsError, type FileSystem } from '@deepseek-ai/dsh-fs'
+import { FsError, type FileSystem } from '@hqzyai/dsh-fs'
 import { ToolArgsError, ToolContextUnavailableError, defineTool, type ToolExecution } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-agent'
 import type { Session } from '@deepseek-ai/dsh-session'

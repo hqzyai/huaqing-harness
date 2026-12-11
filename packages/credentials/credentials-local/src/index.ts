@@ -32,7 +32,7 @@
  * as the user's environment layer; a store that doubled as the environment
  * layer would shadow non-secret entries behind its precedence, making them
  * silently unreachable.
- * @module @deepseek-ai/dsh-credentials-local
+ * @module @hqzyai/dsh-credentials-local
  */
 
 import { Context, Service } from '@deepseek-ai/cordis'

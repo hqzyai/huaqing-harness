@@ -1,7 +1,7 @@
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { describe, expect, it, vi } from 'vitest'
-import { LlmError, userAgent } from '@deepseek-ai/dsh-llm'
+import { LlmError, userAgent } from '@hqzyai/dsh-llm'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { DeepSeekFileId } from '../src/file-id.ts'
 import {

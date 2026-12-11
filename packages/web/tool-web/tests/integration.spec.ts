@@ -18,7 +18,7 @@ import AgentRegistry, { agentEvents, type Agent, type ModelSelection } from '@de
 import { DSH_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import DeepSeekAuth from '@deepseek-ai/dsh-deepseek-auth'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
+import type { ToolCallId } from '@hqzyai/dsh-llm/types'
 import { createScope } from '@deepseek-ai/dsh-scope'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'

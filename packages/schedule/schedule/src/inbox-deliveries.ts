@@ -1,5 +1,5 @@
 /** Host queries over acknowledged deliveries retained with their Schedule tasks. */
-import type { MessageId } from '@deepseek-ai/dsh-llm/types'
+import type { MessageId } from '@hqzyai/dsh-llm/types'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ScheduleTask } from './storage.ts'
 import type { ScheduleDeliveryReceipt, ScheduleId, ScheduleRefusalRecord } from './types.ts'

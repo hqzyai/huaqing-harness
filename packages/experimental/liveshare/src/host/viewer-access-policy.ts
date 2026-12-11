@@ -14,7 +14,7 @@
  * activating a cold Session, fork identity and replay) stays in the viewer reader before dispatch, which
  * reads the same write rules through {@link readerWriteRefusal}.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/src/host/viewer-access-policy
+ * @module @hqzyai/dsh-experimental-liveshare/src/host/viewer-access-policy
  */
 
 import { brandString } from '@deepseek-ai/dsh-brand'

@@ -23,7 +23,7 @@ import EnvironmentRegistry, {
 import { serveConnection } from '@deepseek-ai/dsh-environment/src/daemon.ts'
 import type { JobId } from '@deepseek-ai/dsh-jobs'
 import LocalJobRegistry from '@deepseek-ai/dsh-jobs-local'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm'
+import type { ToolCallId } from '@hqzyai/dsh-llm'
 import { LocalBashExecutor } from '@deepseek-ai/dsh-bash-local'
 import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'

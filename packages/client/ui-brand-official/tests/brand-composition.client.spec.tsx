@@ -5,7 +5,7 @@ import { createClientTest, webApp } from '@deepseek-ai/dsh-client-test-runtime/s
 
 const it = createClientTest({ roster: webApp.closure([
   '@deepseek-ai/dsh-client-ui-brand-official',
-  '@deepseek-ai/dsh-client-ui-conversation',
+  '@hqzyai/dsh-client-ui-conversation',
   '@deepseek-ai/dsh-client-ui-sidebar',
   '@deepseek-ai/dsh-client-ui-settings-models',
 ]) }, { mount: true })

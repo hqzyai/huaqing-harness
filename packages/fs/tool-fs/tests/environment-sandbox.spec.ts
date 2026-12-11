@@ -17,9 +17,9 @@ import EnvironmentRegistry, {
   EnvironmentError, type EnvironmentCapabilities, type EnvironmentContext, type EnvironmentDefineOptions,
   type EnvironmentFunction, type EnvironmentHandlers, type EnvironmentRunner, type EnvironmentSandbox, type EnvironmentValue,
 } from '@deepseek-ai/dsh-environment'
-import { FileSystem } from '@deepseek-ai/dsh-fs'
+import { FileSystem } from '@hqzyai/dsh-fs'
 import * as FsPolicy from '@deepseek-ai/dsh-fs-observation-policy'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm'
+import type { ToolCallId } from '@hqzyai/dsh-llm'
 import { escalationHintMarker, type SandboxExecutionPolicy, type SandboxMode } from '@deepseek-ai/dsh-sandbox'
 import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
 import ApprovalService, { type ApprovalOutcome } from '@deepseek-ai/dsh-user-approval'

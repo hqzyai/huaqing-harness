@@ -2,7 +2,7 @@
 import { expect, it, onTestFinished } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { createSystemMessage } from '@deepseek-ai/dsh-llm'
+import { createSystemMessage } from '@hqzyai/dsh-llm'
 import { parseSessionLog } from '@deepseek-ai/dsh-llm-replay'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { type SessionId, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'

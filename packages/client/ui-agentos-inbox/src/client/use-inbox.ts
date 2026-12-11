@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type {
   EmployeeInboxCursor, EmployeeInboxItem, EmployeeInboxListRequest, EmployeeInboxMessageId, EmployeeInboxPage,
-} from '@deepseek-ai/dsh-client-ui-agentos-inbox/types'
+} from '@hqzyai/dsh-client-ui-agentos-inbox/types'
 import { inboxCoordinate } from '../inbox-order.ts'
 
 /** Owner-authorized operations consumed by the visible notifications page. */

@@ -4,7 +4,7 @@
  * Every viewer request is admitted against the share's lifecycle here, and every resource a request
  * opens — a reader Peer, an open stream, an in-flight call, a child's enforcement — is released from
  * this module. Closing a share or a viewer walks exactly the resources that belong to it.
- * @module @deepseek-ai/dsh-experimental-liveshare/src/host/viewer-lifecycle
+ * @module @hqzyai/dsh-experimental-liveshare/src/host/viewer-lifecycle
  */
 
 import type { PeerScope } from '@deepseek-ai/dsh-typert-protocol'

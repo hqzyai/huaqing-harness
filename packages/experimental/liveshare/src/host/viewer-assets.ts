@@ -7,7 +7,7 @@
  * plugin bundles. The resource read receives the reader's own Peer, so the index renders that reader's
  * opening access snapshot and the page offers only what it may call from its first render.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/src/host/viewer-assets
+ * @module @hqzyai/dsh-experimental-liveshare/src/host/viewer-assets
  */
 
 import type { Context } from '@deepseek-ai/cordis'

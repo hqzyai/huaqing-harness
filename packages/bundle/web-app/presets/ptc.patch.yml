@@ -1,9 +1,9 @@
-# Agent preset ptc: one `@deepseek-ai/dsh-agent-preset` declaration inserted
+# Agent preset ptc: one `@hqzyai/dsh-agent-preset` declaration inserted
 # after the web patch. Edits saved from the Web editor override this row's
 # `config.plugins` by id from the profile patch.
 - insert:
     - id: preset-ptc
-      name: '@deepseek-ai/dsh-agent-preset'
+      name: '@hqzyai/dsh-agent-preset'
       config:
         id: ptc
         order: 2
@@ -38,7 +38,7 @@
             name: '@deepseek-ai/dsh-skill-filesystem'
             config:
               customSkillDirs:
-                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@hqzyai/dsh-agent-preset/package.json')), 'skills')
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
           - id: command-goal
@@ -127,7 +127,7 @@
           - id: tool-registry-ptc
             name: '@deepseek-ai/dsh-tool-registry-ptc'
           - id: present
-            name: '@deepseek-ai/dsh-tool-present'
+            name: '@hqzyai/dsh-tool-present'
             config:
               snapshot: !!js "process.env.AGENTOS_HARNESS_PRESENT_SNAPSHOT ? JSON.parse(process.env.AGENTOS_HARNESS_PRESENT_SNAPSHOT) : false"
           - id: tool-document

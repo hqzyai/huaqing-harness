@@ -11,7 +11,7 @@ const CLIENT_FACE_EXCLUDE: readonly string[] = [
 
 /** Host-only packages whose peer relays are deliberately flattened. */
 const HOST_DEPENDENCY_PACKAGES: readonly string[] = [
-  '@deepseek-ai/dsh-llm',
+  '@hqzyai/dsh-llm',
   '@deepseek-ai/dsh-session',
   '@deepseek-ai/dsh-session-store',
 ]
@@ -21,7 +21,7 @@ const REQUIRED_SERVICE_PEERS = {
   '@deepseek-ai/dsh-api-terminal-controller': ['@deepseek-ai/dsh-subprocess'],
   // Not a service: the published Session event types are built from dsh-llm message types, which must resolve
   // wherever dsh-session is installed.
-  '@deepseek-ai/dsh-session': ['@deepseek-ai/dsh-llm'],
+  '@deepseek-ai/dsh-session': ['@hqzyai/dsh-llm'],
   // The published Session construction signatures name Session data types, which must resolve wherever
   // session-store is installed.
   '@deepseek-ai/dsh-session-store': ['@deepseek-ai/dsh-session-data'],
@@ -30,12 +30,12 @@ const REQUIRED_SERVICE_PEERS = {
 /** Development-only package relationships not represented by source imports. */
 const CONFIGURATION_ONLY_DEV_DEPENDENCIES = {
   '@deepseek-ai/dsh-client-locale': ['@deepseek-ai/dsh-api-remotes'],
-  '@deepseek-ai/dsh-client-ui-conversation': [
+  '@hqzyai/dsh-client-ui-conversation': [
     '@deepseek-ai/dsh-api-remotes',
-    '@deepseek-ai/dsh-client-ui-workspace',
+    '@hqzyai/dsh-client-ui-workspace',
   ],
-  '@deepseek-ai/dsh-client-ui-model-selection': ['@deepseek-ai/dsh-client-ui-input-trigger'],
-  '@deepseek-ai/dsh-client-ui-sidebar': ['@deepseek-ai/dsh-client-ui-workspace'],
+  '@hqzyai/dsh-client-ui-model-selection': ['@deepseek-ai/dsh-client-ui-input-trigger'],
+  '@deepseek-ai/dsh-client-ui-sidebar': ['@hqzyai/dsh-client-ui-workspace'],
   '@deepseek-ai/dsh-client-ui-subagent': ['@deepseek-ai/dsh-client-ui-input-trigger'],
   '@deepseek-ai/dsh-client-ui-theme': ['@deepseek-ai/dsh-api-remotes'],
   '@deepseek-ai/dsh-client-ui-tool': ['@deepseek-ai/dsh-api-remotes'],
@@ -47,7 +47,7 @@ const CONFIGURATION_ONLY_DEV_DEPENDENCIES = {
  * presumes the package's tsdown configuration keeps inlining it.
  */
 const BUNDLED_HOST_IMPORTS = {
-  '@deepseek-ai/dsh-experimental-liveshare': [
+  '@hqzyai/dsh-experimental-liveshare': [
     'mdast-util-from-markdown',
     'mdast-util-gfm',
     'mdast-util-math',
@@ -94,7 +94,7 @@ const SAFE_HOST_DEPENDENCY_EXPORTS = {
   // The shipped profile templates are plain data; a consumer reads their bundle names only.
   '@deepseek-ai/dsh-official-bundles': ['PROFILE_TEMPLATES'],
   // Messages and assembled blocks are plain data. Each caller owns its assembler.
-  '@deepseek-ai/dsh-llm': ['BlockAssembler', 'callConfigEquals', 'createUserMessage'],
+  '@hqzyai/dsh-llm': ['BlockAssembler', 'callConfigEquals', 'createUserMessage'],
   '@deepseek-ai/dsh-session-format': ['sessionFormatLogFilename'],
   '@deepseek-ai/dsh-storage-domain': ['defineDomain'],
   '@deepseek-ai/dsh-timeout': ['MAX_TIMER_DELAY_MS'],
@@ -143,7 +143,7 @@ const PEER_REQUIRED_HOST_EXPORTS = {
   '@deepseek-ai/dsh-im-connector': ['ImConnectorError'],
   '@deepseek-ai/cordis-plugin-im-core': ['Status'],
   // The forge panel matches ctx.fs failures with `instanceof FsError`.
-  '@deepseek-ai/dsh-fs': ['FsError'],
+  '@hqzyai/dsh-fs': ['FsError'],
   '@deepseek-ai/dsh-scope': ['carrierKeyOf', 'createScope', 'scopeChainOf', 'scopeOf', 'scopeTarget'],
   // The DeepSeek chat importer writes its seed header with the installed Session format version.
   // The side conversation's fork seed and offsets follow the installed Session log's event validation.

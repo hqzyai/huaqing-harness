@@ -4,7 +4,7 @@
  * @module @deepseek-ai/dsh-mcp-resources
  */
 
-import type { ContentBlock } from '@deepseek-ai/dsh-llm'
+import type { ContentBlock } from '@hqzyai/dsh-llm'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 
 /**

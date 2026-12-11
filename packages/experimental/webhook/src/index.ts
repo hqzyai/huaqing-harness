@@ -1,7 +1,7 @@
 /** Fire-and-forget webhook rule registry and Workspace-backed Session runtime. */
 
 import { Context, Service } from '@deepseek-ai/cordis'
-import { errorChain } from '@deepseek-ai/dsh-llm'
+import { errorChain } from '@hqzyai/dsh-llm'
 import { deepFreeze, snapshotJsonValue } from '@deepseek-ai/dsh-util-values'
 import type { WebhookRuleId } from './brand.ts'
 import { createWebhookSession } from './session.ts'

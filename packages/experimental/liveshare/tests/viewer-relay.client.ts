@@ -6,7 +6,7 @@
  * answers that channel in the test process, so the page under test keeps its real carrier, its
  * real envelopes, and its real polling, while the owner behind it stays the scripted mock.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/tests/viewer-relay
+ * @module @hqzyai/dsh-experimental-liveshare/tests/viewer-relay
  */
 
 import { vi } from 'vitest'

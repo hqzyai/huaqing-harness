@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { MemorySessionDataService, createUnpublishedSession } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { type ToolCallId , createMessage, createToolResultMessage } from '@deepseek-ai/dsh-llm'
-import type { ContentBlock } from '@deepseek-ai/dsh-llm'
+import { type ToolCallId , createMessage, createToolResultMessage } from '@hqzyai/dsh-llm'
+import type { ContentBlock } from '@hqzyai/dsh-llm'
 import {
   type SessionId,
   SessionSeq,

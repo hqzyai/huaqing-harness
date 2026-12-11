@@ -6,7 +6,7 @@
  * @module @deepseek-ai/dsh-session-store/surface
  */
 
-import type { Message, ToolSchema } from '@deepseek-ai/dsh-llm'
+import type { Message, ToolSchema } from '@hqzyai/dsh-llm'
 import {
   assertSourceEventReferences,
   deriveEventMessage,

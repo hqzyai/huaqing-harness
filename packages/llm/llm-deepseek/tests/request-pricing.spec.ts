@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { offloadedImageText, requestImageHandleText, textOnlyImageText } from '@deepseek-ai/dsh-llm'
-import type { ImageBlock } from '@deepseek-ai/dsh-llm'
+import { offloadedImageText, requestImageHandleText, textOnlyImageText } from '@hqzyai/dsh-llm'
+import type { ImageBlock } from '@hqzyai/dsh-llm'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { AttachmentId } from '@deepseek-ai/dsh-attachment/types'
 import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'

@@ -57,7 +57,7 @@ await files.writeText(target, `${text}\n`, undefined, signal, { mode: 'workspace
 
 ### 设计理念
 
-这些操作就是本地提供方运行的同一个函数。本包把 `@deepseek-ai/dsh-util-file-operations` 的 `fileOperation` 交给 `ctx.environments.define()`，因此环境的文件与本地提供方的文件不会出现分歧：为一方修正的规则即为双方修正的规则。本包负责的是环境那一半：每个操作一个运行器、每个变更操作的各次运行携带的沙箱策略、以 `maxTextUnits` 传入的结果大小上限，以及把运行的失败转换为 `FsError`。
+这些操作就是本地提供方运行的同一个函数。本包把 `@hqzyai/dsh-util-file-operations` 的 `fileOperation` 交给 `ctx.environments.define()`，因此环境的文件与本地提供方的文件不会出现分歧：为一方修正的规则即为双方修正的规则。本包负责的是环境那一半：每个操作一个运行器、每个变更操作的各次运行携带的沙箱策略、以 `maxTextUnits` 传入的结果大小上限，以及把运行的失败转换为 `FsError`。
 
 ### 源码地图
 

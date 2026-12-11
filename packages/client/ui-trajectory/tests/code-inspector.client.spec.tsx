@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/react'
 import { PartialArguments } from '@deepseek-ai/dsh-util-values'
-import type { ToolResultNode } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { ToolResultNode } from '@hqzyai/dsh-client-ui-conversation/client'
 import { TrajectoryTable } from '../src/client/TrajectoryTable.tsx'
 import { deriveTrajectoryLayout } from '../src/client/layout.ts'
 import type { TrajectoryCellProps } from '../src/client/trajectory-record.ts'

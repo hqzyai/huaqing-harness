@@ -7,7 +7,7 @@
  * the reader does not hold, and opens the child once the Host lists it.
  *
  * The Liveshare client face mounts this module only on a viewer page.
- * @module @deepseek-ai/dsh-experimental-liveshare/src/client/viewer-session-row
+ * @module @hqzyai/dsh-experimental-liveshare/src/client/viewer-session-row
  */
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'

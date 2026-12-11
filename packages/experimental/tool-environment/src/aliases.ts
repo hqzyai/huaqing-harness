@@ -1,6 +1,6 @@
 /** Model-visible names of the local and registered environments. @module */
 import type { EnvironmentRegistry } from '@deepseek-ai/dsh-environment'
-import { HarnessError } from '@deepseek-ai/dsh-llm'
+import { HarnessError } from '@hqzyai/dsh-llm'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { ToolArgsError, type ToolEnvironmentId } from '@deepseek-ai/dsh-tools'
 

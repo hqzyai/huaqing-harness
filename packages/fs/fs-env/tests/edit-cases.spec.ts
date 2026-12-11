@@ -11,9 +11,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import EnvironmentRegistry from '@deepseek-ai/dsh-environment'
 import { serveConnection } from '@deepseek-ai/dsh-environment/src/daemon.ts'
-import { FsVersion, type FsEditRequest, type FsErrorCode } from '@deepseek-ai/dsh-fs'
+import { FsVersion, type FsEditRequest, type FsErrorCode } from '@hqzyai/dsh-fs'
 import { parsePatch, type PatchHunk } from '@deepseek-ai/dsh-fs-patch'
-import { LocalFileSystem } from '@deepseek-ai/dsh-fs-local'
+import { LocalFileSystem } from '@hqzyai/dsh-fs-local'
 import { EnvironmentFiles, type EnvironmentFileOperations } from '../src/index.ts'
 
 type Files = Pick<EnvironmentFileOperations, 'resolve' | 'stat' | 'editText' | 'patchText' | 'moveFile'>

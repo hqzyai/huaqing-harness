@@ -3,7 +3,7 @@ description: "Greet the employee and show employee identity and the monthly mone
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-agentos-employee-shell
+# @hqzyai/dsh-client-ui-agentos-employee-shell
 
 English | [中文](README.zh.md)
 

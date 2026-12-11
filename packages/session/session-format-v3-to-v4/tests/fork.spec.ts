@@ -8,7 +8,7 @@ import { SessionFormatEventCollector, type SessionFormatEvent, type SessionForma
 import { type SessionId, SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
 import type { Session } from '@deepseek-ai/dsh-session-store'
 import { buildForkSeed } from '@deepseek-ai/dsh-session'
-import { createMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
+import { createMessage, type ToolCallId } from '@hqzyai/dsh-llm'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { releasedV4SessionFormatCodec as codec, assertV4RowAdmission, restoreReleasedV4Artifact } from '../src/index.ts'

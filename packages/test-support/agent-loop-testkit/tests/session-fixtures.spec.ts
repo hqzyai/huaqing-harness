@@ -1,7 +1,7 @@
 /** Shared Session fixtures: independent writable logs, Store-published live Sessions, and decoded-log replay. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import { createUserMessage, type UserMessage } from '@deepseek-ai/dsh-llm'
+import { createUserMessage, type UserMessage } from '@hqzyai/dsh-llm'
 import {
   buildSessionHeader,
   deriveEventMessage,

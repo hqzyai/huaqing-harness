@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type { Context } from '@deepseek-ai/cordis'
-import type { GenerateOptions } from '@deepseek-ai/dsh-llm'
+import type { GenerateOptions } from '@hqzyai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import { apply as registerDynamicTools } from './dynamic-tool-updates.ts'
 

@@ -16,11 +16,11 @@ import { allowAllAccess, bindSnapshotSelector, SlotTestRuntime, stubConfigForm }
 import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
   EMPTY_CONVERSATION_SNAPSHOT, UiConversation,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
+} from '@hqzyai/dsh-client-ui-conversation/client'
 import type {
   ConversationBinding, ConversationSnapshot, ConversationViewSnapshotMap, ConvViewProps,
   InputActions, InputState, RequestView, ViewTab,
-} from '@deepseek-ai/dsh-client-ui-conversation/client'
+} from '@hqzyai/dsh-client-ui-conversation/client'
 import { EMPTY_CHAT_SNAPSHOT } from '@deepseek-ai/dsh-client-ui-chat/client'
 import type {
   ChatSnapshot, LegacyConversationSlice,
@@ -37,9 +37,9 @@ import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-s
 import {
   ConversationSession, ConversationSessionHeader,
   type ConversationSessionHeaderProps, type ConversationSessionProps,
-} from '@deepseek-ai/dsh-client-ui-conversation/src/client/skeleton/ConversationSession.tsx'
-import { createConversationStore } from '@deepseek-ai/dsh-client-ui-conversation/src/client/stores.ts'
-import { zh as conversationZh } from '@deepseek-ai/dsh-client-ui-conversation/src/client/locales.ts'
+} from '@hqzyai/dsh-client-ui-conversation/src/client/skeleton/ConversationSession.tsx'
+import { createConversationStore } from '@hqzyai/dsh-client-ui-conversation/src/client/stores.ts'
+import { zh as conversationZh } from '@hqzyai/dsh-client-ui-conversation/src/client/locales.ts'
 import * as localePlugin from '@deepseek-ai/dsh-client-locale/client'
 import { apply, inject } from '@deepseek-ai/dsh-client-ui-trajectory/client'
 import { PartialArguments } from '@deepseek-ai/dsh-util-values'

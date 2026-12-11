@@ -4,8 +4,8 @@
  * @module @deepseek-ai/dsh-tool-registry-ptc/types
  */
 
-import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
-import type { ContentBlock } from '@deepseek-ai/dsh-llm/types'
+import type { ToolCallId } from '@hqzyai/dsh-llm/types'
+import type { ContentBlock } from '@hqzyai/dsh-llm/types'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 
 /** Payload recorded when one nested PTC mode Tool dispatch starts. */
@@ -62,7 +62,7 @@ declare module '@deepseek-ai/dsh-session/types' {
   }
 }
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@hqzyai/dsh-llm' {
   interface MessageSourceMap {
     /** PTC context, including deferred subcall images and host environment-reset notices. */
     'ptc-mode': { kind: 'ptc-mode' }

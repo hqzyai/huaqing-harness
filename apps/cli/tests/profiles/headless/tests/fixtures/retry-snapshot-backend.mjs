@@ -4,7 +4,7 @@ import {
   LlmAdapter,
   LlmError,
   resolveRetryPolicy,
-} from '@deepseek-ai/dsh-llm'
+} from '@hqzyai/dsh-llm'
 
 class RetrySnapshotAdapter extends LlmAdapter {
   requests = 0

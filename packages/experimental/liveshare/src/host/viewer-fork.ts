@@ -5,7 +5,7 @@
  * all, records the child the owner created under the logical request so a retry after that record
  * replays it, and records the child before anything can prompt it. Branch facts the reader was given
  * are added to list and projection answers here.
- * @module @deepseek-ai/dsh-experimental-liveshare/src/host/viewer-fork
+ * @module @hqzyai/dsh-experimental-liveshare/src/host/viewer-fork
  */
 
 import { FORK_LINEAGE_KEY, forkLineageValue, type ForkLineage } from '../fork-lineage.ts'

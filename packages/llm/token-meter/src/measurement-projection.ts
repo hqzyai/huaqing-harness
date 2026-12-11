@@ -1,7 +1,7 @@
 /** Fixed-size recovery facts; positional attachment prices remain a rebuildable cache. */
 import { z } from 'zod'
-import { assembleAssistantStream } from '@deepseek-ai/dsh-llm'
-import type { TokenUsage } from '@deepseek-ai/dsh-llm'
+import { assembleAssistantStream } from '@hqzyai/dsh-llm'
+import type { TokenUsage } from '@hqzyai/dsh-llm'
 import { deriveEventMessage, SessionSeq } from '@deepseek-ai/dsh-session'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import { canonicalHeader } from '@deepseek-ai/dsh-session-store'

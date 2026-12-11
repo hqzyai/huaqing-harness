@@ -1,5 +1,5 @@
 /** Common paid requests and results survive Host restart without altering main conversation input. */
-import { createAssistantMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
+import { createAssistantMessage, createUserMessage } from '@hqzyai/dsh-llm'
 import { type SessionId, SessionSeq, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { pluginRecordOf } from '@deepseek-ai/dsh-session-store'
 import type { SessionPersistence } from '@deepseek-ai/dsh-session-persistence'

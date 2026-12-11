@@ -3,7 +3,7 @@
  *
  * One JSON document holds everything this host must survive a restart with, and every write is
  * serialized per file so the newest content is the one that lands last.
- * @module @deepseek-ai/dsh-experimental-liveshare/src/host/owner-persistence
+ * @module @hqzyai/dsh-experimental-liveshare/src/host/owner-persistence
  */
 
 import { randomBytes } from 'node:crypto'

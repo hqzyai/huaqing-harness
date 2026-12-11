@@ -1,5 +1,5 @@
 /** Internal patch outcomes, failure diagnostics, and operation-local plans. */
-import type { FsErrorCode, FsTarget } from '@deepseek-ai/dsh-fs'
+import type { FsErrorCode, FsTarget } from '@hqzyai/dsh-fs'
 import type { PatchHunk } from '@deepseek-ai/dsh-fs-patch'
 import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
 

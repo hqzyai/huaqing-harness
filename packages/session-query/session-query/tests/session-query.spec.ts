@@ -1,5 +1,5 @@
-import { createUserMessage, createMessage } from '@deepseek-ai/dsh-llm'
-import type { ContextFormed, MessageSource } from '@deepseek-ai/dsh-llm'
+import { createUserMessage, createMessage } from '@hqzyai/dsh-llm'
+import type { ContextFormed, MessageSource } from '@hqzyai/dsh-llm'
 import { describe, expect, it, vi } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { Context, type Fiber } from '@deepseek-ai/cordis'
@@ -31,7 +31,7 @@ import { SessionTitleService } from '@deepseek-ai/dsh-session-title'
 import { createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { TestSessionQueryEngine } from './test-service.ts'
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@hqzyai/dsh-llm' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }

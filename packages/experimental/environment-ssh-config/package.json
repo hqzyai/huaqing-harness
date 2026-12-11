@@ -49,7 +49,7 @@
     "@deepseek-ai/dsh-environment": "workspace:*",
     "@deepseek-ai/dsh-environment-local": "workspace:*",
     "@deepseek-ai/dsh-environment-ssh": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
+    "@hqzyai/dsh-llm": "workspace:*",
     "@deepseek-ai/dsh-sandbox": "workspace:*",
     "@deepseek-ai/dsh-sandbox-local": "workspace:*",
     "@deepseek-ai/dsh-sandbox-policy": "workspace:*",

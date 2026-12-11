@@ -2,9 +2,9 @@
 import { Service, type Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-agent-loop'
-import { LlmAdapter, type GenerateOptions, type LlmResolvedModelInfo, type StreamChunk } from '@deepseek-ai/dsh-llm'
+import { LlmAdapter, type GenerateOptions, type LlmResolvedModelInfo, type StreamChunk } from '@hqzyai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
-import type { AutomationCandidate, ScheduleCatalogEntry } from '@deepseek-ai/dsh-schedule'
+import type { AutomationCandidate, ScheduleCatalogEntry } from '@hqzyai/dsh-schedule'
 
 /** Explicit observation producer; its owner supplies admission and drains accepted submissions. */
 export class ObservationSource {

@@ -12,7 +12,7 @@ import type { AssemblyPlan, ClientPluginModule, TestClientOptions } from '../src
 import { ClientRoster, TestClient, remoteDefaultResponses, webApp } from '../src/assembly/index.ts'
 
 /** The Gateway client and what it injects: the Typert registry and the Connection. */
-const API_ROSTER = webApp.closure(['@deepseek-ai/dsh-api-gateway'])
+const API_ROSTER = webApp.closure(['@hqzyai/dsh-api-gateway'])
 const MODULES = '@deepseek-ai/dsh-client-modules'
 const SIDEBAR = '@deepseek-ai/dsh-client-ui-sidebar'
 const PARALLEL_PROBE = '@deepseek-ai/dsh-client-test-parallel-probe'

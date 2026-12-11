@@ -6,7 +6,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { z as zod } from 'zod'
 import type { PreStepDecision } from '@deepseek-ai/dsh-agent'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
+import { createUserMessage } from '@hqzyai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-session-projection'
 import type { TodoItem } from './types.ts'
 

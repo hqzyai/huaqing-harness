@@ -11,7 +11,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { ModuleLoaderV2 } from '@deepseek-ai/cordis-plugin-loader'
 import { boot } from '@deepseek-ai/dsh-app-boot'
 import { createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
-import LlmRuntime from '@deepseek-ai/dsh-llm'
+import LlmRuntime from '@hqzyai/dsh-llm'
 import * as Account from '@deepseek-ai/dsh-llm-deepseek-account'
 import * as Official from '@deepseek-ai/dsh-llm-deepseek-api-key'
 import DeepSeekAuth from '@deepseek-ai/dsh-deepseek-auth'
@@ -27,7 +27,7 @@ afterEach(async () => {
 })
 
 const MODULES = new Map<string, unknown>([
-  ['@deepseek-ai/dsh-llm', LlmRuntime],
+  ['@hqzyai/dsh-llm', LlmRuntime],
   ['@deepseek-ai/dsh-deepseek-auth', DeepSeekAuth],
   ['@deepseek-ai/dsh-llm-deepseek-api-key', Official],
   ['@deepseek-ai/dsh-llm-deepseek-account', Account],
@@ -70,7 +70,7 @@ async function bootComposition(
   })
   const configPath = join(root, 'cordis.yml')
   await writeFile(configPath, JSON.stringify([
-    { id: 'llm', name: '@deepseek-ai/dsh-llm' },
+    { id: 'llm', name: '@hqzyai/dsh-llm' },
     { id: 'deepseek-auth', name: '@deepseek-ai/dsh-deepseek-auth' },
     { id: 'llm-deepseek', name: '@deepseek-ai/dsh-llm-deepseek-api-key' },
     { id: 'llm-deepseek-account', name: '@deepseek-ai/dsh-llm-deepseek-account' },

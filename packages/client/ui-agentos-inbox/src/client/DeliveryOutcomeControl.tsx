@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { ScheduleDeliveryOutcome } from '@deepseek-ai/dsh-schedule/client'
+import type { ScheduleDeliveryOutcome } from '@hqzyai/dsh-schedule/client'
 import type { EmployeeInboxScheduleId } from '../types.ts'
 import css from './InboxPage.module.css'
 

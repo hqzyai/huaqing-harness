@@ -14,7 +14,7 @@ import type { PropsRenderFactories, PropsRenderSlots, PropsRuntime } from '@deep
 import type { UserContentAttachment, UserContentData, UserContentInput } from '../src/client/contract/slots.ts'
 import { UserContent } from '../src/client/chat/UserContent.tsx'
 import { en, NS, zh } from '../src/client/locale.ts'
-import type { UserTextInjected } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { UserTextInjected } from '@hqzyai/dsh-client-ui-conversation/client'
 import { UserTextRegistry } from '../../ui-conversation/src/client/conversation/user-text-registry.ts'
 import { UserText, PlainUserText, SessionReference } from '../../ui-conversation/src/client/user-text/UserText.tsx'
 import { sessionReferenceRule } from '../../ui-conversation/src/client/user-text/session-reference-rule.ts'

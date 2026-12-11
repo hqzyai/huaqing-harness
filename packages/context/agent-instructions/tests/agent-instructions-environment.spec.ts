@@ -14,7 +14,7 @@ import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deep
 import { brandString } from '@deepseek-ai/dsh-brand'
 import EnvironmentRegistry, { type EnvironmentTransport } from '@deepseek-ai/dsh-environment'
 import { serveConnection } from '@deepseek-ai/dsh-environment/src/daemon.ts'
-import { createUserMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
+import { createUserMessage, type ToolCallId } from '@hqzyai/dsh-llm'
 import type { SessionId, UserMessage } from '@deepseek-ai/dsh-session'
 import type { ToolEnvironmentId, ToolExecution, ToolExecutionToken } from '@deepseek-ai/dsh-tools'
 

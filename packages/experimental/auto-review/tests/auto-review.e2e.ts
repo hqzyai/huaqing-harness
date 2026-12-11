@@ -15,7 +15,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import {
   createUserMessage, isAgentLoopRequest, type ToolCallId,
   type StreamChunk,
-} from '@deepseek-ai/dsh-llm'
+} from '@hqzyai/dsh-llm'
 import * as LlmDeepSeek from '@deepseek-ai/dsh-llm-deepseek-api-key'
 import DeepSeekAuth from '@deepseek-ai/dsh-deepseek-auth'
 import PermissionPresetService, { AUTO_PRESET } from '@deepseek-ai/dsh-permission-presets'

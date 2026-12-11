@@ -5,7 +5,7 @@
  * scripts this face and reads the calls it recorded instead of stubbing `fetch`. A spec overrides
  * only the methods its case exercises; every other method resolves as an empty, accepted Host.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/tests/owner-shares-double
+ * @module @hqzyai/dsh-experimental-liveshare/tests/owner-shares-double
  */
 
 import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'

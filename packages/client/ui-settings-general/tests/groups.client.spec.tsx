@@ -10,7 +10,7 @@ import {
 import { ok } from '@deepseek-ai/dsh-remote-mock'
 import { LOCALE_SETTINGS_NAMESPACE, LocaleSettingsSchema } from '@deepseek-ai/dsh-client-locale/src/locale-settings.ts'
 import type { SettingsNamespaceView } from '@deepseek-ai/dsh-settings/types'
-import type { SettingsGeneralItemOwnerProps } from '@deepseek-ai/dsh-client-ui-settings/client'
+import type { SettingsGeneralItemOwnerProps } from '@hqzyai/dsh-client-ui-settings/client'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {

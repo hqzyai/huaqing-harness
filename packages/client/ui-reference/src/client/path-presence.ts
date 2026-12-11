@@ -9,7 +9,7 @@
  * unconfirmed pair starts its own Host request when first subscribed; nothing
  * bounds how many are outstanding at once.
  */
-import type { UserTextNodeProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { UserTextNodeProps } from '@hqzyai/dsh-client-ui-conversation/client'
 import type { WorkspaceFileStat } from '@deepseek-ai/dsh-api-remotes/client'
 import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'

@@ -1,7 +1,7 @@
 /** Render the employee Artifact catalog and link to its publishing Sessions. */
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type MouseEvent, type SubmitEvent } from 'react'
 import { Button, FileTypeIcon, IconArchiveOutlineRegular, IconSearchOutlineRegular, Input, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type {} from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
+import type {} from '@hqzyai/dsh-client-ui-sidebar-documentpreview/client'
 import type { InjectFace, PropsLocale, PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { artifactKinds, MAX_ARTIFACT_SEARCH_LENGTH, type ArtifactKind, type ArtifactListItem, type ArtifactReceipt } from '../types.ts'
 import type { namespace } from './locales.ts'

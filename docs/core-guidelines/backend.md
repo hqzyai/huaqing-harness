@@ -95,7 +95,7 @@ Review: flag a new or changed loop in package source that awaits `whenIdle()` or
 
 ```yaml
 - id: llm-router
-  name: '@deepseek-ai/dsh-llm-pi-ai'
+  name: '@hqzyai/dsh-llm-pi-ai'
   config:
     providers:
       openai:
@@ -117,12 +117,12 @@ A bundle that adds one gateway must restate `openai`, and an invalid `acme-gatew
   config:
     default: standard
 - id: preset-standard
-  name: '@deepseek-ai/dsh-agent-preset'
+  name: '@hqzyai/dsh-agent-preset'
   config:
     id: standard
     plugins: []
 - id: preset-review
-  name: '@deepseek-ai/dsh-agent-preset'
+  name: '@hqzyai/dsh-agent-preset'
   config:
     id: review
     plugins: []

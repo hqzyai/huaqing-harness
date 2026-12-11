@@ -13,7 +13,7 @@ import type { AttachmentId, ImageAttachmentRef } from '@deepseek-ai/dsh-attachme
 import {
   createAssistantMessage, createMessage, createUserMessage, type ToolCallId,
   type AssistantStreamRecord, type TokenUsage,
-} from '@deepseek-ai/dsh-llm'
+} from '@hqzyai/dsh-llm'
 import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold,

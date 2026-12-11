@@ -43,7 +43,7 @@
       "inject": [
         "@deepseek-ai/dsh-api-remotes",
         "@deepseek-ai/dsh-client-locale",
-        "@deepseek-ai/dsh-client-ui-settings-general",
+        "@hqzyai/dsh-client-ui-settings-general",
         "@deepseek-ai/dsh-api-remote-access",
         "@deepseek-ai/dsh-client-resources"
       ]
@@ -83,7 +83,7 @@
   "devDependencies": {
     "@deepseek-ai/dsh-client-connection": "workspace:*",
     "@deepseek-ai/dsh-host-webserver": "workspace:*",
-    "@deepseek-ai/dsh-web-app": "workspace:*",
+    "@hqzyai/dsh-web-app": "workspace:*",
     "@deepseek-ai/dsh-api-remotes": "workspace:*",
     "@deepseek-ai/dsh-client-locale": "workspace:*",
     "@deepseek-ai/dsh-client-store": "workspace:*",
@@ -97,10 +97,10 @@
     "@deepseek-ai/cordis": "workspace:~",
     "react": "^19.3.1",
     "qrcode.react": "^4.2.0",
-    "@deepseek-ai/dsh-client-ui-settings": "workspace:*",
-    "@deepseek-ai/dsh-api-gateway": "workspace:*",
+    "@hqzyai/dsh-client-ui-settings": "workspace:*",
+    "@hqzyai/dsh-api-gateway": "workspace:*",
     "@deepseek-ai/dsh-typert-registry": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-settings-general": "workspace:*",
+    "@hqzyai/dsh-client-ui-settings-general": "workspace:*",
     "@deepseek-ai/dsh-host-authentication-token": "workspace:*",
     "@deepseek-ai/dsh-host-frontend-static": "workspace:*",
     "@deepseek-ai/dsh-api-remote-access": "workspace:*",

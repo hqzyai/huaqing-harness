@@ -7,7 +7,7 @@
  * before the catalog arrives, and with the effort the next request would use. It renders through
  * {@link ViewerSeat}, whose `readOnly` switch is what keeps it a label.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/src/client/viewer-model
+ * @module @hqzyai/dsh-experimental-liveshare/src/client/viewer-model
  */
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'

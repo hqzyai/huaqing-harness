@@ -43,7 +43,7 @@ describe.skipIf(!built)('built lib real load path (plain node)', () => {
       const { Context } = await import('@deepseek-ai/cordis')
       const { default: Lsp } = await import('@deepseek-ai/dsh-lsp')
       const LspLocal = await import('@deepseek-ai/dsh-lsp-stdio')
-      const { default: LocalFileSystem } = await import('@deepseek-ai/dsh-fs-local')
+      const { default: LocalFileSystem } = await import('@hqzyai/dsh-fs-local')
       const { default: LocalSubprocessRuntime } = await import('@deepseek-ai/dsh-subprocess-local')
       const ctx = new Context()
       await ctx.plugin(Lsp)

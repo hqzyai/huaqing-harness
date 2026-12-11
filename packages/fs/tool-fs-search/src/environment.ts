@@ -12,7 +12,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import type { EnvironmentContext, EnvironmentExecResult, EnvironmentRegistry, EnvironmentRemoteFailure, EnvironmentRunner } from '@deepseek-ai/dsh-environment'
-import { HarnessError } from '@deepseek-ai/dsh-llm'
+import { HarnessError } from '@hqzyai/dsh-llm'
 import { EnvironmentUnavailableError, type ToolEnvironmentTarget, type ToolExecution } from '@deepseek-ai/dsh-tools'
 import { z } from 'zod'
 import { SearchError, interpretRipgrep, type RipgrepRun } from './search-core.ts'

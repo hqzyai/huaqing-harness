@@ -1,4 +1,4 @@
-- name: '@deepseek-ai/dsh-llm'
+- name: '@hqzyai/dsh-llm'
 - name: '@deepseek-ai/dsh-session-store'
 - name: '@deepseek-ai/dsh-session-data-persisted'
 - name: '@deepseek-ai/dsh-session-projection'

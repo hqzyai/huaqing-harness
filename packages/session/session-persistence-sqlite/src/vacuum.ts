@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { Worker } from 'node:worker_threads'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
-import { HarnessError } from '@deepseek-ai/dsh-llm'
+import { HarnessError } from '@hqzyai/dsh-llm'
 import { APPLICATION_ID, SCHEMA_VERSION } from './schema.ts'
 import type { SqlFiles } from './sql.ts'
 

@@ -91,7 +91,7 @@ describe('three-mode acceptance: real-profile base', () => {
       await writeFile(join(profileDir, 'package.json'), JSON.stringify({
         name: 'dsh-profile-headless',
         private: true,
-        dependencies: { '@deepseek-ai/dsh-experimental-liveshare': 'workspace:^' },
+        dependencies: { '@hqzyai/dsh-experimental-liveshare': 'workspace:^' },
         dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-headless'] } },
       }, undefined, 2) + '\n')
       await writeFile(join(profileDir, 'cordis.patch.yml'), [

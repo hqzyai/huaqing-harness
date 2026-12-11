@@ -1,6 +1,6 @@
 import { executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import * as PtcToolRegistry from '@deepseek-ai/dsh-tool-registry-ptc'
-import { createUserMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
+import { createUserMessage, type ToolCallId } from '@hqzyai/dsh-llm'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'

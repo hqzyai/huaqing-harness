@@ -32,7 +32,7 @@
         root: []
 
     - id: llm
-      name: '@deepseek-ai/dsh-llm'
+      name: '@hqzyai/dsh-llm'
 
     - id: deepseek-llm-api-extensions
       name: '@deepseek-ai/dsh-deepseek-llm-api-extensions'
@@ -50,7 +50,7 @@
       name: '@deepseek-ai/dsh-typert-loader'
 
     - id: typert-gateway
-      name: '@deepseek-ai/dsh-api-gateway'
+      name: '@hqzyai/dsh-api-gateway'
 
     # Method-level access control for non-owner Peers; the Gateway requires it,
     # and its Client half publishes the standard access Hooks.
@@ -127,7 +127,7 @@
       name: '@deepseek-ai/dsh-deepseek-auth'
 
     - id: credentials
-      name: '@deepseek-ai/dsh-credentials-local'
+      name: '@hqzyai/dsh-credentials-local'
 
     # The pi-ai multi-provider twin, mounted dormant: zero routes (and no extra
     # models in the picker) until a `llm-pi-ai:` settings section supplies provider
@@ -137,7 +137,7 @@
     # adapters exist is composition; which providers run is the user's settings
     # document.
     - id: llm-pi-ai
-      name: '@deepseek-ai/dsh-llm-pi-ai'
+      name: '@hqzyai/dsh-llm-pi-ai'
 
     - id: session-persistence-jsonl
       name: '@deepseek-ai/dsh-session-persistence-jsonl'

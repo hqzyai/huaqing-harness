@@ -12,7 +12,7 @@
  */
 
 import { Context, Service } from '@deepseek-ai/cordis'
-import { HarnessError } from '@deepseek-ai/dsh-llm'
+import { HarnessError } from '@hqzyai/dsh-llm'
 import type { LspProviderId } from './brand.ts'
 import type {
   LspProvider,

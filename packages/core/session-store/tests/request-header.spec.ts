@@ -9,8 +9,8 @@ import {
   canonicalHeader, headerEquals, requestContextStateDefinition, requestHeaderStateDefinition,
 } from '../src/request-header.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { createUserMessage, type ReasoningEffortId } from '@deepseek-ai/dsh-llm'
-import type { ToolSchema } from '@deepseek-ai/dsh-llm'
+import { createUserMessage, type ReasoningEffortId } from '@hqzyai/dsh-llm'
+import type { ToolSchema } from '@hqzyai/dsh-llm'
 
 const CONFIG = { provider: 'mock', model: 'm' }
 

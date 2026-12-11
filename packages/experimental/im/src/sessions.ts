@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import { MessageId, type ContextFormed, type UserMessage } from '@deepseek-ai/dsh-llm'
+import { MessageId, type ContextFormed, type UserMessage } from '@hqzyai/dsh-llm'
 import type { SessionHeader, SessionId } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session-persistence'
 import { defineDomain, domainTable, type Domain } from '@deepseek-ai/dsh-storage-domain'
@@ -27,7 +27,7 @@ import { runKeyed, WriteQueue } from './serial.ts'
 import { isStoredMessage, isStoredRecord, storedChatKey, storedSessionId } from './state.ts'
 import { inputBytes } from './store.ts'
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@hqzyai/dsh-llm' {
   interface MessageSourceMap {
     /** IM input admitted by `ctx.im.sessions.deliver`. @persistenceAttribution */
     im: { kind: 'im' } & ContextFormed

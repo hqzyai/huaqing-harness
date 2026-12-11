@@ -196,7 +196,7 @@ describe.skipIf(!requiredArtifacts)('Goal Remote built LIB chain', () => {
         for (const id of [
           '@deepseek-ai/dsh-typert-registry',
           '@deepseek-ai/dsh-client-connection',
-          '@deepseek-ai/dsh-api-gateway',
+          '@hqzyai/dsh-api-gateway',
           '@deepseek-ai/dsh-api-remotes',
         ]) {
           const plugin = instantiate(id)

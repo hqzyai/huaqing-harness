@@ -1,6 +1,6 @@
 /** One Host roster stream per watched Session, shared by watchers and stopped with the last release. */
 import { afterEach, expect, it, vi } from 'vitest'
-import { RemoteStream, type ClientRemote } from '@deepseek-ai/dsh-api-gateway/client'
+import { RemoteStream, type ClientRemote } from '@hqzyai/dsh-api-gateway/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { streamMethod } from '@deepseek-ai/dsh-remote-mock'
 import type {} from '@deepseek-ai/dsh-api-terminal-controller/remote'

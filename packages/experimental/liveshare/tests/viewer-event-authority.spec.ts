@@ -5,7 +5,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import RemoteAccessService from '@deepseek-ai/dsh-api-remote-access'
 import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
-import TypertGateway from '@deepseek-ai/dsh-api-gateway'
+import TypertGateway from '@hqzyai/dsh-api-gateway'
 import { Peer, type ConnectionRpcResult } from '@deepseek-ai/dsh-client-connection'
 import type { PeerScope, TypertResourceReader } from '@deepseek-ai/dsh-typert-protocol'
 import { describe, expect, it, onTestFinished } from 'vitest'

@@ -1,6 +1,6 @@
 /** Saved delivery retention and identity-based pagination without Session reads. */
 import { brandString } from '@deepseek-ai/dsh-brand'
-import type { MessageId } from '@deepseek-ai/dsh-llm/types'
+import type { MessageId } from '@hqzyai/dsh-llm/types'
 import type { ScheduleTask } from './storage.ts'
 import type {
   DeliveryRetentionBounds, ScheduleDeliveryHistoryRequest, ScheduleDeliveryHistoryResult, ScheduleDeliveryReceipt,

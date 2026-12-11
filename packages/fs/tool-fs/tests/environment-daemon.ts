@@ -4,7 +4,7 @@ import type { Context, Fiber } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import EnvironmentRegistry from '@deepseek-ai/dsh-environment'
 import { serveConnection } from '@deepseek-ai/dsh-environment/src/daemon.ts'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm'
+import type { ToolCallId } from '@hqzyai/dsh-llm'
 import { executeDefinitionFixture } from '@deepseek-ai/dsh-tool-testkit'
 import type { ToolEnvironmentId, ToolEnvironmentTarget, ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 

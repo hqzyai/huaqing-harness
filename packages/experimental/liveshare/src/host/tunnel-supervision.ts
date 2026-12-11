@@ -4,7 +4,7 @@
  * The gateway worker process carries every share this host publishes, so this module owns its
  * lifetime: the commands sent over IPC, the settlements that resolve a pending registration, the
  * timers that re-register or remove a share, and the credential state each registration presents.
- * @module @deepseek-ai/dsh-experimental-liveshare/src/host/tunnel-supervision
+ * @module @hqzyai/dsh-experimental-liveshare/src/host/tunnel-supervision
  */
 
 import { createHash } from 'node:crypto'

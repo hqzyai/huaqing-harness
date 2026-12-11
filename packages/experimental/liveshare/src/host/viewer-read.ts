@@ -6,10 +6,10 @@
  * Peers, and lifecycle refusals; {@link createViewerFork} owns fork orchestration and branch facts;
  * {@link createViewerDispatch} classifies and answers each request. This module states the services
  * those parts read and the interface the host mounts, so a host sees one reader with one contract.
- * @module @deepseek-ai/dsh-experimental-liveshare/src/host/viewer-read
+ * @module @hqzyai/dsh-experimental-liveshare/src/host/viewer-read
  */
 
-import type { TypertGatewayWireStream } from '@deepseek-ai/dsh-api-gateway/types'
+import type { TypertGatewayWireStream } from '@hqzyai/dsh-api-gateway/types'
 import type { HostConnectionHandle } from '@deepseek-ai/dsh-client-connection'
 import type { PeerScope } from '@deepseek-ai/dsh-typert-protocol'
 import type { ViewerAnswer, ViewerRequest } from '../viewer-channel.ts'

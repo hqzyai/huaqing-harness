@@ -13,7 +13,7 @@ const OVERLAY = fileURLToPath(new URL('./client-isolation.overlay.yml', import.m
 const FORGE = new URL('../../../packages/experimental/forge-bundle/', import.meta.url)
 const FIXTURE = fileURLToPath(new URL('./fixtures/plugins/fixture-live-client', import.meta.url))
 const LIVE = '@fixture/live-client'
-const SCHEDULE = '@deepseek-ai/dsh-client-ui-schedule'
+const SCHEDULE = '@hqzyai/dsh-client-ui-schedule'
 const FORGE_UI = '@deepseek-ai/dsh-experimental-client-ui-forge'
 const SIDEBAR = '@deepseek-ai/dsh-client-ui-sidebar'
 

@@ -36,7 +36,7 @@ kind: "package-reference"
 seam 需要提供方与消费方才能发挥作用。最小组合挂载服务、stdio 提供方与工具：
 
 ```yaml
-- name: '@deepseek-ai/dsh-fs-local'
+- name: '@hqzyai/dsh-fs-local'
 - name: '@deepseek-ai/dsh-subprocess-local'
 - name: '@deepseek-ai/dsh-lsp'
 - name: '@deepseek-ai/dsh-lsp-stdio'

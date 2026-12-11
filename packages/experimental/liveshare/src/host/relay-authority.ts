@@ -4,7 +4,7 @@
  * A share's ACL, tier, and expiry belong to the Relay once it states them, so this module holds the
  * last state frame it reported, fences each read against the generation of the share it was for, and
  * decides whether a viewer still holds the admission a frame describes.
- * @module @deepseek-ai/dsh-experimental-liveshare/src/host/relay-authority
+ * @module @hqzyai/dsh-experimental-liveshare/src/host/relay-authority
  */
 
 import type {

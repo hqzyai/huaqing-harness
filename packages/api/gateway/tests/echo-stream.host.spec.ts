@@ -6,7 +6,7 @@ import { apply as applyConnection, inject as connectionInject } from '@deepseek-
 import WebServer from '@deepseek-ai/dsh-host-webserver'
 import { Remote, TypertRemoteService, type RemoteStream } from '@deepseek-ai/dsh-typert-protocol'
 import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
-import TypertGatewayService from '@deepseek-ai/dsh-api-gateway'
+import TypertGatewayService from '@hqzyai/dsh-api-gateway'
 import RemoteAccessService from '@deepseek-ai/dsh-api-remote-access'
 import { browserCookie, provideBrowserCredentials } from './browser-credentials.ts'
 import { ownerPeer } from './peer.ts'

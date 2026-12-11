@@ -57,7 +57,7 @@ A mutation takes its sandbox policy per call, through the same `sandboxPolicy` a
 
 ### Design concept
 
-The operations are the same function the local provider runs. This package hands `fileOperation` from `@deepseek-ai/dsh-util-file-operations` to `ctx.environments.define()`, so an environment's files and the local provider's cannot diverge: a rule fixed for one is fixed for both. What this package owns is the environment half — one runner per operation, the sandbox policy each mutation's runs carry, the result-size bound it passes as `maxTextUnits`, and turning a run's failure into an `FsError`.
+The operations are the same function the local provider runs. This package hands `fileOperation` from `@hqzyai/dsh-util-file-operations` to `ctx.environments.define()`, so an environment's files and the local provider's cannot diverge: a rule fixed for one is fixed for both. What this package owns is the environment half — one runner per operation, the sandbox policy each mutation's runs carry, the result-size bound it passes as `maxTextUnits`, and turning a run's failure into an `FsError`.
 
 ### Source map
 

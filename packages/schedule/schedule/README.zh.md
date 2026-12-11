@@ -3,7 +3,7 @@ description: "创建和管理定时指令，将其投递到已有或新建对话
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-schedule
+# @hqzyai/dsh-schedule
 
 [English](README.md) | 中文
 
@@ -194,8 +194,8 @@ Host 方法 `inboxRefusals()` 和 `hasInboxRefusal(id, refusalId)` 供获授权�
 
 ```ts
 import type { Context } from '@deepseek-ai/cordis'
-import type { AutomationCandidate } from '@deepseek-ai/dsh-schedule'
-import type { ScheduleId } from '@deepseek-ai/dsh-schedule/client'
+import type { AutomationCandidate } from '@hqzyai/dsh-schedule'
+import type { ScheduleId } from '@hqzyai/dsh-schedule/client'
 
 class ObservationSource {
   constructor(private readonly submit: (candidate: AutomationCandidate) => Promise<void>) {}

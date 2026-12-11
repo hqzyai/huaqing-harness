@@ -9,7 +9,7 @@ import { assistantDefinition } from '../../ui-chat/src/client/conversation-nodes
 import { toolDefinition } from '../../ui-chat/src/client/conversation-nodes/tool.ts'
 import { turnProcessDefinition } from '../../ui-chat/src/client/conversation-nodes/turn-process.ts'
 import { isAtOrOutside } from '../../ui-chat/src/client/contract/group-tree.ts'
-import type { ConversationViewNode } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { ConversationViewNode } from '@hqzyai/dsh-client-ui-conversation/client'
 import { messageDefinition } from '../../ui-chat/src/client/conversation-nodes/message.ts'
 import { ConversationNodeAssembler } from '../../ui-conversation/src/client/conversation/assembler.ts'
 import { en } from '../src/client/locales.ts'

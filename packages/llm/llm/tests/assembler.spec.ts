@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { BlockAssembler, type ToolCallId, type StreamChunk } from '@deepseek-ai/dsh-llm'
+import { BlockAssembler, type ToolCallId, type StreamChunk } from '@hqzyai/dsh-llm'
 
 describe('BlockAssembler', () => {
   it('assembles interleaved text, reasoning, and tool-call deltas', () => {

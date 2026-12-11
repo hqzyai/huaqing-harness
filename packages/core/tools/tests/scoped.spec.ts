@@ -13,7 +13,7 @@ import type { PreToolDecision, ToolCallParent, ToolDefinition, ToolExecution, To
 import type { Agent } from '@deepseek-ai/dsh-agent'
 
 import { brandString } from '@deepseek-ai/dsh-brand'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm'
+import type { ToolCallId } from '@hqzyai/dsh-llm'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 
 const testToolSignal = new AbortController().signal

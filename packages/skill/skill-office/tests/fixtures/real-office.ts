@@ -2,7 +2,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { expect } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import type { ImageBlock } from '@deepseek-ai/dsh-llm'
+import type { ImageBlock } from '@hqzyai/dsh-llm'
 import { type SessionId, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { createUnpublishedSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 

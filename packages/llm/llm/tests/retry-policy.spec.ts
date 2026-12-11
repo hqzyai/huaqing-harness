@@ -5,8 +5,8 @@ import {
   resolveRetryPolicy,
   RETRY_CODE_CHOICES,
   RetryPolicySchema,
-} from '@deepseek-ai/dsh-llm'
-import type { RetryPolicyConfig } from '@deepseek-ai/dsh-llm'
+} from '@hqzyai/dsh-llm'
+import type { RetryPolicyConfig } from '@hqzyai/dsh-llm'
 import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
 
 describe('provider retry policy', () => {

@@ -5,7 +5,7 @@
  * with the same `remoteAccess/follow` frames the owner's Gateway sends a share reader; `connection`
  * carries only the recovery state the viewer page reads.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/tests/viewer-plugin-services
+ * @module @hqzyai/dsh-experimental-liveshare/tests/viewer-plugin-services
  */
 
 import type { Context } from '@deepseek-ai/cordis'

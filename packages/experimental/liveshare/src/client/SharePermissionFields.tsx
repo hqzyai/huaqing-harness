@@ -2,7 +2,7 @@
  * The session permission, fork switch, and per-plugin endpoint selection shared by the create form
  * and the stored-share editor.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/src/client/SharePermissionFields
+ * @module @hqzyai/dsh-experimental-liveshare/src/client/SharePermissionFields
  */
 
 import type { ReactNode } from 'react'

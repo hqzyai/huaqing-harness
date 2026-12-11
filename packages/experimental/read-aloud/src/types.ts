@@ -1,5 +1,5 @@
 /** JSON-safe inputs and results of the experimental read-aloud Remote namespace. */
-import type { MessageId } from '@deepseek-ai/dsh-llm/types'
+import type { MessageId } from '@hqzyai/dsh-llm/types'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SynthesisFailureCode } from '@deepseek-ai/dsh-text-to-speech/types'
 import type {} from '@deepseek-ai/dsh-typert-protocol'

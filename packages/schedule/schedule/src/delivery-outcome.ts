@@ -1,6 +1,6 @@
 /** Match a saved delivery to an entered step in the target Session's persisted history. */
-import { ACCOUNT_QUOTA_EXCEEDED_CODE, CONTEXT_WINDOW_EXCEEDED_CODE, QUOTA_EXCEEDED_CODE } from '@deepseek-ai/dsh-llm'
-import type { MessageId } from '@deepseek-ai/dsh-llm/types'
+import { ACCOUNT_QUOTA_EXCEEDED_CODE, CONTEXT_WINDOW_EXCEEDED_CODE, QUOTA_EXCEEDED_CODE } from '@hqzyai/dsh-llm'
+import type { MessageId } from '@hqzyai/dsh-llm/types'
 import type { SessionHandle } from '@deepseek-ai/dsh-session-persistence'
 import type { ScheduleDeliveryFailureReason, ScheduleDeliveryOutcome } from './types.ts'
 

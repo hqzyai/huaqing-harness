@@ -3,7 +3,7 @@
  *
  * Every field is the JSON the owner browser already received from the same-origin routes, so the
  * Client face can import this module for the same records instead of restating them.
- * @module @deepseek-ai/dsh-experimental-liveshare/src/share-api-types
+ * @module @hqzyai/dsh-experimental-liveshare/src/share-api-types
  */
 
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'

@@ -10,7 +10,7 @@
 import type { ReactNode } from 'react'
 import type { FactoryComponentPropsOf, RenderFactorySlot } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: the unified entry takes the hole owner's conversation contract.
-import type { DirectoryFlowOwnerProps } from '@deepseek-ai/dsh-client-ui-workspace/client'
+import type { DirectoryFlowOwnerProps } from '@hqzyai/dsh-client-ui-workspace/client'
 
 /** Provider Factory names the unified entry can forward to. */
 export type DirectoryFlowSurface = 'directory.browser.web' | 'directory.browser.native'

@@ -5,7 +5,7 @@
  * ignorant of DSH endpoints and payloads. Both halves of the package import these types; the
  * Relay only moves the encoded values.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/src/viewer-channel
+ * @module @hqzyai/dsh-experimental-liveshare/src/viewer-channel
  */
 
 /**

@@ -216,23 +216,23 @@ describe('package dependency scope', () => {
       '@deepseek-ai/dsh-api-workspace-controller',
     ])
     expect(PACKAGE_DEPENDENCY_POLICY.hostPackages).toEqual([
-      '@deepseek-ai/dsh-llm',
+      '@hqzyai/dsh-llm',
       '@deepseek-ai/dsh-session',
       '@deepseek-ai/dsh-session-store',
     ])
     expect(PACKAGE_DEPENDENCY_POLICY.requiredServicePeers).toEqual({
       '@deepseek-ai/dsh-api-terminal-controller': ['@deepseek-ai/dsh-subprocess'],
-      '@deepseek-ai/dsh-session': ['@deepseek-ai/dsh-llm'],
+      '@deepseek-ai/dsh-session': ['@hqzyai/dsh-llm'],
       '@deepseek-ai/dsh-session-store': ['@deepseek-ai/dsh-session-data'],
     })
     expect(PACKAGE_DEPENDENCY_POLICY.configurationOnlyDevDependencies).toEqual({
       '@deepseek-ai/dsh-client-locale': ['@deepseek-ai/dsh-api-remotes'],
-      '@deepseek-ai/dsh-client-ui-conversation': [
+      '@hqzyai/dsh-client-ui-conversation': [
         '@deepseek-ai/dsh-api-remotes',
-        '@deepseek-ai/dsh-client-ui-workspace',
+        '@hqzyai/dsh-client-ui-workspace',
       ],
-      '@deepseek-ai/dsh-client-ui-model-selection': ['@deepseek-ai/dsh-client-ui-input-trigger'],
-      '@deepseek-ai/dsh-client-ui-sidebar': ['@deepseek-ai/dsh-client-ui-workspace'],
+      '@hqzyai/dsh-client-ui-model-selection': ['@deepseek-ai/dsh-client-ui-input-trigger'],
+      '@deepseek-ai/dsh-client-ui-sidebar': ['@hqzyai/dsh-client-ui-workspace'],
       '@deepseek-ai/dsh-client-ui-subagent': ['@deepseek-ai/dsh-client-ui-input-trigger'],
       '@deepseek-ai/dsh-client-ui-theme': ['@deepseek-ai/dsh-api-remotes'],
       '@deepseek-ai/dsh-client-ui-tool': ['@deepseek-ai/dsh-api-remotes'],
@@ -260,7 +260,7 @@ describe('package dependency scope', () => {
       .toEqual(['changeRequestKey'])
     expect(PACKAGE_DEPENDENCY_POLICY.peerRequiredHostExports['@deepseek-ai/dsh-experimental-worktree'])
       .toEqual(['generatedWorktreeName', 'CREATED_RECORD', 'createdWorktreeSchema'])
-    expect(PACKAGE_DEPENDENCY_POLICY.peerRequiredHostExports['@deepseek-ai/dsh-fs']).toEqual(['FsError'])
+    expect(PACKAGE_DEPENDENCY_POLICY.peerRequiredHostExports['@hqzyai/dsh-fs']).toEqual(['FsError'])
     expect(PACKAGE_DEPENDENCY_POLICY.peerRequiredHostExports['@deepseek-ai/dsh-agent']).toEqual(['emitAgentEvent', 'installModelSelection'])
     expect(PACKAGE_DEPENDENCY_POLICY.peerRequiredHostExports['@deepseek-ai/dsh-session']).toEqual([
       'SESSION_FORMAT_VERSION', 'SessionLogOffset', 'buildForkSeed',
@@ -863,7 +863,7 @@ describe('face-aware source classification', () => {
         '    - group: true',
         '      config:',
         "        - name: '@f/grouped/sub'",
-        "    - name: '@deepseek-ai/dsh-agent-preset'",
+        "    - name: '@hqzyai/dsh-agent-preset'",
         '      config:',
         '        id: preset',
         '        plugins:',
@@ -889,8 +889,8 @@ describe('face-aware source classification', () => {
     const found = await readPackageDependencyFacts(root, subject, 'client-only', workspace, policy())
 
     expect([...found.bundlePlugins].sort()).toEqual([
-      '@deepseek-ai/cordis-plugin-include', '@deepseek-ai/dsh-agent-preset', '@f/grouped', '@f/included', '@f/included-row',
-      '@f/optional', '@f/preset-child', '@f/registry', '@f/targeted',
+      '@deepseek-ai/cordis-plugin-include', '@f/grouped', '@f/included', '@f/included-row',
+      '@f/optional', '@f/preset-child', '@f/registry', '@f/targeted', '@hqzyai/dsh-agent-preset',
     ])
     const expected = expectedPackageDependencies(found)
     expect(expected.get('@f/registry')).toEqual({ section: 'dependencies', origins: ['dsh.bundle.patch', 'packages/g/bundle/src/index.ts'] })
@@ -901,7 +901,7 @@ describe('face-aware source classification', () => {
     expect(violations.join('\n')).not.toContain('@f/optional')
     expect(expected.get('@f/local')?.section).toBe('devDependencies')
     // A row naming a package outside the workspace leaves its section to the other rules.
-    expect(expected.has('@deepseek-ai/dsh-agent-preset')).toBe(false)
+    expect(expected.has('@hqzyai/dsh-agent-preset')).toBe(false)
     const unbundled = await readPackageDependencyFacts(root, pkg('@f/plain', 'packages/g/bundle/package.json'), 'client-only', workspace, policy())
     expect(unbundled.bundlePlugins.size).toBe(0)
   })

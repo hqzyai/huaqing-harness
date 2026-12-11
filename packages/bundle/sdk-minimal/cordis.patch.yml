@@ -39,7 +39,7 @@
     # Shared projection registry: sandbox-policy and terminal-bash fold
     # sandbox-mode state through its units and require it as a hard injection.
     - id: filesystem
-      name: '@deepseek-ai/dsh-fs-local'
+      name: '@hqzyai/dsh-fs-local'
 
     - id: attachment-local
       name: '@deepseek-ai/dsh-attachment-local'
@@ -98,7 +98,7 @@
       name: '@deepseek-ai/cordis-plugin-timer'
 
     - id: llm
-      name: '@deepseek-ai/dsh-llm'
+      name: '@hqzyai/dsh-llm'
 
     - id: session
       name: '@deepseek-ai/dsh-session-store'

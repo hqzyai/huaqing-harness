@@ -1,7 +1,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it } from 'vitest'
-import LlmRuntime from '@deepseek-ai/dsh-llm'
-import type { StreamChunk } from '@deepseek-ai/dsh-llm'
+import LlmRuntime from '@hqzyai/dsh-llm'
+import type { StreamChunk } from '@hqzyai/dsh-llm'
 import * as mock from '@deepseek-ai/dsh-llm-mock'
 
 describe('llm-mock', () => {

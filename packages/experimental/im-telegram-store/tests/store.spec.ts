@@ -7,7 +7,7 @@ import { TelegramStorage } from '@deepseek-ai/cordis-plugin-im-adapter-telegram'
 import type {
   TelegramGrant as AdapterGrant, TelegramStateTables as AdapterTables, TelegramStore as AdapterStore,
 } from '@deepseek-ai/cordis-plugin-im-adapter-telegram'
-import LocalCredentialProvider from '@deepseek-ai/dsh-credentials-local'
+import LocalCredentialProvider from '@hqzyai/dsh-credentials-local'
 import { credentialKey } from '@deepseek-ai/dsh-credentials'
 import Storage from '@deepseek-ai/dsh-storage'
 import * as Domains from '@deepseek-ai/dsh-storage-domain'

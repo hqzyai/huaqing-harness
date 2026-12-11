@@ -2,7 +2,7 @@
 import { afterAll, afterEach, describe, expect, it } from 'vitest'
 import { AttachmentId } from '@deepseek-ai/dsh-attachment'
 import type { AssistantStreamFrame } from '@deepseek-ai/dsh-agent'
-import { createToolResultMessage, LlmAttemptId, ToolCallId, type StreamChunk } from '@deepseek-ai/dsh-llm'
+import { createToolResultMessage, LlmAttemptId, ToolCallId, type StreamChunk } from '@hqzyai/dsh-llm'
 import { SessionSeq } from '@deepseek-ai/dsh-session'
 import { ACTIVITY_PREVIEW_CHARS } from '../src/activity.ts'
 import {

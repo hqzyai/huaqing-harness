@@ -2,7 +2,7 @@ import { fixtureLive, fixturePrepared, fixtureRestored, fixtureSession } from '.
 import { memoryContext } from './context.ts'
 import { Context } from '@deepseek-ai/cordis'
 import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { createMessage, createSystemMessage, createToolResultMessage, createUserMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
+import { createMessage, createSystemMessage, createToolResultMessage, createUserMessage, type ToolCallId } from '@hqzyai/dsh-llm'
 import { describe, expect, expectTypeOf, it, onTestFinished, vi } from 'vitest'
 import {
   adoptSessionEvent,

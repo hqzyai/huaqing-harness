@@ -1,7 +1,7 @@
 import { executeTool } from './execute-tool.ts'
 import { describe, expect, it, vi } from 'vitest'
 import { updateVolatile } from '@deepseek-ai/cosmokit'
-import { createUserMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
+import { createUserMessage, ToolCallId } from '@hqzyai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { textOutput } from './fixture.ts'
 import { defineTool } from '@deepseek-ai/dsh-tools'

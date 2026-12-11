@@ -14,7 +14,7 @@
 import { describe, expect, it } from 'vitest'
 import { SessionSeq, SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
-import { type MessageId, freezeMessage } from '@deepseek-ai/dsh-llm'
+import { type MessageId, freezeMessage } from '@hqzyai/dsh-llm'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import {
   SessionAlreadyExistsError,

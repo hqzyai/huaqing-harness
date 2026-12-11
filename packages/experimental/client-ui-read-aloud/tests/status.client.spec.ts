@@ -1,7 +1,7 @@
 /** Every control shares one subscription to availability and voices, including reconnect and terminal failure. */
 import { Context } from '@deepseek-ai/cordis'
-import type { RemoteStreamOptions } from '@deepseek-ai/dsh-api-gateway/client'
-import { RemoteStreamCarrierError } from '@deepseek-ai/dsh-api-gateway/client'
+import type { RemoteStreamOptions } from '@hqzyai/dsh-api-gateway/client'
+import { RemoteStreamCarrierError } from '@hqzyai/dsh-api-gateway/client'
 import type { ReadAloudStatus } from '@deepseek-ai/dsh-read-aloud/types'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { observeStatus } from '../src/client/status.ts'

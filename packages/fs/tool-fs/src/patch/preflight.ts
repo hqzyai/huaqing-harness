@@ -1,7 +1,7 @@
 /** Read-only simulation of patch effects; no internal read establishes model observation. */
 import type { Context } from '@deepseek-ai/cordis'
-import { FsError } from '@deepseek-ai/dsh-fs'
-import type { FsInfo, FsTarget, FsTargetKey } from '@deepseek-ai/dsh-fs'
+import { FsError } from '@hqzyai/dsh-fs'
+import type { FsInfo, FsTarget, FsTargetKey } from '@hqzyai/dsh-fs'
 import { applyHunks } from '@deepseek-ai/dsh-fs-patch'
 import type { ToolExecution } from '@deepseek-ai/dsh-tools'
 import { assertNever } from '@deepseek-ai/dsh-util-values'

@@ -1,10 +1,10 @@
 /** Event folding and per-step metric derivation for the Statistics table. */
 
-import { extractTextContent } from '@deepseek-ai/dsh-llm/message'
+import { extractTextContent } from '@hqzyai/dsh-llm/message'
 import type { SessionEventLike } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
-import type { AssistantMessage, ContentBlock, StreamChunk, UserMessage } from '@deepseek-ai/dsh-llm'
-import { assistantStreamFirstTokenTime } from '@deepseek-ai/dsh-llm/assistant-stream'
+import type { AssistantMessage, ContentBlock, StreamChunk, UserMessage } from '@hqzyai/dsh-llm'
+import { assistantStreamFirstTokenTime } from '@hqzyai/dsh-llm/assistant-stream'
 // Type-only: the PTC event members this fold reads.
 import type {} from '@deepseek-ai/dsh-tool-registry-ptc/types'
 import type {

@@ -1,4 +1,4 @@
-import { type MessageId, createMessage } from '@deepseek-ai/dsh-llm'
+import { type MessageId, createMessage } from '@hqzyai/dsh-llm'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'

@@ -5,7 +5,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { TestClient, remoteDefaultResponses, webApp } from '../src/assembly/index.ts'
 
 /** The Gateway client and what it injects: the Typert registry and the Connection. */
-const API_ROSTER = webApp.closure(['@deepseek-ai/dsh-api-gateway'])
+const API_ROSTER = webApp.closure(['@hqzyai/dsh-api-gateway'])
 const TYPERT_ONLY = webApp.pick(['@deepseek-ai/dsh-typert-registry'])
 /** A row on the Web client's required list, so its failure rejects the boot. */
 const RENDERER_ONLY = webApp.pick(['@deepseek-ai/dsh-client-ui-renderer'])

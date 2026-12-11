@@ -1338,7 +1338,7 @@ function clientConfig(
   // Each provided file is one more entry, so its chunk value is what that file exports.
   const entries: Record<string, string> = { client: entry }
   if (provided !== undefined) {
-    for (const { chunk, input } of provided) entries[basename(chunk, '.js').replace(/^client\./u, '')] = input
+    for (const { file, input } of provided) entries[basename(file, '.ts')] = input
   }
   return {
     name: `${id}/client`,
@@ -1406,10 +1406,11 @@ function clientConfig(
       // Cross-plugin collaboration goes through cordis services instead.
       name: 'dsh-client-bundle-purity',
       resolveId(source: string) {
-        if (!source.startsWith('@deepseek-ai/')) return null
+        if (!source.startsWith('@deepseek-ai/') && !source.startsWith('@hqzyai/')) return null
         if (isRequested(source)) return null // requested module-table row: external wins
         if (VENDORED_LIBRARY.test(source)) return null // vendored library: inline, no shared identity
-        if (INLINE_SAFE.test(source) || GENERATED_REMOTE.test(source)) return null // wire contribution: inline is the point
+        const upstream = source.replace(/^@hqzyai\//u, '@deepseek-ai/')
+        if (INLINE_SAFE.test(upstream) || GENERATED_REMOTE.test(upstream)) return null // wire contribution: inline is the point
         throw new Error(
           `client bundle purity: "${source}" is not in the default client externals or ${id}'s dsh.client.external, an inline-safe wire layer, or a generated /remote contribution — `
           + 'cross-plugin value imports are forbidden; declare a non-default module request or collaborate through cordis services '

@@ -20,7 +20,7 @@ import LlmRuntime, {
   type GenerateOptions,
   type StreamChunk,
   type ToolSchema,
-} from '@deepseek-ai/dsh-llm'
+} from '@hqzyai/dsh-llm'
 import PermissionPresetService, {
   AUTO_PRESET,
   type Config as PermissionConfig,

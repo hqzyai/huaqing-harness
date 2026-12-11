@@ -18,7 +18,7 @@ import EnvironmentRegistry, {
   type EnvironmentHandlers, type EnvironmentRunner, type EnvironmentSandbox, type EnvironmentValue,
 } from '@deepseek-ai/dsh-environment'
 import { serveConnection } from '@deepseek-ai/dsh-environment/src/daemon.ts'
-import { HarnessError, type ToolCallId } from '@deepseek-ai/dsh-llm'
+import { HarnessError, type ToolCallId } from '@hqzyai/dsh-llm'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import { type SpillLocator, SpillStore, type SaveTextSpill, type SpillRef } from '@deepseek-ai/dsh-spill'
 import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'

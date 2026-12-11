@@ -12,7 +12,7 @@ import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { EnvironmentHandle } from '@deepseek-ai/dsh-environment'
 import { HarnessError } from '@deepseek-ai/dsh-error'
-import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
+import LocalFileSystem from '@hqzyai/dsh-fs-local'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { Session } from '@deepseek-ai/dsh-session-store'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'

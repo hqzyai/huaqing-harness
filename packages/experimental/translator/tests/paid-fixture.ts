@@ -3,7 +3,7 @@ import { prepareStoredSession, createLiveSession } from '@deepseek-ai/dsh-agent-
 import { mockDeepSeekDomain } from '../../../test-support/llm-mock-server/tests/deepseek-domain.ts'
 import type { ModuleLoaderV2 } from '@deepseek-ai/cordis-plugin-loader'
 import { boot } from '@deepseek-ai/dsh-app-boot'
-import LlmRuntime from '@deepseek-ai/dsh-llm'
+import LlmRuntime from '@hqzyai/dsh-llm'
 import { SESSION_FORMAT_VERSION, type SessionId, SessionSeq, type Session, type SessionEvent, type SessionHeader } from '@deepseek-ai/dsh-session'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import * as JsonlPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
@@ -142,7 +142,7 @@ export async function paidFixture(cleanups: Array<() => Promise<void>>, options:
       ? [{ id: 'session-data', name: '@deepseek-ai/dsh-session-data-persisted' }, ...queryRows]
       : []
     return [
-      { id: 'llm', name: '@deepseek-ai/dsh-llm' },
+      { id: 'llm', name: '@hqzyai/dsh-llm' },
       { id: 'session', name: '@deepseek-ai/dsh-session-store' },
       { id: 'storage', name: '@deepseek-ai/dsh-session-persistence-jsonl', config: { root: storedRoot, compression: 'none' } },
       { id: 'deepseek-auth', name: '@deepseek-ai/dsh-deepseek-auth' },
@@ -160,7 +160,7 @@ export async function paidFixture(cleanups: Array<() => Promise<void>>, options:
   }
   await writeFile(configPath, JSON.stringify(rows()))
   const modules = new Map<string, unknown>([
-    ['@deepseek-ai/dsh-llm', LlmRuntime], ['@deepseek-ai/dsh-session-store', SessionStore],
+    ['@hqzyai/dsh-llm', LlmRuntime], ['@deepseek-ai/dsh-session-store', SessionStore],
     ['@deepseek-ai/dsh-session-persistence-jsonl', JsonlPersistence], ['@deepseek-ai/dsh-session-query-sqlite', SqliteSessionQuery],
     ['@deepseek-ai/dsh-deepseek-auth', DeepSeekAuth],
     ['@deepseek-ai/dsh-session-projection', SessionProjectionRegistry],

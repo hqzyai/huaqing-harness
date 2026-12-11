@@ -112,7 +112,7 @@ Host 的固定事实读 `ctx.remote.$host`：`home` 与 `isLoopback` 是普通�
 
 ```ts ignore-check
 import type { Context } from '@deepseek-ai/cordis'
-import { isRemoteFailure } from '@deepseek-ai/dsh-api-gateway/client'
+import { isRemoteFailure } from '@hqzyai/dsh-api-gateway/client'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 
 export const inject = ['remote', 'remote.notes']

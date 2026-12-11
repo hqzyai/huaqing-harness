@@ -7,7 +7,7 @@
  */
 import { Context } from '@deepseek-ai/cordis'
 import RemoteAccessService from '@deepseek-ai/dsh-api-remote-access'
-import TypertGateway from '@deepseek-ai/dsh-api-gateway'
+import TypertGateway from '@hqzyai/dsh-api-gateway'
 import SettingsController from '@deepseek-ai/dsh-api-settings-controller'
 import { Peer, type ConnectionRpcResult } from '@deepseek-ai/dsh-client-connection'
 import type { SettingsDescriptor } from '@deepseek-ai/dsh-settings'

@@ -8,7 +8,7 @@
 import { Service, type Context } from '@deepseek-ai/cordis'
 import { PlatformError, toText } from '@deepseek-ai/cordis-plugin-im-core'
 import type { Bot, Fragment, MembersPage, MessageStream, SendResult, StreamOptions } from '@deepseek-ai/cordis-plugin-im-core'
-import type { UserMessage } from '@deepseek-ai/dsh-llm'
+import type { UserMessage } from '@hqzyai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-attachment'
 import type {} from '@deepseek-ai/dsh-session-persistence'

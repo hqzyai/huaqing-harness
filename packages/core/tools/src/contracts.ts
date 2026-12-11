@@ -1,8 +1,8 @@
 /** Tool definitions and invocation data shared by tool registries. @module */
-import { HarnessError } from '@deepseek-ai/dsh-llm'
+import { HarnessError } from '@hqzyai/dsh-llm'
 import { ENVIRONMENT_UNAVAILABLE, ENVIRONMENT_UNSUPPORTED, TOOL_CONTEXT_UNAVAILABLE } from './error-codes.ts'
 import type { Branded } from '@deepseek-ai/dsh-brand'
-import type { ToolCallId, ContentBlock, ToolSchema } from '@deepseek-ai/dsh-llm'
+import type { ToolCallId, ContentBlock, ToolSchema } from '@hqzyai/dsh-llm'
 import type { PromptSectionOrderName } from '@deepseek-ai/dsh-system-prompt'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { UserMessage } from '@deepseek-ai/dsh-session'

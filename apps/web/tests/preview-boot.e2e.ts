@@ -699,7 +699,7 @@ async function toggleOptionalBundles(page: Page): Promise<void> {
     // composes a profile of its own is reported by the Host inventory but never layered over the Web profile, so the
     // toggle list skips it too.
     for (const entry of bundles.filter(candidate => candidate.optional
-      && candidate.name !== '@deepseek-ai/dsh-experimental-liveshare' && !standalone.includes(candidate.name))) {
+      && candidate.name !== '@hqzyai/dsh-experimental-liveshare' && !standalone.includes(candidate.name))) {
       const enable = await remote<{ application: string; error?: unknown }>('pluginManager/setBundleEnabled', { name: entry.name, enabled: true })
       const plugins = await remote<Plugin[]>('pluginManager/listPlugins', {})
       const disable = await remote<{ application: string }>('pluginManager/setBundleEnabled', { name: entry.name, enabled: false })

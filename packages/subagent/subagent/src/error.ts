@@ -4,7 +4,7 @@
  * @module @deepseek-ai/dsh-subagent
  */
 
-import { HarnessError } from '@deepseek-ai/dsh-llm'
+import { HarnessError } from '@hqzyai/dsh-llm'
 
 /**
  * Every machine-routable subagent failure. Each code names one condition;

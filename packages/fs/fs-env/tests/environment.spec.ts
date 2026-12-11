@@ -15,8 +15,8 @@ import EnvironmentRegistry, {
   type EnvironmentHandle, type EnvironmentRunner, type EnvironmentSandbox, type EnvironmentValue,
 } from '@deepseek-ai/dsh-environment'
 import { serveConnection } from '@deepseek-ai/dsh-environment/src/daemon.ts'
-import { LocalFileSystem } from '@deepseek-ai/dsh-fs-local'
-import { FsError, FsTargetKey, FsVersion, type FsErrorCode, type FsTarget } from '@deepseek-ai/dsh-fs'
+import { LocalFileSystem } from '@hqzyai/dsh-fs-local'
+import { FsError, FsTargetKey, FsVersion, type FsErrorCode, type FsTarget } from '@hqzyai/dsh-fs'
 import { parsePatch, type PatchHunk } from '@deepseek-ai/dsh-fs-patch'
 import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
 import { EnvironmentFiles, type EnvironmentFileOperations } from '../src/index.ts'

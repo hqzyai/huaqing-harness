@@ -5,8 +5,8 @@
  * @module @deepseek-ai/dsh-session-reference/types
  */
 
-import type { UserMessage } from '@deepseek-ai/dsh-llm/message'
-import type { ContentBlock } from '@deepseek-ai/dsh-llm/types'
+import type { UserMessage } from '@hqzyai/dsh-llm/message'
+import type { ContentBlock } from '@hqzyai/dsh-llm/types'
 import type { OptionalSessionSeq, SessionId } from '@deepseek-ai/dsh-session/types'
 
 /** Durable source session, cited event seqs, and snapshot facts for prepared cross-session context. */
@@ -31,7 +31,7 @@ export interface SessionReferenceSource {
   }[]
 }
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@hqzyai/dsh-llm' {
   interface MessageSourceMap {
     'session-reference': SessionReferenceSource
   }

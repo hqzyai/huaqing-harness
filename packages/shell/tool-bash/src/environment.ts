@@ -15,7 +15,7 @@ import type {
   EnvironmentContext, EnvironmentHandle, EnvironmentRegistry, EnvironmentRunner, EnvironmentSandboxEnforcement,
 } from '@deepseek-ai/dsh-environment'
 import type { JobHandle, JobHooks, JobOutcome } from '@deepseek-ai/dsh-jobs'
-import { HarnessError } from '@deepseek-ai/dsh-llm'
+import { HarnessError } from '@hqzyai/dsh-llm'
 import { posix } from 'node:path'
 import { EnvironmentUnavailableError, ToolArgsError } from '@deepseek-ai/dsh-tools'
 import type { ToolEnvironmentTarget } from '@deepseek-ai/dsh-tools'

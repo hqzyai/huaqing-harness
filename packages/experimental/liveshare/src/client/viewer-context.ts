@@ -5,7 +5,7 @@
  * Session, and what the owner lets this reader do beyond reading. The page owns that read rather than
  * a component, because every surface re-reads what the share says while it renders.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/src/client/viewer-context
+ * @module @hqzyai/dsh-experimental-liveshare/src/client/viewer-context
  */
 
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'

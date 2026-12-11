@@ -2,8 +2,8 @@
 /** The employee inbox displays and acknowledges receipts owned by this workspace. */
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { ScheduleDeliveryOutcome } from '@deepseek-ai/dsh-schedule/client'
-import type { EmployeeInboxCursor, EmployeeInboxItem, EmployeeInboxPage } from '@deepseek-ai/dsh-client-ui-agentos-inbox/types'
+import type { ScheduleDeliveryOutcome } from '@hqzyai/dsh-schedule/client'
+import type { EmployeeInboxCursor, EmployeeInboxItem, EmployeeInboxPage } from '@hqzyai/dsh-client-ui-agentos-inbox/types'
 import { focusSourceAfterRead, InboxPage, type InboxPageProps } from '../src/client/InboxPage.tsx'
 import { en } from '../src/client/locales.ts'
 import { useInbox, type InboxOperations } from '../src/client/use-inbox.ts'

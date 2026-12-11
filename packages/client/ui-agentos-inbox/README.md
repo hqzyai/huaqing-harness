@@ -3,7 +3,7 @@ description: "Review sealed publications and Schedule updates in an AgentOS empl
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-agentos-inbox
+# @hqzyai/dsh-client-ui-agentos-inbox
 
 English | [中文](README.zh.md)
 

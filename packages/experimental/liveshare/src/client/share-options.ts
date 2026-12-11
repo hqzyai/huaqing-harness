@@ -1,7 +1,7 @@
 /**
  * Choice lists the share dialog's create form and stored-share edit panel both present.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/src/client/share-options
+ * @module @hqzyai/dsh-experimental-liveshare/src/client/share-options
  */
 
 import type { SegmentedControlOption } from '@deepseek-ai/dsh-client-ui-primitives/client'

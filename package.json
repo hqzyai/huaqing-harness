@@ -243,7 +243,7 @@
   "devDependencies": {
     "@deepseek-ai/dsh-hooks-claude-code": "workspace:*",
     "@deepseek-ai/dsh-hooks-codex": "workspace:*",
-    "@deepseek-ai/dsh-schedule": "workspace:*",
+    "@hqzyai/dsh-schedule": "workspace:*",
     "@deepseek-ai/dsh-tool-registry-native": "workspace:*",
     "@deepseek-ai/dsh-tool-registry-ptc": "workspace:*",
     "@deepseek-ai/dsh-tool-ralph": "workspace:*",
@@ -265,7 +265,7 @@
     "@deepseek-ai/dsh-feishu": "workspace:*",
     "@deepseek-ai/dsh-llm-replay": "workspace:*",
     "@deepseek-ai/dsh-subagent-dsh-sdk": "workspace:*",
-    "@deepseek-ai/dsh-llm": "workspace:*",
+    "@hqzyai/dsh-llm": "workspace:*",
     "@deepseek-ai/dsh-wecom": "workspace:*",
     "@deepseek-ai/dsh-tencent-meeting": "workspace:*",
     "@deepseek-ai/dsh-mcp-client": "workspace:*",

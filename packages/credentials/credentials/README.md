@@ -36,7 +36,7 @@ Use a credential store whenever configuration must stay free of secret values: s
 Load the local store package with a document path:
 
 ```yaml
-- name: '@deepseek-ai/dsh-credentials-local'
+- name: '@hqzyai/dsh-credentials-local'
   config:
     path: /absolute/path/to/.credentials.yaml
 ```

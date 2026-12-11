@@ -12,7 +12,7 @@ import { resolve } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import { stubConfigForm } from '@deepseek-ai/dsh-client-test-runtime'
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest'
-import { UiConversation } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import { UiConversation } from '@hqzyai/dsh-client-ui-conversation/client'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 
 const PLUGIN_ID = '@deepseek-ai/dsh-client-ui-trajectory'
@@ -60,7 +60,7 @@ describe('tsdown client artifact', () => {
       ['react-dom', await import('react-dom')],
       ['@tanstack/react-virtual', await import('@tanstack/react-virtual')],
       ['@deepseek-ai/dsh-client-store', await import('@deepseek-ai/dsh-client-store')],
-      ['@deepseek-ai/dsh-client-ui-conversation/client', await import('@deepseek-ai/dsh-client-ui-conversation/client')],
+      ['@hqzyai/dsh-client-ui-conversation/client', await import('@hqzyai/dsh-client-ui-conversation/client')],
       ['@deepseek-ai/dsh-client-ui-primitives/client', await import('@deepseek-ai/dsh-client-ui-primitives/client')],
     ])
     const exports = handoff!.factory((spec) => {

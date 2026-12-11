@@ -1,6 +1,6 @@
 /** Compaction transaction state and its presentation as a synthetic step row. */
 
-import type { ConversationNodeDefinition } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { ConversationNodeDefinition } from '@hqzyai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-compaction/types'
 import type { StatsCompactionMetrics, StatsCompactionState } from './stats-contract.ts'
 import {

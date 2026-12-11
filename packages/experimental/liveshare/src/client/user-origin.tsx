@@ -13,7 +13,7 @@
  * props; this module is the only place that recognizes the share-viewer
  * principal and owns the copy.
  *
- * @module @deepseek-ai/dsh-experimental-liveshare/src/client/user-origin
+ * @module @hqzyai/dsh-experimental-liveshare/src/client/user-origin
  */
 
 import type { ReactNode } from 'react'

@@ -1,6 +1,6 @@
 import { executeTool } from './execute-tool.ts'
 import { describe, expect, it, vi } from 'vitest'
-import { ToolCallId } from '@deepseek-ai/dsh-llm'
+import { ToolCallId } from '@hqzyai/dsh-llm'
 import { agentEvents } from '@deepseek-ai/dsh-agent'
 import { updateVolatile } from '@deepseek-ai/cosmokit'
 import { Config } from '../src/config.ts'
