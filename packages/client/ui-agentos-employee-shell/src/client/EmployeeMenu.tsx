@@ -37,7 +37,7 @@ export function EmployeeMenu({ wide, openSettings, openShortcuts, signOut, useLa
   const department = profile?.department?.name
   const budget = profile?.budget
   const amount = new Intl.NumberFormat(language, { style: 'currency', currency: 'CNY' })
-  const close = useCallback(() => setOpen(false), [])
+  const close = useCallback(() => { setOpen(false) }, [])
   const select = useCallback(async (id: string) => {
     setOpen(false)
     if (id === 'retry') { retry(); return }
@@ -51,10 +51,11 @@ export function EmployeeMenu({ wide, openSettings, openShortcuts, signOut, useLa
     catch (_error) { setFailed(true) }
     finally { pending.current = false; setSigningOut(false) }
   }, [openSettings, openShortcuts, retry, signOut])
+  const handleSelect = useCallback((id: string) => { void select(id) }, [select])
   return <div className={css.root}>
     {failed && <span role="alert" className={css.error}>{t('logoutError')}</span>}
     <Menu open={open} side="top" align="start" portal autoFocus minWidthFromAnchor={wide}
-      className={css.anchor} onClose={close} onSelect={select}
+      className={css.anchor} onClose={close} onSelect={handleSelect}
       anchor={<button type="button" className={css.trigger} data-wide={wide}
         aria-label={profile ? t('menu') + ' · ' + name : t('menu')} aria-expanded={open} aria-haspopup="menu"
         onClick={() => { if (!open) retry(); setOpen(!open) }}>

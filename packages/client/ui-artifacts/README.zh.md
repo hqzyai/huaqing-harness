@@ -11,8 +11,6 @@ kind: "package-reference"
 
 打开**产物**，可按文件名或来源会话标题搜索，按文件类型或发布时间筛选，也可刷新列表。每行显示文件名、大小、发布时间和可用的最新来源会话标题。点击来源后，工作区目录就绪即可打开会话。来源不可用时保留产物页面并显示提示。支持预览适用的文件和下载封存版本。来源会话归档后仍可获取封存文件。在工作区取消归档后，可从产物页打开来源会话。
 
-在会话回复下方，每个已封存文件的交付卡片上都有下载按钮。重新打开会话后，点击按钮仍会下载该轮发布的版本。
-
 ## 目录
 
 - [使用此包](#use-this-package)
@@ -25,6 +23,8 @@ kind: "package-reference"
 ## 使用此包
 
 [AgentOS Runtime](../../../deploy/agentos-runtime/README.zh.md)在具有独立 Session 存储的员工实例上启用此插件。standard 和 PTC 预设通过[交付工具](../../deliverables/tool-present/README.zh.md)封存实例工作区内的文件。浏览器以 Runtime owner 身份连接。
+
+在会话回复下方，每个已封存文件的交付卡片上都有下载按钮。重新打开会话后，点击按钮仍会下载该轮发布的版本。
 
 可用纯文本预览不超过 1 MiB 的文本、Markdown、CSV、TSV、日志和 JSON 文件。不超过 16 MiB 的封存 PDF、PNG、JPEG、GIF 和 WebP 文件可预览。PDF 按页显示。相同大小限制内的 DOC、DOCX、XLS、XLSX、PPT 和 PPTX 文件由 Office Kit 转成 PDF 预览。
 

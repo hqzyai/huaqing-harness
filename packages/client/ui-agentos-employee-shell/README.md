@@ -11,8 +11,6 @@ English | [中文](README.zh.md)
 
 The New Session home greets you by your Dashboard display name when it is available. Open **Employee menu → Personal settings** in an AgentOS employee Dashboard to see your name, email, department, and monthly budget. The budget shows the amount used, limit, and remaining amount in Chinese yuan, along with the reset time. An uncapped budget displays **Unlimited**. The Personal center and main composer show a warning when usage reaches 95% of a finite budget and display a separate notice when the budget is exhausted.
 
-The sidebar shows the signed-in employee’s display name and department. Open their menu to refresh monthly usage, open Personal center or the keyboard shortcut reference, or sign out through AgentOS. A successful sign-out returns the employee to the A-side login page.
-
 ## Table of Contents
 
 - [Use this package](#use-this-package)
@@ -25,6 +23,8 @@ The sidebar shows the signed-in employee’s display name and department. Open t
 ## Use this package
 
 The AgentOS Runtime enables these contributions for its employee Dashboard mount. Open the workspace from the AgentOS employee portal to establish the Dashboard session. If the session expires, reopen the workspace from the same portal. Retry temporary failures from the section. In the composer warning, select **View usage** to open Personal center and see the current monthly budget. This action is available when the browser has access to Settings.
+
+The sidebar shows the signed-in employee’s display name and department. Open their menu to refresh monthly usage, open Personal center or the keyboard shortcut reference, or sign out through AgentOS. A successful sign-out returns the employee to the A-side login page.
 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation

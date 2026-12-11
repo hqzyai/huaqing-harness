@@ -33,11 +33,12 @@ export function DeliveryDownload({
       active.current = undefined
     }
   }, [download, publication, sessionId])
+  const handleDownload = useCallback(() => { void save() }, [save])
   if (!publication) return null
   const failed = status === 'failed'
   const label = t('downloadNamed', { name: publication.name })
   return <Tooltip label={failed ? t('downloadFailed') : label} side="top" portal>
-    <Button size="sm" aria-label={label} disabled={status === 'pending'} onClick={save}
+    <Button size="sm" aria-label={label} disabled={status === 'pending'} onClick={handleDownload}
       icon={<IconDownloadOutlineRegular size={16} />}>
       {failed && <span role="alert">{t('retry')}</span>}
     </Button>

@@ -11,8 +11,6 @@ kind: "package-reference"
 
 本包渲染已完成轮次末尾的改动文件卡片——列出本轮改动的文件及 Host 记录的行数，每一行在该文件上打开本轮的 review tab——以及显式交付文件的卡片，并把收尾正文中匹配的行内代码引用转为链接，让被点名的文件在右侧 Sidebar 中打开。列出与链接的路径来自记录的改动摘要、成功的文件修改与显式交付，而非收尾正文。只有正式提供的 Web patch 加载本包；删除其 cordis.yml 条目会同时移除指引、卡片与正文链接。
 
-启用[产物](../ui-artifacts/README.zh.md)后，已封存文件的交付卡片提供下载按钮。在没有桌面环境的 Host 上也可下载。
-
 ## 目录
 
 - [使用本包](#use-this-package)
@@ -28,6 +26,8 @@ kind: "package-reference"
 ## 使用本包
 
 与 `ui-conversation` 和 Host 侧的 [workspace-changes](../../deliverables/workspace-changes/README.zh.md) 插件一起挂载本插件；已完成轮次随即以改动文件卡片收尾，位于收尾消息正文与其动作页脚之间。没有可提供的摘要时——本轮没有改动任何文件、该插件被组合出去，或该轮之后 Host 重启过——卡片不出现，只保留交付卡片与正文链接；工作区不在 git 仓库内时摘要只列文件工具的编辑。
+
+启用[产物](../ui-artifacts/README.zh.md)后，已封存文件的交付卡片提供下载按钮。在没有桌面环境的 Host 上也可下载。
 
 改动文件与交付文件的入口卡片和悬停预览浮层遵循 [R16 预览卡片规则](../../../docs/ui-radius.zh.md#radius-scale)；内部文件图标底框采用该规则的 R10 特例。各自的 hover 保持相同轮廓。
 

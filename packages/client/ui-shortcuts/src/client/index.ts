@@ -37,7 +37,7 @@ export function apply(ctx: Context): void {
   const t = ctx.locale.bind('shortcuts')
   const handle = createShortcutsStore()
   const instance = handle.create()
-  ctx.provide('shortcutReference', { open: () => instance.actions.open() })
+  ctx.provide('shortcutReference', { open: () => { instance.actions.open() } })
   const store: typeof handle = { ...handle, create: () => instance }
   const edit: typeof ctx.shortcuts.edit = (...args) => ctx.shortcuts.edit(...args)
   const recording = (active: boolean) => ctx.shortcuts.recording(active)

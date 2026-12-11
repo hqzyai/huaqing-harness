@@ -53,7 +53,9 @@ export function apply(ctx: Context): void {
   }, EmployeeGreeting))
   const shortcut = createSnapshotStore<ShortcutCatalogEntry | undefined>(undefined)
   ctx.inject(['shortcutReference', 'shortcuts'], (scope) => {
-    const update = () => shortcut.set(scope.shortcuts.catalog.getSnapshot().find(row => row.id === 'shortcuts.open'))
+    const update = () => {
+      shortcut.set(scope.shortcuts.catalog.getSnapshot().find(row => row.id === 'shortcuts.open'))
+    }
     scope.effect(() => {
       update()
       const unsubscribe = scope.shortcuts.catalog.subscribe(update)
