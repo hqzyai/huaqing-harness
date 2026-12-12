@@ -1,0 +1,13 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write deploy/agentos-desktop/README.md
+/huaqing-workspace-desktop-client:
+  en: efaed603fb8a7dac
+  zh: 98e3454d389c83b5
+/huaqing-workspace-desktop-client/packaging-and-installation:
+  en: eb811481ebe056f6
+  zh: 177fe26700eed55e
+/huaqing-workspace-desktop-client/verification:
+  en: aab09094cb952bf7
+  zh: c604209443caf6a4

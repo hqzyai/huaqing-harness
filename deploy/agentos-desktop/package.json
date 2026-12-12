@@ -1,0 +1,10 @@
+{
+  "name": "agentos-employee-desktop",
+  "productName": "华清工作台",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Desktop client for the AgentOS employee workspace",
+  "author": "Huaqing",
+  "license": "MIT",
+  "main": "main.cjs"
+}

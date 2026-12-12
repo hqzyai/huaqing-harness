@@ -20,6 +20,7 @@ Deliver the employee Web plugins in `feat/add-plugin` and verify the employee pr
 | EMP-08 | `dsh-client-ui-artifacts` | List authorised cross-Session deliveries and preview the published file version. | Immutable publication, source conversation names, paged search and filters, text, raster image, PDF and Office previews, and download implemented | Owner access, Chromium and packaged Office conversion passed; paired deployment pending |
 | EMP-09 | `ui-agentos-inbox` | Restore per-employee durable notifications and read state after reconnect. | Instance publications, Schedule deliveries and their persisted outcomes, missing-target runs, individual and bulk read state, and unread count implemented | Restart and Chromium recovery passed; paired deployment pending |
 | EMP-10 | AgentOS Runtime composition | Load all feature entries from one built image and verify the A route and two independent employees. | Employee Web mounts the verified components | Built CLI, offline Linux image and isolated A proxy checks passed. Deployed employee acceptance is pending |
+| EMP-11 | [Employee desktop client](../deploy/agentos-desktop/README.md) | Open the employee Web entry on Windows and macOS, sign in through AgentOS and restore the workspace session. | Configurable Electron client and platform packaging implemented | Local AgentOS employee login, Harness workspace access, WebSocket data and restart recovery passed on macOS. Windows installation, signed release and intranet SSO acceptance pending |
 
 ## Plugin development records
 

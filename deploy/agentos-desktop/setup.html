@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>华清工作台 · 连接设置</title>
+    <link rel="stylesheet" href="./setup.css">
+    <script src="./setup.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>华清工作台</h1>
+        <p>连接企业工作台后，使用 AgentOS 账号登录。</p>
+      </header>
+      <form id="settings">
+        <fieldset disabled>
+          <label for="entry-url">员工工作台地址</label>
+          <input id="entry-url" type="url" inputmode="url" required autocomplete="off" spellcheck="false" dir="ltr" placeholder="https://agentos.example.com/client" aria-describedby="entry-hint">
+          <p class="hint" id="entry-hint">填写管理员提供的完整 HTTPS 地址，包含 /client 路径。本机联调也可使用 HTTP 回环地址。</p>
+          <details id="advanced">
+            <summary>其他受信任的地址</summary>
+            <div class="additional">
+              <label for="origins">登录与网关来源（选填）</label>
+              <textarea id="origins" rows="3" autocomplete="off" spellcheck="false" dir="ltr" aria-describedby="origins-hint"></textarea>
+              <p class="hint" id="origins-hint">如登录或网关使用独立域名，请按管理员提供的清单，每行填写一个 HTTPS 来源，可包含端口。</p>
+            </div>
+          </details>
+          <button id="enter" type="submit">进入工作台</button>
+        </fieldset>
+        <p id="status" role="alert"></p>
+        <button type="button" id="retry" hidden>重新读取设置</button>
+      </form>
+    </main>
+  </body>
+</html>

@@ -20,6 +20,7 @@
 | EMP-08 | `dsh-client-ui-artifacts` | 只列出员工有权访问的跨会话产物，预览已发布的文件版本。 | 文件封存、来源会话标题、跨会话搜索与分页筛选、文本、栅格图片、PDF 和 Office 预览、下载已实现 | 权限、Chromium 和打包镜像 Office 转换通过，待配套部署 |
 | EMP-09 | `ui-agentos-inbox` | 重连后恢复每位员工的消息及已读状态。 | 实例内产物、自动化投递及已保存的执行结果、目标缺失通知、逐条及批量已读持久化和未读计数已实现 | 重启和 Chromium 恢复通过，待配套部署 |
 | EMP-10 | AgentOS Runtime 装配 | 从同一制品加载各插件，验证 A 端入口和两位员工的数据隔离。 | 员工 Web 已启用完成的插件 | 构建后 CLI、断网 Linux 镜像及本地 A 端代理联调通过，待部署环境员工验收 |
+| EMP-11 | [员工桌面客户端](../deploy/agentos-desktop/README.zh.md) | 在 Windows 与 macOS 打开员工网页，经 AgentOS 登录并恢复工作台会话。 | 已实现可配置的 Electron 客户端与平台打包 | macOS 本机 AgentOS 员工登录、进入 Harness 工作台、WebSocket 数据和重启恢复通过。Windows 安装、正式签名和内网单点登录待验收 |
 
 ## 插件开发记录
 
