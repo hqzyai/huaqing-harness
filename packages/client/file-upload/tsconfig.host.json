@@ -5,10 +5,12 @@
     "outDir": "lib/types",
     "tsBuildInfoFile": "lib/tsconfig.host.tsbuildinfo"
   },
-  "files": ["src/http-route.ts", "src/index.ts", "src/protocol.ts", "src/types.ts"],
+  "files": ["src/chunk-store.ts", "src/http-route.ts", "src/index.ts", "src/protocol.ts", "src/types.ts"],
   "references": [
     { "path": "../../../vendor/cordis" },
     { "path": "../../util/brand" },
+    { "path": "../../util/home-paths" },
+    { "path": "../../../vendor/schemastery" },
     { "path": "../../core/agent" },
     { "path": "../../core/session" },
     { "path": "../../attachment/attachment" },

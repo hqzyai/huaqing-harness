@@ -680,6 +680,7 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
       },
     },
     { id: 'credentials', config: { dshHome: harnessHome } },
+    { id: 'file-upload', config: { chunkDirectory: join(harnessHome, 'cache', 'file-upload') } },
     // Ordinary scenarios exclude host-dependent application discovery. The
     // Open In scenario supplies launch facts that suppress every native probe.
     { id: 'open-in-app', disabled: options.openInAppEnvironment === undefined },

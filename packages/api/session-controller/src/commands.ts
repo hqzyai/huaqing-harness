@@ -12,8 +12,8 @@ import { AttachmentError } from '@deepseek-ai/dsh-attachment'
 import type {
   AttachmentAdmissionPart,
 } from '@deepseek-ai/dsh-attachment'
-import type { FileUploadReceiptId, StagedAttachment } from '@deepseek-ai/dsh-client-file-upload/types'
-import type {} from '@deepseek-ai/dsh-client-file-upload'
+import type { FileUploadReceiptId, StagedAttachment } from '@hqzyai/dsh-client-file-upload/types'
+import type {} from '@hqzyai/dsh-client-file-upload'
 import {
   type ReasoningEffortId, createUserMessage, freezeMessage,
 } from '@hqzyai/dsh-llm'

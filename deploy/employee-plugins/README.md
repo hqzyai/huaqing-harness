@@ -1,6 +1,6 @@
 # Offline employee plugins for DSH
 
-The release installs the `@hqzyai` employee workspaces into a new Web profile on an existing Linux DSH runtime. The installation guide lists all 26 package changes and the steps for the AgentOS employee launcher. [中文安装说明与插件清单](README.zh.md)
+The release installs the `@hqzyai` employee workspaces into a new Web profile on an existing Linux DSH runtime. The installation guide lists the package changes and the steps for the AgentOS employee launcher. [中文安装说明与插件清单](README.zh.md)
 
 Build the workspace with `pnpm run build`, then run `node deploy/employee-plugins/pack.mjs /tmp/employee-release` from the repository root. Choose an empty output directory. Mount the resulting directory at `/kit` in a test container and run the following commands as the DSH runtime user.
 

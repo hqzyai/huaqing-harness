@@ -8,6 +8,7 @@
 // replay verbatim against a freshly re-uploaded object.
 // Record: DSH_SNAPSHOT=record rewrites session.v3.jsonl, then a keyless
 // DSH_SNAPSHOT=refresh regenerates ui.expected.md.
+import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import type { Browser, Page } from 'playwright'
@@ -219,6 +220,43 @@ describe('web e2e: generic file upload through the real assembly', () => {
     await browser?.close()
     await scaffold?.close()
   })
+
+  it('stages a PDF above the 25 MiB proxy limit through the composer', async () => {
+    const bytes = Buffer.alloc(25 * 1024 ** 2 + 1, 65)
+    const name = '分片投标文件.pdf'
+    const digest = createHash('sha256').update(bytes).digest('hex')
+    const parts: number[] = []
+    const context = page.context()
+    const inspect = (request: import('playwright').Request) => {
+      const url = new URL(request.url())
+      if (url.pathname.endsWith('/uploadFileChunks') && url.searchParams.get('op') === 'part') {
+        parts.push(Number(url.searchParams.get('part')))
+      }
+    }
+    context.on('request', inspect)
+    try {
+      const [completed] = await Promise.all([
+        context.waitForEvent('response', { predicate: (response) => {
+          const url = new URL(response.url())
+          return url.pathname.endsWith('/uploadFileChunks') && url.searchParams.get('op') === 'complete'
+        }, timeout: 45_000 }),
+        page.locator('input[type="file"]').setInputFiles({ name, mimeType: 'application/pdf', buffer: bytes }),
+      ])
+      expect(completed.status()).toBe(200)
+      expect(parts.sort()).toEqual([0, 1, 2, 3])
+      // XHR Workers terminate after completion. Re-read the receipt via the authenticated Host.
+      const url = new URL(completed.url())
+      const receipt = await scaffold.hostFetch(url.pathname + url.search, {
+        method: 'POST', headers: { 'content-type': 'application/octet-stream' },
+      })
+      expect(await receipt.json()).toMatchObject({ ok: true, value: { file: {
+        name, attachmentId: `sha256:${digest}`, bytes: bytes.length,
+      } } })
+    } finally {
+      context.off('request', inspect)
+      await page.getByRole('button', { name: `Remove file ${name}`, exact: true }).click()
+    }
+  }, 60_000)
 
   it('uploads on pick, gates send on the staged receipt, and settles the turn (all modes)', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-file-upload-drive'))

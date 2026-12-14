@@ -145,6 +145,7 @@ export interface Config {
 
 <!-- BEGIN GENERATED config-catalog:@hqzyai/dsh-agent-preset -->
 <a id="deepseek-aidsh-agent-preset"></a>
+<a id="hqzyaidsh-agent-preset"></a>
 
 ## `@hqzyai/dsh-agent-preset`
 
@@ -225,6 +226,7 @@ export interface Config {
 
 <!-- BEGIN GENERATED config-catalog:@hqzyai/dsh-api-gateway -->
 <a id="deepseek-aidsh-api-gateway"></a>
+<a id="hqzyaidsh-api-gateway"></a>
 
 ## `@hqzyai/dsh-api-gateway`
 
@@ -576,6 +578,32 @@ export interface ConnectionRecoveryConfig {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-client-connection -->
 
+<!-- BEGIN GENERATED config-catalog:@hqzyai/dsh-client-file-upload -->
+<a id="deepseek-aidsh-client-file-upload"></a>
+<a id="hqzyaidsh-client-file-upload"></a>
+
+## `@hqzyai/dsh-client-file-upload`
+
+- `inject`: `agents` · `attachments` · `commands` · `connection`
+- `source`: [`packages/client/file-upload/src/index.ts:64`](../packages/client/file-upload/src/index.ts)
+
+```ts config-catalog
+/** Disk and memory policy for resumable generic files on the Node Web Host. */
+export interface Config {
+  /** Absolute directory on the instance's private local volume. Defaults to the harness cache. */
+  chunkDirectory?: string
+  /** Maximum byte size of one file sent in parts. */
+  maxChunkedFileBytes: number
+  /** Total bytes reservable by unfinished uploads. */
+  chunkQuotaBytes: number
+  /** Milliseconds an incomplete upload may be idle. */
+  chunkTtlMs: number
+  /** Maximum number of part bodies buffered by one Host process. */
+  maxBufferedParts: number
+}
+```
+<!-- END GENERATED config-catalog:@hqzyai/dsh-client-file-upload -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-client-hmr -->
 <a id="deepseek-aidsh-client-hmr"></a>
 
@@ -697,6 +725,7 @@ export interface AccountNotificationsConfig {
 
 <!-- BEGIN GENERATED config-catalog:@hqzyai/dsh-client-ui-artifacts -->
 <a id="deepseek-aidsh-client-ui-artifacts"></a>
+<a id="hqzyaidsh-client-ui-artifacts"></a>
 
 ## `@hqzyai/dsh-client-ui-artifacts`
 
@@ -877,6 +906,7 @@ export interface ModelsConfig {
 
 <!-- BEGIN GENERATED config-catalog:@hqzyai/dsh-client-ui-sidebar-documentpreview -->
 <a id="deepseek-aidsh-client-ui-sidebar-documentpreview"></a>
+<a id="hqzyaidsh-client-ui-sidebar-documentpreview"></a>
 
 ## `@hqzyai/dsh-client-ui-sidebar-documentpreview`
 
@@ -970,6 +1000,7 @@ export interface Config {
 
 <!-- BEGIN GENERATED config-catalog:@hqzyai/dsh-client-ui-workspace -->
 <a id="deepseek-aidsh-client-ui-workspace"></a>
+<a id="hqzyaidsh-client-ui-workspace"></a>
 
 ## `@hqzyai/dsh-client-ui-workspace`
 
@@ -1065,6 +1096,7 @@ export interface ToolResultPruneConfig {
 
 <!-- BEGIN GENERATED config-catalog:@hqzyai/dsh-cordis-host-runner -->
 <a id="deepseek-aidsh-cordis-host-runner"></a>
+<a id="hqzyaidsh-cordis-host-runner"></a>
 
 ## `@hqzyai/dsh-cordis-host-runner`
 
@@ -1084,6 +1116,7 @@ export interface Config {
 
 <!-- BEGIN GENERATED config-catalog:@hqzyai/dsh-credentials-local -->
 <a id="deepseek-aidsh-credentials-local"></a>
+<a id="hqzyaidsh-credentials-local"></a>
 
 ## `@hqzyai/dsh-credentials-local`
 
@@ -2191,6 +2224,7 @@ export interface Config {
 
 <!-- BEGIN GENERATED config-catalog:@hqzyai/dsh-fs-local -->
 <a id="deepseek-aidsh-fs-local"></a>
+<a id="hqzyaidsh-fs-local"></a>
 
 ## `@hqzyai/dsh-fs-local`
 
@@ -2216,7 +2250,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-fs-sandbox`
 
 - `inject`: `sandboxPolicy`
-- `refs`: [`LocalConfig`](#deepseek-aidsh-fs-local)
+- `refs`: [`LocalConfig`](#hqzyaidsh-fs-local)
 - `source`: [`packages/fs/fs-sandbox/src/index.ts:45`](../packages/fs/fs-sandbox/src/index.ts)
 
 ```ts config-catalog
@@ -2783,6 +2817,7 @@ export interface Config {
 
 <!-- BEGIN GENERATED config-catalog:@hqzyai/dsh-llm-pi-ai -->
 <a id="deepseek-aidsh-llm-pi-ai"></a>
+<a id="hqzyaidsh-llm-pi-ai"></a>
 
 ## `@hqzyai/dsh-llm-pi-ai`
 
@@ -4027,6 +4062,7 @@ export interface Config {
 
 <!-- BEGIN GENERATED config-catalog:@hqzyai/dsh-schedule -->
 <a id="deepseek-aidsh-schedule"></a>
+<a id="hqzyaidsh-schedule"></a>
 
 ## `@hqzyai/dsh-schedule`
 
@@ -5634,6 +5670,7 @@ export interface Config {
 
 <!-- BEGIN GENERATED config-catalog:@hqzyai/dsh-tool-present -->
 <a id="deepseek-aidsh-tool-present"></a>
+<a id="hqzyaidsh-tool-present"></a>
 
 ## `@hqzyai/dsh-tool-present`
 
@@ -6119,6 +6156,7 @@ export interface WebRuntimeConfig {
 
 <!-- BEGIN GENERATED config-catalog:@hqzyai/dsh-web-app -->
 <a id="deepseek-aidsh-web-app"></a>
+<a id="hqzyaidsh-web-app"></a>
 
 ## `@hqzyai/dsh-web-app`
 
@@ -6403,7 +6441,6 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-authorization` | `credentials` | [`packages/credentials/authorization/src/index.ts`](../packages/credentials/authorization/src/index.ts) |
 | `@deepseek-ai/dsh-browser-use` | — | [`packages/browser-use/browser-use/src/index.ts`](../packages/browser-use/browser-use/src/index.ts) |
 | `@deepseek-ai/dsh-client-config` | — | [`packages/client/config/src/index.ts`](../packages/client/config/src/index.ts) |
-| `@deepseek-ai/dsh-client-file-upload` | `agents` · `attachments` · `commands` · `connection` | [`packages/client/file-upload/src/index.ts`](../packages/client/file-upload/src/index.ts) |
 | `@deepseek-ai/dsh-client-locale` | — | [`packages/client/locale/src/index.ts`](../packages/client/locale/src/index.ts) |
 | `@deepseek-ai/dsh-client-modules` | `loader` | [`packages/client/modules/src/index.ts`](../packages/client/modules/src/index.ts) |
 | `@deepseek-ai/dsh-client-resources` | — | [`packages/client/resources/src/index.ts`](../packages/client/resources/src/index.ts) |
@@ -6415,7 +6452,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@hqzyai/dsh-client-ui-agentos-employee-shell` | — | [`packages/client/ui-agentos-employee-shell/src/index.ts`](../packages/client/ui-agentos-employee-shell/src/index.ts) |
 | `@hqzyai/dsh-client-ui-agentos-inbox` | `remoteAccess` · `artifacts` · `schedule` · `storageDomain` | [`packages/client/ui-agentos-inbox/src/index.ts`](../packages/client/ui-agentos-inbox/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-approval` | — | [`packages/client/ui-approval/src/index.ts`](../packages/client/ui-approval/src/index.ts) |
-| `@deepseek-ai/dsh-client-ui-attachment` | — | [`packages/client/ui-attachment/src/index.ts`](../packages/client/ui-attachment/src/index.ts) |
+| `@hqzyai/dsh-client-ui-attachment` | — | [`packages/client/ui-attachment/src/index.ts`](../packages/client/ui-attachment/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-brand-official` | — | [`packages/client/ui-brand-official/src/index.ts`](../packages/client/ui-brand-official/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-chat` | — | [`packages/client/ui-chat/src/index.ts`](../packages/client/ui-chat/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-commands` | — | [`packages/client/ui-commands/src/index.ts`](../packages/client/ui-commands/src/index.ts) |

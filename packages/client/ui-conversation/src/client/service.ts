@@ -16,7 +16,7 @@ import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type {
   ISessions, PendingSubmissionRetirement, SessionFace,
 } from '@deepseek-ai/dsh-api-session-controller/client'
-import type {} from '@deepseek-ai/dsh-client-file-upload/client'
+import type {} from '@hqzyai/dsh-client-file-upload/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { FileAttachmentRef, ImageMediaType } from '@deepseek-ai/dsh-attachment'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
@@ -423,7 +423,9 @@ export class ConversationController extends Service implements IConversation {
           const { error } = result
           // A Host refusal keeps its reason: retrying the same bytes cannot succeed.
           draft[attachment.id] = error.code === 'session/attachment-invalid' || error.code === 'subagent/attachment-invalid'
-            ? { status: 'error', message: error.message, reason: error.details.reason }
+            ? { status: 'error', message: error.message, reason: error.details.reason,
+              ...('maxBytes' in error.details && typeof error.details.maxBytes === 'number'
+                ? { maxBytes: error.details.maxBytes } : {}) }
             : { status: 'error', message: error.message }
         })
       } catch (error) {

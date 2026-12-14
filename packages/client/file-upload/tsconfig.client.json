@@ -7,6 +7,7 @@
   },
   "files": [
     "src/client/contract.ts",
+    "src/client/chunk-upload.ts",
     "src/client/index.ts",
     "src/client/runtime.ts",
     "src/protocol.ts",

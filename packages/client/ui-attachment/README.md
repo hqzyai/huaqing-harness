@@ -3,13 +3,15 @@ description: "Attachment presentation for the conversation UI: mixed draft-attac
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-attachment
+# @hqzyai/dsh-client-ui-attachment
 
 English | [中文](README.zh.md)
 
 ## Summary
 
 This package renders everything the conversation UI shows about attachments: one ordered draft rail under the composer, a full-viewport drop invitation, durable images in Chat, Trajectory, and Tool results, and a lightbox for the original image. Attachment data, upload state, image loading, and callbacks come from the declared slot owners. Choose it for the DeepSeek Chat-style attachment experience.
+
+A file rejected for exceeding the deployment limit shows its allowed size on the card and can be removed. A transport failure offers a retry.
 
 ## Table of Contents
 

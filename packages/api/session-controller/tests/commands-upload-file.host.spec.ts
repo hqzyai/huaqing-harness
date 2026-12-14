@@ -18,8 +18,8 @@ import { type SessionId, SessionLogOffset, type SessionEvent } from '@deepseek-a
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import CommandRuntime from '@deepseek-ai/dsh-commands'
 import { createScope } from '@deepseek-ai/dsh-scope'
-import FileUploads from '@deepseek-ai/dsh-client-file-upload'
-import type { FileUploadReceiptId } from '@deepseek-ai/dsh-client-file-upload/types'
+import FileUploads from '@hqzyai/dsh-client-file-upload'
+import type { FileUploadReceiptId } from '@hqzyai/dsh-client-file-upload/types'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { ApiSessionAgentController } from '../src/agent.ts'
 import { SessionCommandController } from '../src/commands.ts'
@@ -126,8 +126,8 @@ async function uploadHarness(
   let uploadRoute: ((request: Request) => Promise<Response>) | undefined
   ctx.provide('connection', {
     fetch: {
-      register: (route: { readonly fetch: (request: Request) => Promise<Response> }) => {
-        uploadRoute = route.fetch
+      register: (route: { readonly path: string; readonly fetch: (request: Request) => Promise<Response> }) => {
+        if (route.path === '/api/session/uploadFileBinary') uploadRoute = route.fetch
         return () => {}
       },
     },

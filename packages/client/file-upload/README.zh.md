@@ -3,7 +3,7 @@ description: "按 Session 寻址上传浏览器文件，提供流式接收、进
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-file-upload
+# @hqzyai/dsh-client-file-upload
 
 [English](README.md) | 中文
 
@@ -29,10 +29,12 @@ kind: "package-reference"
 
 ```yaml
 - id: file-upload
-  name: '@deepseek-ai/dsh-client-file-upload'
+  name: '@hqzyai/dsh-client-file-upload'
 ```
 
-本包没有 Cordis 配置字段。`Blob` 在专用 Worker 内通过 XMLHttpRequest 发送，因此服务可以报告浏览器上传进度，并在浏览器提供总量时一并报告。`ReadableStream` 会转移给该 Worker，再增量传入 Fetch；进度只报告已消费字节，不包含总量。`AbortSignal` 会终止专用 Worker，或传递给页面自己提供的载体。精确字节使用生成的 Remote。
+Host 的 `maxChunkedFileBytes` 默认 512 MiB，`chunkQuotaBytes` 默认每个实例 2 GiB，按未完成文件的完整大小预留。`chunkTtlMs` 默认为 24 小时，`maxBufferedParts` 默认 4。`chunkDirectory` 默认为 `$DSH_HOME/cache/file-upload`，使用实例专属的本地持久卷，预留暂存库、SQLite 日志和最终附件的空间。分片和完整文件均校验 SHA-256，文件完整后才签发会话凭证。
+
+员工 Web 上传超过 8 MiB 的普通文件时，浏览器每个文件最多同时发送两个 8 MiB 分片。重试会查询服务端已确认的分片。浏览器允许会话存储时，在同一标签页刷新后重新选择原文件也可续传。小文件、提示图片、一次性字节流和页面提供的自定义传输沿用各自的上传方式。
 
 -----
 
@@ -85,7 +87,7 @@ Host 插件提供 `ctx.fileUploads`。它拥有经过认证的流式路由、编
 
 以下限制适用于传输操作本身。
 
-- **上传不能断点续传**：失败或取消后的重试会从第一个字节开始。
+- **续传期限**：过期后重新上传。实例重启后可恢复持久卷上的已确认分片。已完成的附件凭证属于签发它的会话进程。
 - **stream 请求体只能使用一次**：转移 `ReadableStream` 会锁定调用方的对象，因此重试必须重新创建 stream。
 - **stream 进度没有总量**：stream API 不携带字节长度，因此调用方只能收到已消费字节数。
 - **浏览器 Worker 必须自包含**：其源代码由函数字符串生成。如果实现需要运行时 import，就必须迁移为由 tsdown 打包的独立 Worker 入口。

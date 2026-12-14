@@ -20,11 +20,12 @@ export type FileCardState = 'uploading' | 'ready' | 'error'
 
 /** One pending file card: type glyph, name, size or upload status, remove, retry. */
 export function FileCard({
-  name, bytes, state, progress, labels, onRemove, onRetry,
+  name, bytes, state, progress, refusal, labels, onRemove, onRetry,
 }: {
   name: string
   bytes: number
   state: FileCardState
+  refusal?: string
   progress?: number
   labels: FileCardLabels
   onRemove: () => void
@@ -34,13 +35,13 @@ export function FileCard({
   const meta = state === 'uploading'
     ? labels.uploading
     : state === 'error'
-      ? labels.failed
+      ? refusal ?? labels.failed
       : [extension, fileSizeText(bytes)].filter(part => part !== '').join(' ')
-  const retryable = state === 'error'
+  const retryable = state === 'error' && refusal === undefined
   return (
     <div
-      className={`${css.card}${retryable ? ` ${css.failed}` : ''}`}
-      title={name}
+      className={`${css.card}${state === 'error' ? ` ${css.failed}` : ''}`}
+      title={refusal ?? name}
     >
       <span className={css.icon} aria-hidden>
         {state === 'uploading'

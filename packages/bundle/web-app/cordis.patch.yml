@@ -277,7 +277,7 @@
     # Raw Blob and ReadableStream uploads run independently of Connection's
     # RPC and generation service.
     - id: file-upload
-      name: '@deepseek-ai/dsh-client-file-upload'
+      name: '@hqzyai/dsh-client-file-upload'
 
     - id: api-remotes
       name: '@deepseek-ai/dsh-api-remotes'
@@ -432,7 +432,7 @@
       name: '@deepseek-ai/dsh-client-ui-brand-official'
 
     - id: ui-attachment
-      name: '@deepseek-ai/dsh-client-ui-attachment'
+      name: '@hqzyai/dsh-client-ui-attachment'
 
     - id: ui-file-drag
       name: '@deepseek-ai/dsh-client-ui-file-drag'

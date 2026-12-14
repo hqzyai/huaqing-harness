@@ -1,5 +1,11 @@
 /** Host file-upload service: streamed intake and Session-owned staged receipts. */
 
+import { existsSync } from 'node:fs'
+import { isAbsolute, join } from 'node:path'
+import z from '@deepseek-ai/schemastery'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import { dshCachePath } from '@deepseek-ai/dsh-home-paths'
+import { ChunkStore } from './chunk-store.ts'
 import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
@@ -9,7 +15,7 @@ import type { CommandFileReceiptResolver } from '@deepseek-ai/dsh-commands'
 import type { Session, SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
 import { Remote, RemoteError, remoteErrorOf, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { handleFileUploadHttp } from './http-route.ts'
-import { FILE_UPLOAD_PATH } from './protocol.ts'
+import { CHUNK_UPLOAD_PATH, FILE_UPLOAD_PATH } from './protocol.ts'
 import type {
   EncodedFileUploadRequest, FileUploadReceiptId, FileUploadValue, ImageUploadValue, StagedAttachment,
 } from './types.ts'
@@ -54,9 +60,31 @@ class PromptFileBindingGuard implements PromptFileBinding {
   }
 }
 
+/** Disk and memory policy for resumable generic files on the Node Web Host. */
+export interface Config {
+  /** Absolute directory on the instance's private local volume. Defaults to the harness cache. */
+  chunkDirectory?: string
+  /** Maximum byte size of one file sent in parts. */
+  maxChunkedFileBytes: number
+  /** Total bytes reservable by unfinished uploads. */
+  chunkQuotaBytes: number
+  /** Milliseconds an incomplete upload may be idle. */
+  chunkTtlMs: number
+  /** Maximum number of part bodies buffered by one Host process. */
+  maxBufferedParts: number
+}
+
 /** Host service owning upload storage and receipts keyed by each receiving Agent's exact Session. */
 export class FileUploads extends TypertRemoteService {
   static inject = ['agents', 'attachments', 'commands', 'connection']
+
+  static Config = z.object({
+    chunkDirectory: z.string(),
+    maxChunkedFileBytes: z.natural().min(1).default(512 * 1024 ** 2),
+    chunkQuotaBytes: z.natural().min(1).default(2 * 1024 ** 3),
+    chunkTtlMs: z.natural().min(1).default(24 * 60 * 60 * 1000),
+    maxBufferedParts: z.natural().min(1).default(4),
+  })
 
   private readonly stagedFiles = new WeakMap<Session, Map<FileUploadReceiptId, StagedFileUpload>>()
   // Inside a method called through `ctx.fileUploads`, Cordis returns a new proxy
@@ -64,8 +92,10 @@ export class FileUploads extends TypertRemoteService {
   // registered resolver would always be false; a plain object is returned as is.
   private readonly agentResolution: { resolver: AgentResolver | undefined } = { resolver: undefined }
 
-  /** @param ctx - Host context carrying Agent, attachment, command, and Connection services. */
-  constructor(ctx: Context) {
+  /** @param ctx - Host context carrying Agent, attachment, command, and Connection services.
+   * @param config - disk reservations and resume lifetime for generic file uploads.
+   */
+  constructor(ctx: Context, config: Config = FileUploads.Config({})) {
     super(ctx, 'fileUploads')
     // Commands accept staged files only; an image receipt is unknown to them.
     const resolve: CommandFileReceiptResolver = (agent, receiptId) => {
@@ -85,6 +115,50 @@ export class FileUploads extends TypertRemoteService {
       }),
       'file-upload: streaming route',
     )
+    const directory = config.chunkDirectory ?? dshCachePath('file-upload')
+    if (!isAbsolute(directory)) throw new RangeError('chunkDirectory must be an absolute path')
+    if (config.chunkQuotaBytes < config.maxChunkedFileBytes) throw new RangeError('chunkQuotaBytes must cover maxChunkedFileBytes')
+    const openStore = () => new ChunkStore({
+      directory, maxFileBytes: config.maxChunkedFileBytes, quotaBytes: config.chunkQuotaBytes,
+      onCleanupError: (error) => { ctx.logger.warn('Failed to expire staged upload parts', error) },
+      ttlMs: config.chunkTtlMs, maxBufferedParts: config.maxBufferedParts,
+    })
+    let chunks: ChunkStore | undefined
+    ctx.effect(() => {
+      if (existsSync(join(directory, 'uploads-v1.sqlite'))) chunks = openStore()
+      return () => chunks?.close()
+    }, 'file-upload: resumable storage')
+    ctx.effect(() => ctx.connection.fetch.register({
+      path: CHUNK_UPLOAD_PATH, methods: ['POST'], requestBody: 'streaming',
+      fetch: async (request) => {
+        const query = new URL(request.url).searchParams
+        const session = query.get('sessionId')
+        if (!session) return new Response(null, { status: 400 })
+        const sessionId = brandString<SessionId>(session)
+        try {
+          const agent = await this.resolveAgent(sessionId)
+          this.assertOrdinaryAgent(agent)
+          chunks ??= openStore()
+          const name = query.get('name')
+          return await chunks.handle(request, async (data) => {
+            const file = await this.store(agent, () => this.ctx.attachments.saveFileStream({
+              data, signal: request.signal, ...(name === null ? {} : { name }),
+            }))
+            return { receiptId: this.stage(agent, { type: 'file', attachment: file }), file }
+          }, agent.session)
+        } catch (error) {
+          const failure = remoteErrorOf(error)
+          if (!failure) {
+            if (error instanceof Error && 'errcode' in error && error.errcode === 13) {
+              return Response.json({ reason: 'STAGING_QUOTA' }, { status: 507 })
+            }
+            throw error
+          }
+          return Response.json({ ok: false, error: { code: failure.code, message: failure.message, details: failure.details } },
+            { headers: { 'cache-control': 'no-store' } })
+        }
+      },
+    }), 'file-upload: resumable route')
     ctx.on('session/event', (session, event) => { this.observeSessionEvent(session, event) })
     ctx.on('session/disposed', (session) => { this.stagedFiles.delete(session) })
   }

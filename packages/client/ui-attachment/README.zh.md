@@ -3,13 +3,15 @@ description: "对话 UI 的附件呈现：混合草稿附件栏、文档拖放�
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-ui-attachment
+# @hqzyai/dsh-client-ui-attachment
 
 [English](README.md) | 中文
 
 ## 概述
 
 本包渲染对话 UI 中与附件相关的一切：composer 下的一条有序草稿附件栏、全视口拖放提示层、Chat、Trajectory 与工具结果中的长期保留的图片，以及查看原图的灯箱。附件数据、上传状态、图片加载与回调来自声明这些 slot 的持有方。需要 DeepSeek Chat 风格的附件体验时选择它。
+
+普通文件超过部署上限时，附件卡显示允许的大小，用户可以移除该文件。传输中断后，点击卡片即可重试。
 
 ## 目录
 

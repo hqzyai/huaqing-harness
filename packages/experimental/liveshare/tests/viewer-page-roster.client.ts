@@ -17,12 +17,12 @@ import * as apiRemotes from '@deepseek-ai/dsh-api-remotes/client'
 import * as apiSessionController from '@deepseek-ai/dsh-api-session-controller/client'
 import * as apiWorkspaceController from '@deepseek-ai/dsh-api-workspace-controller/client'
 import * as clientConnection from '@deepseek-ai/dsh-client-connection/client'
-import * as clientFileUpload from '@deepseek-ai/dsh-client-file-upload/client'
+import * as clientFileUpload from '@hqzyai/dsh-client-file-upload/client'
 import * as clientLocale from '@deepseek-ai/dsh-client-locale/client'
 import * as clientModules from '@deepseek-ai/dsh-client-modules/client'
 import * as clientResources from '@deepseek-ai/dsh-client-resources/client'
 import * as clientShortcuts from '@deepseek-ai/dsh-client-shortcuts/client'
-import * as uiAttachment from '@deepseek-ai/dsh-client-ui-attachment/client'
+import * as uiAttachment from '@hqzyai/dsh-client-ui-attachment/client'
 import * as uiChat from '@deepseek-ai/dsh-client-ui-chat/client'
 import * as uiContextMenu from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import * as uiConversation from '@hqzyai/dsh-client-ui-conversation/client'
@@ -63,7 +63,7 @@ export const VIEWER_PAGE_ROSTER: readonly ViewerPageRosterRow[] = [
   { id: '@deepseek-ai/dsh-api-remotes', exports: apiRemotes },
   { id: '@deepseek-ai/dsh-api-session-controller', exports: apiSessionController },
   { id: '@deepseek-ai/dsh-api-workspace-controller', exports: apiWorkspaceController },
-  { id: '@deepseek-ai/dsh-client-file-upload', exports: clientFileUpload },
+  { id: '@hqzyai/dsh-client-file-upload', exports: clientFileUpload },
   { id: '@deepseek-ai/dsh-client-locale', exports: clientLocale },
   { id: '@deepseek-ai/dsh-client-resources', exports: clientResources },
   { id: '@deepseek-ai/dsh-client-shortcuts', exports: clientShortcuts },
@@ -79,7 +79,7 @@ export const VIEWER_PAGE_ROSTER: readonly ViewerPageRosterRow[] = [
   { id: '@deepseek-ai/dsh-client-ui-chat', exports: uiChat },
   { id: '@deepseek-ai/dsh-client-ui-context-menu', exports: uiContextMenu },
   { id: '@deepseek-ai/dsh-client-ui-tool', exports: uiTool },
-  { id: '@deepseek-ai/dsh-client-ui-attachment', exports: uiAttachment },
+  { id: '@hqzyai/dsh-client-ui-attachment', exports: uiAttachment },
   { id: '@deepseek-ai/dsh-client-ui-file-drag', exports: uiFileDrag },
   { id: '@deepseek-ai/dsh-client-ui-sidebar-right', exports: uiSidebarRight },
   { id: '@deepseek-ai/dsh-client-ui-trajectory', exports: uiTrajectory },

@@ -2,7 +2,7 @@
 import type { ReactNode, RefObject } from 'react'
 import type { FileAttachmentRef, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import type { SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { FileUploadReceiptId } from '@deepseek-ai/dsh-client-file-upload/client'
+import type { FileUploadReceiptId } from '@hqzyai/dsh-client-file-upload/client'
 import type { FileDragActions, ImageLightboxLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type {
@@ -68,7 +68,7 @@ export type DraftFileUpload =
   | { readonly status: 'uploading'; readonly loaded: number; readonly total?: number }
   | { readonly status: 'ready'; readonly receiptId: FileUploadReceiptId; readonly file: FileAttachmentRef }
   | { readonly status: 'ready'; readonly receiptId: FileUploadReceiptId }
-  | { readonly status: 'error'; readonly message: string; readonly reason?: string }
+  | { readonly status: 'error'; readonly message: string; readonly reason?: string; readonly maxBytes?: number }
 
 /** Per-draft upload states keyed by draft attachment id. */
 export type DraftFileUploads = Readonly<Record<string, DraftFileUpload>>
@@ -97,7 +97,7 @@ export interface ComposerAttachmentsOwnerProps {
    * @param reason - the refusal `reason` the failed upload carries.
    * @returns localized text naming the limit or the way out.
    */
-  uploadFailureText: (reason: string) => string
+  uploadFailureText: (reason: string, maxBytes?: number) => string
   /** Display-ready limits for the drop invitation. */
   dropLimits?: { readonly count: number; readonly size: string } | undefined
 }

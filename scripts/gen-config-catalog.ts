@@ -931,7 +931,7 @@ export function collectConfigCatalog(scanRoot: string = root): CatalogEntry[] {
   }
 
   report(violations)
-  return entries.sort((a, b) => a.pkg.localeCompare(b.pkg))
+  return entries.sort((a, b) => a.pkg.slice(a.pkg.indexOf('/') + 1).localeCompare(b.pkg.slice(b.pkg.indexOf('/') + 1)))
 }
 
 /** Render one reference as a link: another plugin's config type → its section,
@@ -1027,7 +1027,11 @@ function renderConfigEntry(entry: CatalogEntry, byName: Map<string, CatalogEntry
     ...(entry.refs && entry.refs.length > 0 ? [`- \`refs\`: ${entry.refs.map(r => refLink(r, byName)).join(' · ')}`] : []),
     `- \`source\`: ${sourceLink(entry.pastes?.[0]?.source ?? entry.entry)}`,
   ]
+  // Keep links in installed package READMEs usable after an employee plugin changes scope.
+  const former = entry.pkg.replace(/^@hqzyai\//u, '@deepseek-ai/')
+  const aliases = former !== entry.pkg && !byName.has(former) ? [`<a id="${githubSlug(former)}"></a>`] : []
   return renderGeneratedRegion(`config-catalog:${entry.pkg}`, [
+    ...aliases,
     `<a id="${githubSlug(entry.pkg)}"></a>`,
     '',
     `## \`${entry.pkg}\``,

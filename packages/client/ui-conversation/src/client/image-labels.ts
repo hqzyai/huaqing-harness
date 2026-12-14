@@ -23,14 +23,19 @@ export function imageSizeText(bytes: number): string {
  * @param t - the conversation-namespace translate.
  * @param reason - the wire `details.reason` code.
  * @param limits - projected limits interpolated into count/size copy, when known.
+ * @param maxBytes - file size limit reported by the upload service.
  * @returns the banner text.
  */
 export function attachmentErrorText(
   t: Translate<ConversationKey>,
   reason: string,
   limits?: ImageAttachmentLimits,
+  maxBytes?: number,
 ): string {
   switch (reason) {
+    case 'FILE_TOO_LARGE':
+      if (maxBytes !== undefined) return t('file.tooLarge', { size: imageSizeText(maxBytes) })
+      break
     case 'MODEL_DOES_NOT_SUPPORT_IMAGES': return t('image.modelUnsupported')
     // A prompt cited a file the Host has no staged upload for (expired
     // process, foreign id): solvable by re-adding the file.

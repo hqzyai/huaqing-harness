@@ -308,6 +308,19 @@ describe('ComposerAttachments image uploads', () => {
 })
 
 describe('ComposerAttachments file drafts', () => {
+  it('shows the file size limit on a refused PDF and keeps removal available', () => {
+    const label = vi.fn(() => '单个文件上限为 512MB')
+    const view = render(<ComposerAttachments {...props({
+      attachments: [fileDraft('large')],
+      uploads: { large: { status: 'error', reason: 'FILE_TOO_LARGE', message: 'over limit', maxBytes: 512 * 1024 ** 2 } },
+      uploadFailureText: label,
+    })} />)
+    expect(label).toHaveBeenCalledWith('FILE_TOO_LARGE', 512 * 1024 ** 2)
+    expect(view.getByText('单个文件上限为 512MB')).toBeTruthy()
+    expect(view.queryByRole('button', { name: '重试上传 large.pdf' })).toBeNull()
+    expect(view.getByRole('button', { name: '移除文件 large.pdf' })).toBeTruthy()
+  })
+
   it('renders uploading, ready, and failed cards with remove and retry affordances', () => {
     const onRemoveAttachment = vi.fn()
     const onRetryFile = vi.fn()

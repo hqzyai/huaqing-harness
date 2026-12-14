@@ -18,7 +18,7 @@ for (const { name: pkg, version } of release.packages) {
   const manifest = realpathSync(profile.resolve(pkg + '/package.json'))
   assert.equal(dirname(manifest), join(directory, 'node_modules', pkg))
   assert.equal(JSON.parse(readFileSync(manifest)).version, version)
-  if (pkg.startsWith('@hqzyai/dsh-client-ui-')) {
+  if (pkg.startsWith('@hqzyai/dsh-client-ui-') || pkg === '@hqzyai/dsh-client-file-upload') {
     assert.ok(rows.has(pkg), 'Missing UI entry: ' + pkg)
     assert.ok(!rows.has(pkg.replace('@hqzyai/', '@deepseek-ai/')), 'Duplicate UI entry: ' + pkg)
   }

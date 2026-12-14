@@ -1,6 +1,6 @@
 # 在已有 DSH 容器安装员工插件
 
-这个离线包包含 26 个 `@hqzyai` 工作区 npm 包。安装器在指定的 `DSH_HOME/profiles/<名称>` 中创建独立的 Web profile，读取旧镜像提供的 Cordis、React 及其他依赖。已存在的同名 profile 会让安装停止。验收使用 Linux amd64、Node 24 和 `agentos-runtime-harness:employee-amd64-151379bcdd`，其他版本需要单独验证。
+这个离线包包含 28 个 `@hqzyai` 工作区 npm 包。安装器在指定的 `DSH_HOME/profiles/<名称>` 中创建独立的 Web profile，读取旧镜像提供的 Cordis、React 及其他依赖。已存在的同名 profile 会让安装停止。验收使用 Linux amd64、Node 24 和 `agentos-runtime-harness:employee-amd64-151379bcdd`，其他版本需要单独验证。
 
 ## 容器里安装与验证
 
@@ -13,7 +13,7 @@ node --import="$DSH_HOME/profiles/hqzyai-web/host-compat.mjs" /kit/verify.mjs hq
 node /opt/dsh/lib/bin.js --profile hqzyai-web --dump-config
 ```
 
-`verify.mjs` 核对 26 个包在该 profile 中的真实路径及版本、12 个前端插件的 Cordis 配置，以及 4 个宿主库从旧包名解析到新安装文件的结果。安装前会校验归档的 SHA-256 和已安装的依赖版本。离线包和安装器应来自同一个受信任的交付目录。
+`verify.mjs` 核对清单中所有包的真实路径及版本，以及上传服务和 UI 插件的 Cordis 配置，以及 4 个宿主库从旧包名解析到新安装文件的结果。安装前会校验归档的 SHA-256 和已安装的依赖版本。离线包和安装器应来自同一个受信任的交付目录。
 
 ## 启用与回退
 
@@ -29,7 +29,7 @@ AgentOS 的员工 launcher 固定传入 `--profile web`。在专用员工测试�
 ## 替换原理
 
 - `@hqzyai/employee-base-profile` 是安装器生成的基础配置，和 `@hqzyai/dsh-web-app` 一起选入新 profile。两层配置沿用原 Cordis 行 ID，在装配时将对应行绑定到新包名。旧镜像中的同名功能可以在原 profile 继续运行。
-- 3 个新增插件在员工 profile 中启用。12 个前端插件使用新模块 ID。新 API Gateway 同时提供旧客户端使用的导入名 `@deepseek-ai/dsh-api-gateway/client`，所以旧镜像的任务和终端控制器可调用同一个网关。
+- 3 个新增插件在员工 profile 中启用。上传服务和员工 UI 插件使用新模块 ID。新 API Gateway 同时提供旧客户端使用的导入名 `@deepseek-ai/dsh-api-gateway/client`，所以旧镜像的任务和终端控制器可调用同一个网关。
 - `host-compat.mjs` 只对该 Node 进程中 DSH 和目标 profile 发起的文件库、模型库导入生效。它将 `dsh-fs`、`dsh-fs-local`、`dsh-util-file-operations` 和 `dsh-llm` 的旧包名解析到各自的 `@hqzyai` 安装目录。前三个是依赖库，不能靠关闭前端插件行来替换。
 - `@hqzyai/dsh-experimental-liveshare` 随包安装，员工 Web 默认不启用共享。测试覆盖登录后的员工菜单、预算、来源会话、回复卡片下载和员工间文件隔离。在线模型推理与 Liveshare 分享须按各自部署条件验收。
 
@@ -51,10 +51,12 @@ node deploy/employee-plugins/pack.mjs /tmp/hqzyai-employee-release
 | `@hqzyai/dsh-client-ui-artifacts` | 新增员工产物页。支持搜索、筛选、预览、下载和返回来源会话。回复下的交付卡片也能下载本轮封存的文件。 |
 | `@hqzyai/dsh-client-ui-agentos-inbox` | 把本实例的产物发布、自动化投递和目标缺失记录汇总成通知。提供未读数、逐条或批量已读，以及已保存的执行结果。已读状态支持重启恢复。 |
 
-## 修改的现有客户端插件（9）
+## 修改的现有客户端插件（11）
 
 | 工作区包 | 实际改动 |
 | --- | --- |
+| `@hqzyai/dsh-client-file-upload` | 对普通大文件提供分片、续传、限额和完整性校验。 |
+| `@hqzyai/dsh-client-ui-attachment` | 传输中断可点击重试，超限时显示允许的文件大小。 |
 | `@hqzyai/dsh-client-ui-conversation` | 为独立新会话页增加标题、建议区和输入框上方提醒插槽。员工壳用这些位置显示问候和预算提醒。 |
 | `@hqzyai/dsh-client-ui-workspace` | 历史默认按置顶、今天、近 7 天和更早分组；保留员工选择。从产物等入口跳回会话时等待目录加载，对不可访问的来源给出提示。 |
 | `@hqzyai/dsh-client-ui-model-selection` | 增加员工托管的 `model-only` 模式，只展示网关可用模型，隐藏推理强度。只有一个确认可用的模型时只读显示，支持刷新目录。 |

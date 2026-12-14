@@ -55,6 +55,8 @@ function ComposerRailCard({ attachment, uploads, t, uploadFailureText, onRemove,
           ? { progress: upload.loaded / upload.total }
           : {}}
         labels={fileCardLabels(t, attachment.file.name)}
+        {...upload?.status === 'error' && upload.reason !== undefined
+          ? { refusal: uploadFailureText(upload.reason, upload.maxBytes) } : {}}
         onRemove={remove}
         onRetry={retry}
       />

@@ -21,6 +21,7 @@
 | EMP-09 | `ui-agentos-inbox` | 重连后恢复每位员工的消息及已读状态。 | 实例内产物、自动化投递及已保存的执行结果、目标缺失通知、逐条及批量已读持久化和未读计数已实现 | 重启和 Chromium 恢复通过，待配套部署 |
 | EMP-10 | AgentOS Runtime 装配 | 从同一制品加载各插件，验证 A 端入口和两位员工的数据隔离。 | 员工 Web 已启用完成的插件 | 构建后 CLI、断网 Linux 镜像及本地 A 端代理联调通过，待部署环境员工验收 |
 | EMP-11 | [员工桌面客户端](../deploy/agentos-desktop/README.zh.md) | 在 Windows 与 macOS 打开员工网页，经 AgentOS 登录并恢复工作台会话。 | 已实现可配置的 Electron 客户端与平台打包 | macOS 本机 AgentOS 员工登录、进入 Harness 工作台、WebSocket 数据和重启恢复通过。Windows 安装、正式签名和内网单点登录待验收 |
+| EMP-12 | [普通附件分片上传](../packages/client/file-upload/README.zh.md) | 上传超过代理单请求限制的 PDF，中断后补传缺片。 | 修改 file-upload、ui-conversation 和 ui-attachment，沿用会话凭证和现有 A 端入口。 | 25 MiB + 1 字节、中断和恢复由插件回归测试覆盖，内网实例待验收。 |
 
 ## 插件开发记录
 

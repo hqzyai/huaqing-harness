@@ -53,7 +53,7 @@
       ],
       "inject": [
         "@hqzyai/dsh-api-gateway",
-        "@deepseek-ai/dsh-client-file-upload"
+        "@hqzyai/dsh-client-file-upload"
       ],
       "platform": "web"
     }
@@ -94,7 +94,7 @@
     "@hqzyai/dsh-api-gateway": "workspace:*",
     "@deepseek-ai/dsh-attachment": "workspace:*",
     "@deepseek-ai/dsh-client-connection": "workspace:*",
-    "@deepseek-ai/dsh-client-file-upload": "workspace:*",
+    "@hqzyai/dsh-client-file-upload": "workspace:*",
     "@deepseek-ai/dsh-commands": "workspace:*",
     "@hqzyai/dsh-fs": "workspace:*",
     "@hqzyai/dsh-llm": "workspace:*",
@@ -135,7 +135,7 @@
     "@deepseek-ai/dsh-attachment": "workspace:*",
     "@deepseek-ai/dsh-attachment-local": "workspace:*",
     "@deepseek-ai/dsh-client-connection": "workspace:*",
-    "@deepseek-ai/dsh-client-file-upload": "workspace:*",
+    "@hqzyai/dsh-client-file-upload": "workspace:*",
     "@deepseek-ai/dsh-client-store": "workspace:*",
     "@deepseek-ai/dsh-client-test-runtime": "workspace:*",
     "@deepseek-ai/dsh-commands": "workspace:*",

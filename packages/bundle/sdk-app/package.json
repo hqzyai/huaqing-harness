@@ -52,7 +52,7 @@
     "@deepseek-ai/dsh-skill-office": "workspace:*",
     "@deepseek-ai/dsh-tool-workspace-dependencies": "workspace:*",
     "@deepseek-ai/dsh-client-connection": "workspace:*",
-    "@deepseek-ai/dsh-client-file-upload": "workspace:*",
+    "@hqzyai/dsh-client-file-upload": "workspace:*",
     "@deepseek-ai/dsh-workspace": "workspace:*",
     "@hqzyai/dsh-schedule": "workspace:*",
     "@deepseek-ai/dsh-time-context": "workspace:*",

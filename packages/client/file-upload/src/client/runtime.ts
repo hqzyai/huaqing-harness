@@ -6,7 +6,8 @@ import { bytesToBase64 } from '@deepseek-ai/dsh-util-crypto'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { FILE_UPLOAD_ROUTE } from '../protocol.ts'
+import { sendChunkedFile } from './chunk-upload.ts'
+import { CHUNK_BYTES, FILE_UPLOAD_ROUTE } from '../protocol.ts'
 import type {
   ClientFileUploadHooks, EncodedFileUploadRequest, FileUploadFetch, FileUploadValue, ImageUploadValue,
 } from '../types.ts'
@@ -162,12 +163,14 @@ interface FileUploadTransport {
 
 /** Cordis service that owns one background carrier per upload operation. */
 export class FileUploadRuntime extends Service implements FileUploadService {
+  private readonly nativeHttp: boolean
   private readonly transport: FileUploadTransport
 
   /** @param ctx - providing Client context. */
   constructor(ctx: Context) {
     super(ctx, 'fileUpload')
     const hook = (globalThis as ClientFileUploadGlobal).__DSH_FILE_UPLOAD__
+    this.nativeHttp = hook === undefined
     this.transport = hook === undefined ? workerTransport() : customTransport(hook.fetch)
   }
 
@@ -196,6 +199,13 @@ export class FileUploadRuntime extends Service implements FileUploadService {
     signal?: AbortSignal,
     onProgress?: (progress: { readonly loaded: number; readonly total?: number }) => void,
   ): Promise<RemoteResult<FileUploadValue>> {
+    if (this.nativeHttp && data instanceof Blob && data.size > CHUNK_BYTES) {
+      const result = await sendChunkedFile(sessionId, data, name, (path, body, abort) => this.post({
+        path, body, headers: { 'content-type': 'application/octet-stream' },
+        ...(abort === undefined ? {} : { signal: abort }),
+      }), signal, onProgress)
+      return parseUploadResult(result, fileUploadValue)
+    }
     if (!(data instanceof Uint8Array)) {
       const query = new URLSearchParams({ sessionId })
       if (name !== undefined) query.set('name', name)

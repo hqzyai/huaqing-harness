@@ -3,7 +3,7 @@ description: "Session-addressed browser file uploads with streaming intake, prog
 kind: "package-reference"
 ---
 
-# @deepseek-ai/dsh-client-file-upload
+# @hqzyai/dsh-client-file-upload
 
 English | [中文](README.zh.md)
 
@@ -29,10 +29,12 @@ Mount the package before a consumer that injects `fileUpload`, then call `ctx.fi
 
 ```yaml
 - id: file-upload
-  name: '@deepseek-ai/dsh-client-file-upload'
+  name: '@hqzyai/dsh-client-file-upload'
 ```
 
-The package has no Cordis configuration fields. A `Blob` uses XMLHttpRequest inside a dedicated Worker so the service can report browser upload progress, including the total when the browser provides it. A `ReadableStream` transfers to that Worker and feeds Fetch incrementally; progress reports consumed bytes without a total. An `AbortSignal` terminates the dedicated Worker or reaches a page-owned carrier. Exact bytes use the generated Remote.
+Host settings default to 512 MiB per file (`maxChunkedFileBytes`), 2 GiB reserved for unfinished files per instance (`chunkQuotaBytes`), a 24-hour inactivity lifetime (`chunkTtlMs`) and four buffered requests (`maxBufferedParts`). Place `chunkDirectory` (default `$DSH_HOME/cache/file-upload`) on instance-local persistent storage, with room for the staging database, SQLite journal and final attachments. Each part and the assembled file pass SHA-256 verification before the Host issues a Session receipt.
+
+The served Web client sends generic files larger than 8 MiB in 8 MiB parts, with up to two requests per file. Retry resumes confirmed parts. After refreshing the same tab, select the same file in the same session to resume if session storage is available. Small files, prompt images, one-shot streams and page-provided carriers keep their existing transport.
 
 -----
 
@@ -85,7 +87,7 @@ None; this package neither assembles nor sends a provider request.
 
 These limits apply to the transport operation itself.
 
-- **Uploads are not resumable** — a failed or cancelled retry starts from the first byte.
+- **Resume lifetime** — accepted parts survive a Host restart on the same persistent volume. Expired uploads start again. Completed receipts belong to the issuing live Session.
 - **Stream bodies are one-shot** — transferring a `ReadableStream` locks the caller's object, so retry requires a newly created stream.
 - **Stream progress has no total** — callers receive consumed-byte counts because the stream API carries no byte length.
 - **The browser Worker is self-contained** — its source is emitted from a function string. Adding runtime imports requires moving it to a standalone Worker entry bundled by tsdown.
