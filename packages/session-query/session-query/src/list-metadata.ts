@@ -15,9 +15,13 @@ const sessionListMetadataSchema: z.ZodType<SessionListMetadata> = z.object({
  * @param event - Session event being applied.
  * @returns whether the event establishes conversation history.
  */
-export function preventsDraftReuse(event: SessionEvent): boolean {
-  return event.type === 'turn/start'
-    || (event.type === 'command/done' && Boolean(event.data.text?.trim()))
+export function preventsDraftReuse(event: { readonly type: string; readonly data: unknown }): boolean {
+  if (event.type === 'turn/start') return true
+  if (event.type !== 'command/done') return false
+  // Command plugins extend the event map outside the session-query build.
+  const data = event.data
+  return typeof data === 'object' && data !== null && 'text' in data
+    && typeof data.text === 'string' && data.text.trim().length > 0
 }
 
 /** Advance blankness and human-prompt recency without retaining history. */
