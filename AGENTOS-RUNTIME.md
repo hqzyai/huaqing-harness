@@ -1,50 +1,22 @@
-# AgentOS Harness runtime branch
+# Harness 品牌化维护参考
 
-`agentos-runtime-dev` starts at master
-(DSH 0.2.3-alpha.3). Branding is extracted from dev.
+`dev` 用于 AgentOS runtime 开发，`feature/shixun` 保留实训基地交付线。本文记录 `dev` 的华清品牌差异，供同步官方源码、处理冲突和验收镜像时查阅。
 
-## Scope
+## 品牌化改动清单
 
-- Huaqing mark, product name, browser/PWA metadata, Creator copy, fonts and theme tokens.
-- Upstream sidebar and conversation brand slots own the artwork integration.
-- Huaqing CSS overrides are separate from upstream token sheets. User font choices remain supported.
-- Technical package names, protocols, model/provider names and upstream license notices stay unchanged.
-- Dev's team login, managed gateway, account storage and old core implementations are not imported.
-- Source image packaging and the AgentOS startup adapter live in `deploy/agentos-runtime`; see its README.
-- The current cloud runtime still uses the earlier adapter image; no cloud services are changed by this integration.
+| 位置 | 改动点 |
+| --- | --- |
+| [品牌插件 `ui-brand-official`](packages/client/ui-brand-official/src/client/index.ts) | 通过 `sidebar.brand.mark`、`sidebar.brand.name` 和 `conversation.hero.brand.mark` 插槽提供华清标志及侧栏品牌名。标志组件在 [Brand.tsx](packages/client/ui-brand-official/src/client/Brand.tsx)。 |
+| [通用语言包 `locale`](packages/client/locale/src/locales) | 更新八种界面语言的产品名称和相关品牌文案。 |
+| [会话插件 `ui-conversation`](packages/client/ui-conversation) | 新对话标题改为 Huaqing Harness，删除标题旁「预览版」的渲染、样式和翻译键。渲染入口是 [EmptyHero.tsx](packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx)。 |
+| [模型设置 `ui-settings-models`](packages/client/ui-settings-models/src/client/index.ts) | 移除首次启动的「预览版说明」注册。模型凭据引导保留独立配置。 |
+| [预设插件 `ui-agent-preset`](packages/client/ui-agent-preset/src/client) | 调整模式说明与插件制作指南中的 DSH 产品文案。 |
+| [主题插件 `ui-theme`](packages/client/ui-theme) | 引入 [华清主题](packages/client/ui-theme/src/styles/huaqing-brand.css)和[字体样式](packages/client/ui-theme/src/styles/huaqing-font.css)，随构建分发 Geist、Geist Mono、Noto Sans SC 和各自许可证。 |
+| [Web 入口](apps/web/index.html)及[构建配置](apps/web/vite.config.ts) | 更新浏览器标题、favicon、[Web App Manifest](apps/web/public/manifest.webmanifest)和[品牌图标](apps/web/public/hqzyai-logomark.svg)。Vite 输出字体许可证，正式构建标题由 [client-build-environment.ts](scripts/client-build-environment.ts) 配置。 |
+| [界面测试与快照](snapshots/web) | 更新侧栏、空白会话及相关 Web 测试的预期文案。侧栏生产代码通过品牌插槽接收显示内容。 |
 
-## Updating from master
+## AgentOS 专用设置
 
-Commit branding and AgentOS runtime integration separately. Keep this as a persistent integration
-branch; merge master updates rather than rebasing published history:
+[profile.mjs](deploy/agentos-runtime/profile.mjs) 停用 DeepSeek 账号、通知、凭据引导、会话日志上传和专用模型适配，改由 AgentOS 网关提供模型。默认实验性插件继续展示。这个配置只应用于 AgentOS runtime。技术包名、协议、模型名、第三方供应商名和上游许可证保留原样。
 
-```bash
-git fetch origin
-git switch agentos-runtime-dev
-git merge origin/master
-```
-
-Review slot contracts, client build environment, theme tokens, native dependencies and CLI/profile
-changes on every merge. Resolve conflicts against the new upstream API, preserving the Huaqing
-intent rather than choosing all of ours. Run GUI tests and replayed web tests, build the image,
-and validate a disposable AgentOS instance before replacing the deployed runtime. Never bypass
-plugin engine checks. Retain the previous image for rollback and check migration compatibility
-before reusing an existing runtime data volume.
-
-This structure reduces conflicts; it does not guarantee automatic compatibility with upstream
-pre-release API or persisted-data changes.
-
-## Validation of the initial branding extraction
-
-- Full build: all 10 gates passed, including Host/Client compilation, aggregate type checks and Web build.
-- Scoped regression: 171 cases passed across the related suites; the document-preview license test
-  hit its 5-second limit during concurrent browser work and passed when rerun alone.
-- Real web-profile page: system Chrome loaded the Huaqing name and decoded mark; light desktop
-  and dark constrained-width screenshots were inspected. No cloud services were changed.
-- Client localization ownership and the named README translation pair checks passed.
-- Full GUI first pass had 15,132 passing cases and one skipped case. Its 14 failures were brand
-  expectations/theme ownership or stale artifacts; all affected cases passed after correction/rebuild.
-- Full Web replay was attempted but stopped because the required Playwright Chromium executable
-  is not installed locally. System Chrome verification does not replace the full replay suite.
-- Local Node is 26.5.0, below master's declared supported range. A release image must use the
-  Node version required by package.json and rerun browser replay with the matching Chromium.
+[Runtime Dockerfile](deploy/agentos-runtime/Dockerfile) 比对最终镜像里的会话 `client.js` 和本次编译产物，并拒绝仍含预览标记的产物。启动和推理测试通过后，仍需验收实际镜像提供的 Web 页面。[构建和测试说明](deploy/agentos-runtime/README.md)
