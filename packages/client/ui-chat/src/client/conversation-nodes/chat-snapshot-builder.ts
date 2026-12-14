@@ -1235,7 +1235,7 @@ export const chatViewDefinition: ConversationViewDefinition<ChatConversationView
   target: 'chat',
   create: () => new ChatSnapshotBuilder(),
   isActive: snapshot => snapshot.order.some((key) => {
-    const node = snapshot.nodes.get(key)
+    const node = snapshot.nodes.get(key) as ChatNode | undefined
     if (node === undefined) return false
     if (node.kind !== 'command') return true
     return isVisibleChatNode(node) && Boolean(node.data.outcome?.text?.trim())
