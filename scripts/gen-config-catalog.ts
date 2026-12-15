@@ -1029,7 +1029,7 @@ function renderConfigEntry(entry: CatalogEntry, byName: Map<string, CatalogEntry
   ]
   // Keep links in installed package READMEs usable after an employee plugin changes scope.
   const former = entry.pkg.replace(/^@hqzyai\//u, '@deepseek-ai/')
-  const aliases = former !== entry.pkg && !byName.has(former) ? [`<a id="${githubSlug(former)}"></a>`] : []
+  const aliases = former !== entry.pkg && !byName.has(former) ? [`<a id="${githubSlug(former)}"></a>`, ''] : []
   return renderGeneratedRegion(`config-catalog:${entry.pkg}`, [
     ...aliases,
     `<a id="${githubSlug(entry.pkg)}"></a>`,

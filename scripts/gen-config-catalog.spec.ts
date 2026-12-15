@@ -315,6 +315,13 @@ describe('config catalog rendering', () => {
     expect(en[0]).toContain('- `inject`: `jobs`')
   })
 
+  it('separates the previous and current anchors of a renamed package', () => {
+    const scoped = entries([]).map(entry => ({ ...entry, pkg: entry.pkg.replace('@deepseek-ai/', '@hqzyai/') }))
+    for (const locale of ['en', 'zh'] as const) {
+      expect(render(scoped, locale)).toContain('<a id="deepseek-aidsh-demo"></a>\n\n<a id="hqzyaidsh-demo"></a>')
+    }
+  })
+
   it('leaves the consistency record unchanged when only package data changes', () => {
     expect(record(['jobs', 'typert'])).toEqual(record(['jobs']))
     expect([...record(['jobs']).keys()].some(key => key.includes('dsh-demo'))).toBe(false)

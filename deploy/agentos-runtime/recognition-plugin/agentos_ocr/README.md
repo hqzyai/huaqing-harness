@@ -1,3 +1,5 @@
-# 图片文字识别
+# Image text recognition
 
-使用 `agentos_ocr` 提取图片中的文字。插件支持带图片输入的对话模型，也支持兼容的专用 OCR 服务。读取 PDF 时需要选用支持 PDF 的专用 OCR 服务。
+English | [中文](README.zh.md)
+
+Use `agentos_ocr` to extract text from images. The plugin supports chat models that accept images and compatible dedicated OCR services. To read a PDF, choose a dedicated OCR service with PDF support.

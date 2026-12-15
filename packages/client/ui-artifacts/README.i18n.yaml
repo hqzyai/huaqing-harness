@@ -5,30 +5,30 @@
 /:
   en: 2e1311f17a21d04f
   zh: b17b30b900510af3
-/deepseek-ai-dsh-client-ui-artifacts:
-  en: 70cd1d1272cbe127
-  zh: 1040cc79989e7c14
-/deepseek-ai-dsh-client-ui-artifacts/summary:
+/hqzyai-dsh-client-ui-artifacts:
+  en: cb219846b9fb2cda
+  zh: bfd3e37c58e92766
+/hqzyai-dsh-client-ui-artifacts/summary:
   en: 243118b40e9e7681
   zh: ad6ca467922a1b8e
-/deepseek-ai-dsh-client-ui-artifacts/table-of-contents:
+/hqzyai-dsh-client-ui-artifacts/table-of-contents:
   en: 122f0d41696980b1
   zh: 62a84415d9316418
-/deepseek-ai-dsh-client-ui-artifacts/use-this-package:
+/hqzyai-dsh-client-ui-artifacts/use-this-package:
   en: b32fc3162df7fd0c
   zh: 8e8b8f9ecbe00b00
-/deepseek-ai-dsh-client-ui-artifacts/understand-the-implementation:
+/hqzyai-dsh-client-ui-artifacts/understand-the-implementation:
   en: c9a487c77fefe600
   zh: 0e9e97b96c2a5d81
-/deepseek-ai-dsh-client-ui-artifacts/model-experience:
+/hqzyai-dsh-client-ui-artifacts/model-experience:
   en: 446f00b53d632336
   zh: ce540a8208c24b25
-/deepseek-ai-dsh-client-ui-artifacts/model-experience/kv-cache-effect:
+/hqzyai-dsh-client-ui-artifacts/model-experience/kv-cache-effect:
   en: ba3ad96fd9cc0f68
   zh: 98c0cb6a88906033
-/deepseek-ai-dsh-client-ui-artifacts/known-limitations-and-deferred-work:
+/hqzyai-dsh-client-ui-artifacts/known-limitations-and-deferred-work:
   en: 57a9d9068134f7f3
   zh: 4b45e95f47e99750
-/deepseek-ai-dsh-client-ui-artifacts/known-limitations-and-deferred-work/dev-note:
+/hqzyai-dsh-client-ui-artifacts/known-limitations-and-deferred-work/dev-note:
   en: b8775b2292a96ac4
   zh: 0e3f74563c2ecfcd

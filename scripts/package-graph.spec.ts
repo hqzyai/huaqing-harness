@@ -43,6 +43,21 @@ describe('collectPackageGraph', () => {
       .toEqual(['foundation', 'left', 'right', 'consumer'])
   })
 
+  it('resolves peer names across scopes and rejects a missing or ambiguous package', () => {
+    const root = fixture({ foundation: [] })
+    const employee = join(root, 'packages', 'client', 'employee')
+    mkdirSync(employee)
+    const manifest = join(employee, 'package.json')
+    const name = '@hqzyai/dsh-employee'
+    const graph = () => collectPackageGraph(root, ['client'], 'fixture')
+    writeFileSync(manifest, JSON.stringify({ name, peerDependencies: { '@deepseek-ai/dsh-foundation': 'workspace:*' } }))
+    expect(graph().map(pkg => [pkg.short, pkg.deps])).toEqual([['foundation', []], ['employee', ['foundation']]])
+    writeFileSync(manifest, JSON.stringify({ name, peerDependencies: { '@hqzyai/dsh-foundation': 'workspace:*' } }))
+    expect(graph).toThrow('missing in-repo peer @hqzyai/dsh-foundation')
+    writeFileSync(manifest, JSON.stringify({ name: '@hqzyai/dsh-foundation' }))
+    expect(graph).toThrow('ambiguous package label foundation')
+  })
+
   it('rejects a missing in-repo peer', () => {
     const root = fixture({ consumer: ['missing'] })
 

@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write deploy/employee-plugins/README.md
+/install-employee-plugins-in-an-existing-dsh-container:
+  en: 2e5a32f57c9fa711
+  zh: d8ed4085d8216a09
+/install-employee-plugins-in-an-existing-dsh-container/install-and-verify-in-a-container:
+  en: 0105394fe18f1965
+  zh: 935318a205551e95
+/install-employee-plugins-in-an-existing-dsh-container/start-and-roll-back:
+  en: bba67127f08acc8f
+  zh: 2de55d1a0a397cd0
+/install-employee-plugins-in-an-existing-dsh-container/how-the-profile-replaces-built-in-entries:
+  en: 7873bd93a230e97c
+  zh: 3242b51e74df2912
+/install-employee-plugins-in-an-existing-dsh-container/build-from-the-feature-branch:
+  en: 4440f035fcb7c998
+  zh: 36293f0101d0a4ef
+/install-employee-plugins-in-an-existing-dsh-container/new-employee-plugins-3:
+  en: a1167d1f15a6e7dd
+  zh: 0ed09c3455532c80
+/install-employee-plugins-in-an-existing-dsh-container/updated-client-plugins-11:
+  en: 70cc24c9f313f477
+  zh: 94192490767bbc23
+/install-employee-plugins-in-an-existing-dsh-container/updated-host-access-and-library-packages-9:
+  en: 94d97c1deedae55f
+  zh: b20f53f0caa17050
+/install-employee-plugins-in-an-existing-dsh-container/composition-catalogs-tests-and-documentation-5:
+  en: 419efc4332994eec
+  zh: cbdb27d55c95d705

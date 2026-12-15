@@ -1081,7 +1081,7 @@ bash 工具是 bash 执行器 seam 面向模型的消费方。组合中有 job �
 
 Agent 成功加载 Office 技能后，从下一步起向其声明这些工具；上一次请求头已声明 Office 工具时继续保留。未安装 LibreOffice Kit 时，已声明工具的调用以 Office 服务的 unavailable 错误失败。
 
-<a id="deepseek-aidsh-tool-present"></a>
+<a id="hqzyaidsh-tool-present"></a>
 
 ## `@hqzyai/dsh-tool-present`
 

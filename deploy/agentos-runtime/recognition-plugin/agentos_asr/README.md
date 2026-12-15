@@ -1,3 +1,5 @@
-# 录音转文字
+# Audio transcription
 
-使用 `agentos_asr` 将工作区内的录音转写为文字。插件调用兼容 `/audio/transcriptions` 的服务，支持 WAV、MP3、M4A、FLAC、OGG 和 WebM。
+English | [中文](README.zh.md)
+
+Use `agentos_asr` to transcribe recordings in the workspace. The plugin calls a service compatible with `/audio/transcriptions` and accepts WAV, MP3, M4A, FLAC, OGG and WebM.

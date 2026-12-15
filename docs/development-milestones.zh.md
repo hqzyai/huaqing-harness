@@ -4,7 +4,7 @@
 
 ## 目标和范围
 
-在 `feat/add-plugin` 交付员工 Web 插件，并通过同一 Runtime 镜像验收员工配置。A 端负责员工登录。本次开发包括员工界面、文件产物、实例内通知、自动化和 Runtime 装配。Demo 中的对话和示例数据用于理解交互。本期暂缓任务中心、补件和确认、OA 草稿及其产物入口，以及组织消息。专家与技能插件及其入口不在本次范围。本期暂缓员工版专属的归档入口、已归档会话列表和恢复流程，以上各项移出本期开发和验收。既有归档和取消归档操作通过 [DSH 工作区](../packages/client/ui-workspace/README.zh.md)使用。个人中心沿用 A 端现有接口显示身份、部门和人民币月度额度。近 7 天及按模型用量、企业连接器与企业 IM 连接均移出本期。
+在 `feat/xasp-custom` 交付员工 Web 插件，并通过同一 Runtime 镜像验收员工配置。A 端负责员工登录。本次开发包括员工界面、文件产物、实例内通知、自动化和 Runtime 装配。Demo 中的对话和示例数据用于理解交互。本期暂缓任务中心、补件和确认、OA 草稿及其产物入口，以及组织消息。专家与技能插件及其入口不在本次范围。本期暂缓员工版专属的归档入口、已归档会话列表和恢复流程，以上各项移出本期开发和验收。既有归档和取消归档操作通过 [DSH 工作区](../packages/client/ui-workspace/README.zh.md)使用。个人中心沿用 A 端现有接口显示身份、部门和人民币月度额度。近 7 天及按模型用量、企业连接器与企业 IM 连接均移出本期。
 
 ## 插件开发顺序
 
@@ -21,7 +21,7 @@
 | EMP-09 | `ui-agentos-inbox` | 重连后恢复每位员工的消息及已读状态。 | 实例内产物、自动化投递及已保存的执行结果、目标缺失通知、逐条及批量已读持久化和未读计数已实现 | 重启和 Chromium 恢复通过，待配套部署 |
 | EMP-10 | AgentOS Runtime 装配 | 从同一制品加载各插件，验证 A 端入口和两位员工的数据隔离。 | 员工 Web 已启用完成的插件 | 构建后 CLI、断网 Linux 镜像及本地 A 端代理联调通过，待部署环境员工验收 |
 | EMP-11 | [员工桌面客户端](../deploy/agentos-desktop/README.zh.md) | 在 Windows 与 macOS 打开员工网页，经 AgentOS 登录并恢复工作台会话。 | 已实现可配置的 Electron 客户端与平台打包 | macOS 本机 AgentOS 员工登录、进入 Harness 工作台、WebSocket 数据和重启恢复通过。Windows 安装、正式签名和内网单点登录待验收 |
-| EMP-12 | [普通附件分片上传](../packages/client/file-upload/README.zh.md) | 上传超过代理单请求限制的 PDF，中断后补传缺片。 | 修改 file-upload、ui-conversation 和 ui-attachment，沿用会话凭证和现有 A 端入口。 | 25 MiB + 1 字节、中断和恢复由插件回归测试覆盖，内网实例待验收。 |
+| EMP-12 | [普通附件分片上传](../packages/client/file-upload/README.zh.md) | 上传超过代理单请求限制的 PDF，中断后补传缺片。 | 修改 file-upload、ui-conversation 和 ui-attachment，沿用会话凭证和现有 A 端入口。 | 隔离实例经单请求上限 25 MiB 的代理，将 32 MiB 加 17 字节的文件分为 5 片上传。重启后只补传剩余 3 片，文件逐字节一致。镜像已登记到 AgentOS，待手动切换员工实例后验收。 |
 
 ## 插件开发记录
 

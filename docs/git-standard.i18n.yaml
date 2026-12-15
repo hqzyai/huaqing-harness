@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for git-standard.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/git-standard.md
+/git-and-delivery-standards:
+  en: 530545fd3e364591
+  zh: 1f546c50fdcbea6b
+/git-and-delivery-standards/branch-management:
+  en: ee481b562f882132
+  zh: d7feca396606258b
+/git-and-delivery-standards/commit-messages:
+  en: 7030f9219cca8766
+  zh: cab0581696a6ed28
+/git-and-delivery-standards/product-requirements:
+  en: cfd0b31e56fe341b
+  zh: 73833c8982720a70
+/git-and-delivery-standards/scope-control:
+  en: 2ace80ce8544b06a
+  zh: cc52c0ea0b19a40c
+/git-and-delivery-standards/implementation-complexity:
+  en: 63d81bb66c32fc25
+  zh: 318d52450d404de2
+/git-and-delivery-standards/verification-and-local-operations:
+  en: e7589b76974d56bc
+  zh: df62a2417514d48d
+/git-and-delivery-standards/documentation-maintenance:
+  en: bd947cd8e9c4b143
+  zh: 31552e9671ab25fe
+/git-and-delivery-standards/batch-development-and-acceptance-user-instruction-of-2026-11-08:
+  en: ce170ebfabb8cee3
+  zh: f43662968c0fed73

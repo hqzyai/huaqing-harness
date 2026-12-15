@@ -1,0 +1,13 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write deploy/agentos-runtime/recognition-plugin/README.md
+/harness-recognition-plugins:
+  en: 1c48d671cabeef62
+  zh: 20803e36399c6501
+/harness-recognition-plugins/installation-and-configuration:
+  en: 7f07800b2f186d81
+  zh: 1d9a57a3fce7b076
+/harness-recognition-plugins/automated-deployment:
+  en: 5f35ee108d945cef
+  zh: 98e01c3fa816d0b4

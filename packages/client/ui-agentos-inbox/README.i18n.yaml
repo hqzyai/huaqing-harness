@@ -5,30 +5,30 @@
 /:
   en: ada9738c87c6dd6f
   zh: bfcc8b6f87982ed1
-/deepseek-ai-dsh-client-ui-agentos-inbox:
-  en: 2a7f5bf26fa04c23
-  zh: 7dcf4021fa51564f
-/deepseek-ai-dsh-client-ui-agentos-inbox/summary:
+/hqzyai-dsh-client-ui-agentos-inbox:
+  en: 800986f1ca37d9ca
+  zh: 3f7d8338939aa43b
+/hqzyai-dsh-client-ui-agentos-inbox/summary:
   en: 422ac1bff9f0e870
   zh: 97388518e045b26c
-/deepseek-ai-dsh-client-ui-agentos-inbox/table-of-contents:
+/hqzyai-dsh-client-ui-agentos-inbox/table-of-contents:
   en: 122f0d41696980b1
   zh: 62a84415d9316418
-/deepseek-ai-dsh-client-ui-agentos-inbox/use-this-package:
+/hqzyai-dsh-client-ui-agentos-inbox/use-this-package:
   en: efeb1ac16b1540b5
   zh: 1d019d76ad3ec610
-/deepseek-ai-dsh-client-ui-agentos-inbox/understand-the-implementation:
+/hqzyai-dsh-client-ui-agentos-inbox/understand-the-implementation:
   en: 22fc6811acee93b3
   zh: d6825c6a8ed2cb5f
-/deepseek-ai-dsh-client-ui-agentos-inbox/model-experience:
+/hqzyai-dsh-client-ui-agentos-inbox/model-experience:
   en: 065ea6adc3d6ccd2
   zh: 48e5b4fd08aa2fd1
-/deepseek-ai-dsh-client-ui-agentos-inbox/model-experience/kv-cache-effect:
+/hqzyai-dsh-client-ui-agentos-inbox/model-experience/kv-cache-effect:
   en: 2f595a61d49e62b0
   zh: d3fb8ebfa0588259
-/deepseek-ai-dsh-client-ui-agentos-inbox/known-limitations-and-deferred-work:
+/hqzyai-dsh-client-ui-agentos-inbox/known-limitations-and-deferred-work:
   en: 57c2f5587ce5360b
   zh: 64bf58022a37ad80
-/deepseek-ai-dsh-client-ui-agentos-inbox/known-limitations-and-deferred-work/dev-note:
+/hqzyai-dsh-client-ui-agentos-inbox/known-limitations-and-deferred-work/dev-note:
   en: 0bc535a289b49583
   zh: d1a4556895d1b99e

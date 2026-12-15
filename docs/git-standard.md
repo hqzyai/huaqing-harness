@@ -1,52 +1,64 @@
-## Git 分支管理（强制）
+# Git and delivery standards
 
-本仓库执行主干开发（Trunk-Based Development，TBD）。`main` 是唯一长期集成和交付主线，必须始终可构建、可测试、可发布。
+English | [中文](git-standard.zh.md)
 
-1. **选分支。** 开工或切换任务前运行 `git status --short --branch`。创建新分支前执行 `git fetch origin`，从最新的 `origin/main` 切出短期分支。功能用 `feat/*`，文档用 `docs/*`，工程维护用 `chore/*`，缺陷修复用 `fix/*`。续作前核对分支名称、基线和任务范围。现有分支不符或有其他任务的未提交改动时，保留原工作区，在独立 worktree 的合规分支上继续。
-2. **合入主干。** 提交遵循 Conventional Commits 1.0.0。所有短期分支合入 `main` 均须通过本地 Pre-commit、以 `main` 为目标的 PR、自动 CI，以及人工或复杂 AI 的 Code Review。CI 必须复验本地 Pre-commit 检查。PR 更新后，CI 和审查结果必须覆盖最新提交。缺少任一项即停止合并并报告缺项，禁止直接推送到 `main` 或绕过分支保护。
-3. **冻结候选。** 从 `main` 选定具体 commit，按 SemVer 2.0.0 创建 `vX.Y.Z-rc.N`（同一版本从 1 递增），记录 RC Tag、commit SHA 和制品 digest。对该 SHA 运行 CI，按该 digest 部署测试环境并执行 QA 及适用的 UAT。可复用仍覆盖整个候选的主干审查记录。全部必需结果通过后方可发布。
-4. **处理失败。** 临时环境或 CI 故障排除后重跑原提交上受影响的检查。候选需要修复时，从当前 `main` 创建 `fix/*` 并经上述 PR 流程合回。代码、版本文件或制品变化均须创建新 RC，验收覆盖新候选的全部变更，包括缺陷复测和受影响链路的回归。
-5. **发布。** 正式 Tag `vX.Y.Z` 和最终 RC Tag 必须指向同一验收 SHA，生产使用已验收的同一制品 digest。`main` 可在验收期间继续推进，发布以固定 RC 为准。已发布的 RC Tag、正式 Tag 和对应制品不可移动、覆盖或替换。
+## Branch management
 
-## 必须保持的产品约束
+This repository follows trunk-based development. Keep `main`, the sole long-lived integration and delivery branch, ready to build, test and release.
 
-- **独立运行**：A 端是可选连接。旧 xasp、weaver-work-cli 仅作参照，交付物不依赖它们的代码、进程、Python 运行时或私有 Harness 文件。
-- **认证分离**：OA 按已核实的 xasp CLI 定制协议独立实现。A 账号、OA 应用会话、OA 操作者分别管理，用户名不自动映射员工身份。
-- **同一实现**：CLI 与 MCP 共用 operation 定义和执行器。Skills 提供任务指导，业务规则在代码中执行。
-- **生产验收**：完成标记必须对应可复现证据。测试替身验证协议与故障行为，真实环境验证实际接入，两类结果分别记录。
+1. **Choose a branch.** Run `git status --short --branch` before starting or switching tasks. Before creating a branch, run `git fetch origin` and branch from the latest `origin/main`. Use short-lived `feat/*`, `docs/*`, `chore/*` and `fix/*` branches for features, documentation, maintenance and bug fixes respectively. Confirm the branch, base and scope when resuming work. If the branch serves another task or contains unrelated changes, preserve that checkout and use a separate worktree on an appropriate branch.
+2. **Merge through review.** Use Conventional Commits 1.0.0. Each short-lived branch requires local pre-commit checks, a pull request targeting `main`, automated CI and a human or advanced AI code review. CI repeats the local pre-commit checks. After an update, the checks and review must cover the latest commit. Stop the merge and report any missing evidence. Never push directly to `main` or bypass branch protection.
+3. **Freeze a candidate.** Select a commit on `main` and create a SemVer 2.0.0 tag `vX.Y.Z-rc.N`, starting at 1 for each version. Record the tag, commit SHA and artifact digest. Run CI on that SHA and deploy the artifact by digest to the test environment for QA and applicable UAT. A prior review counts if it still covers the entire candidate. Release only after all required checks pass.
+4. **Resolve failures.** After fixing a temporary environment or CI issue, rerun the affected checks on the same commit. For a product fix, branch from current `main` under `fix/*` and follow the same pull request process. A code, version file or artifact change requires a new candidate. Test all changes, verify each fix and repeat the affected regression checks.
+5. **Release the verified artifact.** The release tag `vX.Y.Z` and final candidate tag must point to the same approved SHA. Deploy that same artifact digest to production. Development on `main` can continue during acceptance. Keep the candidate fixed and never move, overwrite or replace published candidate tags, release tags or their artifacts.
 
-## 范围控制
+## Commit messages
 
-- **锁定开发目标**：开始或切换工作前，把待改动对应到当前批次的任务 ID 和具体失败或待验收项。只实施完成该项所需的改动。发现无关问题时登记为候选，继续当前批次。用户明确调整目标时先更新台账，再切换工作。
-- 相关缺陷修复、必要测试、局部重构和既定依赖的补丁更新可直接完成；保持公开契约和当前目标，不逐项重复申请确认。
-- 新业务领域、额外表单、公开接口破坏性变更、认证协议替换、强制新增服务依赖、扩大平台承诺、删减验收项，按里程碑的“范围变更”流程处理。
-- 用户的新指令已经明确授权变更时，登记依据并继续执行；其余扩展先记入候选项，继续不受影响的既定任务。
-- 外部接口或凭据缺失时，记录具体阻塞和可继续的独立任务。未验证能力保持未完成，不用空 handler、固定假数据或静默降级通过验收。
+Write the subject description, commit body and change description in Chinese. Keep the Conventional Commits type and optional scope. Preserve package names, commands, paths and code identifiers verbatim.
 
-## 控制实现复杂度
+```text
+docs(agentos): 同步员工插件的中英文安装说明
+```
 
-- 设计小接口、内部承担完整职责的 Module；在真实存在变化的位置设置 Seam，由所需 Adapter 实现。抽象必须解决当前重复或当前调用需求。
-- 每项运行依赖写明当前任务用途和已有方案为何不足。公共运行时集中处理输入、输出、凭据、错误和状态；业务代码只处理所属协议与业务语义。
-- 新增 Shortcut 应有编排或默认值价值。单接口优先进入目录，同义命令、参数 schema 和业务规则维持一个权威定义。
-- 根据已进入开发的任务建立目录、模块和测试；将未来设想留在候选项，不提前建设插件平台、通用工作流引擎或占位业务层。
-- 测试从公开行为或模块接口进入，覆盖实际风险。避免仅复述实现的测试及为低影响文档改动搭建测试框架。
+## Product requirements
 
-## 验证与本机约束
+- **Independent operation.** The AgentOS connection is optional. The old xasp and weaver-work-cli projects are references only. Deliverables must run independently of their code, processes, Python runtimes and private Harness files.
+- **Separate authentication.** Implement OA independently using the verified custom xasp CLI protocol. Manage the AgentOS account, OA application session and OA operator separately. Never infer employee identity from a username.
+- **Shared implementation.** The CLI and MCP share operation definitions and executors. Skills guide tasks. Code enforces business rules.
+- **Production acceptance.** Every completion claim requires reproducible evidence. Record protocol and failure tests using test doubles separately from integration results in a real environment.
 
-- 编译、测试、打包或隔离验证前执行 `df`。可用空间低于 50 GB 或本任务编译缓存超过 20 GB，先评估本任务可安全清理产物。
-- 隔离副本只包含源码、锁文件和必要配置，排除依赖、虚拟环境与构建目录。日志及交付物保存在临时构建缓存之外。
-- 仅清理本任务创建或用户授权的可重建缓存，确认路径、Git 跟踪、锁和使用状态；保留源码、历史、数据库及未确认用户文件。清理后用 `df` 核对实际变化。
-- 运行现有配置中与改动匹配的检查，记录命令、退出状态和报告位置；首次建立检查入口属于 M1。必要检查通过后不无目的扩大测试范围。
-- 真实写入联调仅使用明确的测试环境和已授权操作。密钥不进入源码、文档、日志或测试报告。
-- 文件、Git 和构建使用 CLI/API。确需操作本机 UI 时优先 arc_driver，先检查能力并核对窗口，重要操作后验证结果；结束时恢复被隐藏或最小化的窗口。
+## Scope control
 
-## 文档维护
+- **Identify the development target.** Before starting or switching work, match the requested change to a current task ID and a specific failure or acceptance criterion. Limit work to that outcome. Record unrelated issues for consideration and continue the current batch. When the user redirects the work, update the milestone record before switching tasks.
+- Proceed with related fixes, necessary tests, local refactoring and patches to existing dependencies while preserving public behavior and the current goal. No separate confirmation is needed for each step.
+- Follow the milestone scope-change process for new business areas, additional forms, breaking changes to public APIs, authentication replacements, new required services, broader platform support or reduced acceptance criteria.
+- When the user explicitly authorizes a change, record the basis and proceed. Otherwise record proposed extensions for consideration and continue unaffected tasks.
+- Record the specific blocker and any independent work when an external API or credentials are unavailable. Leave unverified features incomplete. Empty handlers, fake data and silently degraded behavior cannot establish acceptance.
 
-开发状态只更新 [开发里程碑](docs/development-milestones.md)。公开技术契约变化同时更新实施方案及相关测试；生成内容从源定义更新。根规则保持精简，具体业务细节留在对应定义和文档。
+## Implementation complexity
 
-## 集中开发与统一验收（用户明确指定，2026-11-08）
+- Keep interfaces small and give each module a complete responsibility. Introduce an adapter where implementations genuinely vary. Each abstraction must solve current duplication or a concrete caller need.
+- Document the role of each runtime dependency and the limitation of existing options. Centralize input, output, credentials, errors and state in the shared runtime. Keep domain rules and semantics in the relevant business code.
+- Add a shortcut only when it improves orchestration or default behavior. Keep one authoritative definition for equivalent commands, parameter schemas and business rules.
+- Add directories, modules and tests for tasks in development. Keep future ideas on the candidate list. Defer plugin platforms, generic workflow engines and placeholder business layers until needed.
+- Test realistic risks through public operations or module interfaces. Avoid duplicating implementation details in tests or building a test framework for low-impact documentation edits.
 
-- 先按里程碑补齐剩余实现，再统一回归、打包、跨平台/宿主与真实环境验收；不为每个小功能单独发开发版或生产联调。
-- 开发中执行受影响的类型检查与关键逻辑测试，尽早修复编译/协议/状态缺陷；批次收口后只对同一候选制品做统一验收。
-- 台账分别记录“代码已实现”和“验收通过”。外部契约或事实缺失明确登记，继续不依赖它的既定任务；不用占位handler或假数据填完成状态。
-- 此节改变执行节奏，不扩大业务范围、生产授权或平台承诺，不取消任何原定验收项。当前业务单据仍仅草稿，集中开发不触发生产提交。
+## Verification and local operations
+
+- Run `df` before compiling, testing, packaging or running isolated checks. If free space falls below 50 GB or the task's build cache exceeds 20 GB, first assess and reclaim safe outputs from this task.
+- Copy only source, locks and required configuration into isolated checkouts. Exclude dependencies, virtual environments and build directories. Keep logs and deliverables outside temporary build caches.
+- Remove only rebuildable caches created for this task or explicitly authorized by the user. Check paths, Git tracking, locks and active use. Preserve source, history, databases and unconfirmed user files. Run `df` again to measure the change.
+- Run the configured checks relevant to the change and record commands, exit status and report paths. Initial verification setup belongs to M1. Stop expanding the scope once the necessary checks pass.
+- Perform integration writes only in designated test environments with authorization. Keep secrets out of source, documentation, logs and test reports.
+- Use CLIs or APIs for file, Git and build operations. When a local UI is necessary, prefer arc_driver. Verify its capabilities and the exact window first, check important outcomes and restore any hidden or minimized windows afterward.
+
+## Documentation maintenance
+
+Record development status only in [development milestones](development-milestones.md). Update the implementation plan and tests when public technical requirements change. Regenerate derived content from its source. Keep root instructions short and maintain business details with their owners.
+
+## Batch development and acceptance (user instruction of 2026-11-08)
+
+- Complete the outstanding milestone work before the combined regression, packaging, cross-platform, host and real-environment checks. Avoid separate development builds and production integration runs for every small feature.
+- During development, run affected type checks and focused tests. Address compilation, protocol and state issues early. Verify a single candidate artifact when closing the batch.
+- Record implementation and acceptance separately. If an external requirement or API is missing, record the blocker and continue independent tasks. Keep placeholders and fake data out of acceptance results.
+- These instructions govern timing only. Preserve the business scope, production authorizations and acceptance criteria. Business forms remain draft-only. Batch development never authorizes submission.

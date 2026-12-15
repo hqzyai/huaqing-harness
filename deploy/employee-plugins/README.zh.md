@@ -1,6 +1,8 @@
 # 在已有 DSH 容器安装员工插件
 
-这个离线包包含 28 个 `@hqzyai` 工作区 npm 包。安装器在指定的 `DSH_HOME/profiles/<名称>` 中创建独立的 Web profile，读取旧镜像提供的 Cordis、React 及其他依赖。已存在的同名 profile 会让安装停止。验收使用 Linux amd64、Node 24 和 `agentos-runtime-harness:employee-amd64-151379bcdd`，其他版本需要单独验证。
+[English](README.md) | 中文
+
+这个离线包包含 28 个 `@hqzyai` 工作区 npm 包。安装器在指定的 `DSH_HOME/profiles/<名称>` 中创建独立的 Web profile，读取旧镜像提供的 Cordis、React 及其他依赖。已存在的同名 profile 会让安装停止。参考环境使用 Linux amd64 和 Node 24。请在每个目标镜像上验证兼容性。
 
 ## 容器里安装与验证
 
@@ -13,7 +15,7 @@ node --import="$DSH_HOME/profiles/hqzyai-web/host-compat.mjs" /kit/verify.mjs hq
 node /opt/dsh/lib/bin.js --profile hqzyai-web --dump-config
 ```
 
-`verify.mjs` 核对清单中所有包的真实路径及版本，以及上传服务和 UI 插件的 Cordis 配置，以及 4 个宿主库从旧包名解析到新安装文件的结果。安装前会校验归档的 SHA-256 和已安装的依赖版本。离线包和安装器应来自同一个受信任的交付目录。
+安装前会校验归档的 SHA-256 和已安装的依赖版本。离线包和安装器应来自同一个受信任的交付目录。`verify.mjs` 核对包的真实路径和版本、上传服务和 UI 插件的 Cordis 配置，以及 4 个宿主库的旧导入名是否解析到新包。每个被替换的 UI 插件和上传服务都只应出现新作用域下的条目。
 
 ## 启用与回退
 
@@ -30,7 +32,7 @@ AgentOS 的员工 launcher 固定传入 `--profile web`。在专用员工测试�
 
 - `@hqzyai/employee-base-profile` 是安装器生成的基础配置，和 `@hqzyai/dsh-web-app` 一起选入新 profile。两层配置沿用原 Cordis 行 ID，在装配时将对应行绑定到新包名。旧镜像中的同名功能可以在原 profile 继续运行。
 - 3 个新增插件在员工 profile 中启用。上传服务和员工 UI 插件使用新模块 ID。新 API Gateway 同时提供旧客户端使用的导入名 `@deepseek-ai/dsh-api-gateway/client`，所以旧镜像的任务和终端控制器可调用同一个网关。
-- `host-compat.mjs` 只对该 Node 进程中 DSH 和目标 profile 发起的文件库、模型库导入生效。它将 `dsh-fs`、`dsh-fs-local`、`dsh-util-file-operations` 和 `dsh-llm` 的旧包名解析到各自的 `@hqzyai` 安装目录。前三个是依赖库，不能靠关闭前端插件行来替换。
+- `host-compat.mjs` 只对该 Node 进程中 DSH 和目标 profile 发起的文件库、模型库导入生效。它将 `dsh-fs`、`dsh-fs-local`、`dsh-util-file-operations` 和 `dsh-llm` 的旧包名解析到各自的 `@hqzyai` 安装目录。关闭前端插件行无法替换这些依赖库。
 - `@hqzyai/dsh-experimental-liveshare` 随包安装，员工 Web 默认不启用共享。测试覆盖登录后的员工菜单、预算、来源会话、回复卡片下载和员工间文件隔离。在线模型推理与 Liveshare 分享须按各自部署条件验收。
 
 ## 从功能分支构建

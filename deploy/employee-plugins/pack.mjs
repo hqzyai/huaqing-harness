@@ -35,5 +35,5 @@ const manifest = JSON.parse(readFileSync(join(base, 'package.json')))
 writeFileSync(join(output, 'release.json'), JSON.stringify({
   format: 1, baseVersion: manifest.version, baseSha256: createHash('sha256').update(patches).digest('hex'), packages,
 }, null, 2) + '\n')
-for (const tool of ['install.mjs', 'host-compat.mjs', 'verify.mjs', 'README.zh.md']) copyFileSync(join(here, tool), join(output, tool))
+for (const tool of ['install.mjs', 'host-compat.mjs', 'verify.mjs', 'README.md', 'README.zh.md']) copyFileSync(join(here, tool), join(output, tool))
 console.log('Packed ' + packages.length + ' scoped workspaces to ' + output)

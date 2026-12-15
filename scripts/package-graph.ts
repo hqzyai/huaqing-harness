@@ -8,11 +8,11 @@
 import { globSync, readFileSync } from 'node:fs'
 import { dirname, resolve, sep } from 'node:path'
 
-const SCOPE = '@deepseek-ai/dsh-'
+const packagePrefix = /^@(?:deepseek-ai|hqzyai)\/dsh-/u
 
 /** One harness package and its in-repo peer-dependency edges. */
 export interface PackageGraphNode {
-  /** Package name with the `@deepseek-ai/dsh-` prefix removed. */
+  /** Package name without the npm scope and `dsh-` prefix. */
   short: string
   /** Full npm package name. */
   name: string
@@ -34,39 +34,40 @@ export interface PackageGraphNode {
  */
 export function collectPackageGraph(root: string, groupOrder: readonly string[], gate: string): PackageGraphNode[] {
   const packages: PackageGraphNode[] = []
+  const names = new Map<string, string>()
   for (const rel of globSync('packages/*/*/package.json', { cwd: root }).map(path => path.split(sep).join('/')).sort()) {
     const json = JSON.parse(readFileSync(resolve(root, rel), 'utf8')) as {
       name: string
       peerDependencies?: Record<string, string>
     }
-    if (!json.name.startsWith(SCOPE)) continue
+    if (!packagePrefix.test(json.name)) continue
+    const short = json.name.replace(packagePrefix, '')
+    const previous = names.get(short)
+    if (previous !== undefined) throw new Error(`${gate}: ambiguous package label ${short} for ${previous} and ${json.name}`)
+    names.set(short, json.name)
     const [, group, leaf] = rel.split('/')
     if (group === undefined || leaf === undefined) throw new Error(`${gate}: unexpected package path ${rel}`)
-    const deps = Object.keys(json.peerDependencies ?? {})
-      .filter(dep => dep.startsWith(SCOPE))
-      .map(dep => dep.slice(SCOPE.length))
-      .sort()
+    const deps = Object.keys(json.peerDependencies ?? {}).filter(dep => packagePrefix.test(dep))
     packages.push({
-      short: json.name.slice(SCOPE.length),
+      short,
       name: json.name,
       group,
       rel: dirname(rel),
       deps,
     })
   }
+  for (const pkg of packages) {
+    pkg.deps = pkg.deps.map((dep) => {
+      const short = dep.replace(packagePrefix, '')
+      if (names.get(short) !== dep) throw new Error(`${gate}: ${pkg.name} references missing in-repo peer ${dep}`)
+      return short
+    }).sort()
+  }
   return topoSort(packages, groupOrder, gate)
 }
 
 function topoSort(packages: PackageGraphNode[], groupOrder: readonly string[], gate: string): PackageGraphNode[] {
-  const byName = new Map(packages.map(pkg => [pkg.short, pkg]))
-  for (const pkg of packages) {
-    for (const dependency of pkg.deps) {
-      if (!byName.has(dependency)) {
-        throw new Error(`${gate}: ${pkg.name} references missing in-repo peer ${SCOPE}${dependency}`)
-      }
-    }
-  }
-  const remaining = new Map(byName)
+  const remaining = new Map(packages.map(pkg => [pkg.short, pkg]))
   const placed = new Set<string>()
   const out: PackageGraphNode[] = []
   while (remaining.size > 0) {

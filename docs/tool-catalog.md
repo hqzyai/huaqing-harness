@@ -1077,7 +1077,7 @@ Source: [`packages/document/tool-document/src/index.ts`](../packages/document/to
 
 Declared to an Agent from the step after it successfully loads an Office skill, and kept while the previous request header declares an Office tool. Admitted calls fail with the Office service's unavailable error when LibreOffice Kit is not installed.
 
-<a id="deepseek-aidsh-tool-present"></a>
+<a id="hqzyaidsh-tool-present"></a>
 
 ## `@hqzyai/dsh-tool-present`
 

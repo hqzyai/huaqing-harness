@@ -1,24 +1,26 @@
-# Harness 识别插件
+# Harness recognition plugins
 
-在仓库根目录执行 `node deploy/agentos-runtime/recognition-plugin/pack.mjs /绝对输出目录`，分别打包 `agentos_ocr` 和 `agentos_asr`。两个包可独立安装。
+English | [中文](README.zh.md)
 
-## 安装和配置
+From the repository root, run `node deploy/agentos-runtime/recognition-plugin/pack.mjs /absolute/output/directory` to build separate packages for `agentos_ocr` and `agentos_asr`. You can install either package independently.
 
-在 Harness Web 的 **插件 → 已安装 → 添加插件** 中填写 `file:/绝对路径/安装包.tgz`，安装后启用。路径须能由运行 Harness 的机器或容器读取。
+## Installation and configuration
 
-- **AgentOS 托管实例**可以沿用实例的网关地址和虚拟密钥。默认模型组为 `ocr` 或 `asr`，密钥需要有对应权限。
-- **独立 Harness** 在插件的组件行点击 **配置**，填写 API 基础地址、模型 ID 和 API Key。OCR 还需要选择图片对话或专用 OCR。API Key 保存在 Harness 的凭据存储中。
+In Harness Web, select **Plugins → Installed → Add plugin**. Enter `file:/absolute/path/package.tgz`, install the package and enable it. The machine or container running Harness needs read access to the file.
 
-把输入文件放到实例工作区，再让 Agent 调用对应工具。
+- **AgentOS managed instances** can use the instance gateway and virtual key. The key needs access to the appropriate default model group, `ocr` or `asr`.
+- **Standalone Harness users** select **Configure** on the plugin component row and enter the API base URL, model ID and API key. For OCR, choose image chat or a dedicated OCR endpoint. Harness saves the API key in its credential store.
 
-## 自动部署配置
+Put input files in the instance workspace and ask the agent to call the appropriate tool.
 
-ASR 使用 `DSH_RECOGNITION_ASR_` 前缀，OCR 使用 `DSH_RECOGNITION_OCR_` 前缀。
+## Automated deployment
 
-| 后缀 | 用途 |
+Use the `DSH_RECOGNITION_ASR_` prefix for ASR and `DSH_RECOGNITION_OCR_` for OCR.
+
+| Suffix | Purpose |
 | --- | --- |
-| `BASE_URL` | API 基础地址，按服务要求包含 `/v1` |
-| `MODEL` | 默认模型 ID |
-| `API_KEY_ENV` | 保存 API Key 的环境变量名，默认为 `OPENAI_API_KEY` |
+| `BASE_URL` | API base URL, including `/v1` when required by the service |
+| `MODEL` | Default model ID |
+| `API_KEY_ENV` | Name of the environment variable holding the API key, defaulting to `OPENAI_API_KEY` |
 
-显式配置 OCR 地址时，默认使用图片对话接口。兼容 AgentOS `/ocr` 的服务可设置 `DSH_RECOGNITION_OCR_MODE=native`。托管实例默认通过网关的 `/model/info` 识别 OCR 接口类型。
+When you specify an OCR endpoint, the plugin uses image chat by default. For services compatible with AgentOS `/ocr`, set `DSH_RECOGNITION_OCR_MODE=native`. Managed instances detect the OCR endpoint type through the gateway's `/model/info` endpoint by default.
