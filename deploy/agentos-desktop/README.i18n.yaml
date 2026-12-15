@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write deploy/agentos-desktop/README.md
 /huaqing-workspace-desktop-client:
-  en: efaed603fb8a7dac
-  zh: 98e3454d389c83b5
+  en: aac2df51225b6f88
+  zh: 06cd30721a470349
 /huaqing-workspace-desktop-client/packaging-and-installation:
   en: eb811481ebe056f6
   zh: 177fe26700eed55e

@@ -12,7 +12,10 @@ const { parseDeployment } = require('./policy.cjs')
 const root = resolve(__dirname, '../..')
 const desktop = join(root, 'apps/desktop')
 const loadDesktop = createRequire(join(desktop, 'package.json'))
-const runtimeFiles = ['package.json', 'main.cjs', 'policy.cjs', 'setup.html', 'setup.js', 'setup.css', 'setup-preload.cjs']
+const runtimeFiles = [
+  'package.json', 'main.cjs', 'policy.cjs', 'workspace-preload.cjs', 'loading.html',
+  'setup.html', 'setup.js', 'setup.css', 'setup-preload.cjs',
+]
 
 async function packagingOptions(platform, unsigned) {
   if (unsigned) return {}

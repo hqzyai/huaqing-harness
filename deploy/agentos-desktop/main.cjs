@@ -1,7 +1,7 @@
 /** Desktop host for the AgentOS employee Web entry and first-run connection settings. */
 'use strict'
 
-const { app, BrowserWindow, dialog, ipcMain, Menu, session } = require('electron')
+const { app, BrowserWindow, dialog, ipcMain, Menu, session, WebContentsView } = require('electron')
 const { createHash, randomUUID } = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -58,8 +58,72 @@ function openSettings() {
 function workspaceWindowOptions(webSession) {
   return {
     title: '华清工作台', width: 1200, height: 800, minWidth: 480, minHeight: 400,
-    webPreferences: { ...preferences, session: webSession, devTools: !app.isPackaged },
+    webPreferences: {
+      ...preferences, session: webSession, devTools: !app.isPackaged,
+      preload: path.join(__dirname, 'workspace-preload.cjs'),
+    },
   }
+}
+
+// The HTTP response can finish long before Harness mounts its first visible UI.
+function watchFirstPaint(win) {
+  const contents = win.webContents
+  let timer
+  let overlay
+  let committed = false
+
+  function resize() {
+    const { width, height } = win.getContentBounds()
+    overlay.setBounds({ x: 0, y: 0, width, height })
+  }
+
+  function dismiss() {
+    clearTimeout(timer)
+    if (!overlay) return
+    win.off('resize', resize)
+    if (!win.isDestroyed()) win.contentView.removeChildView(overlay)
+    if (!overlay.webContents.isDestroyed()) overlay.webContents.close()
+    overlay = undefined
+  }
+
+  function show() {
+    const view = new WebContentsView({ webPreferences: { ...preferences, partition: 'agentos-loading' } })
+    overlay = view
+    const local = view.webContents
+    const loadingURL = pathToFileURL(path.join(__dirname, 'loading.html')).href
+    local.setWindowOpenHandler(() => ({ action: 'deny' }))
+    local.on('will-navigate', event => {
+      event.preventDefault()
+      if (view !== overlay) return
+      if (event.url === loadingURL + '?retry') goHome()
+      if (event.url === setupURL) openSettings()
+    })
+    win.contentView.addChildView(view)
+    win.on('resize', resize)
+    resize()
+    void local.loadURL(managed ? loadingURL + '#managed' : loadingURL).catch(error => {
+      if (overlay === view) dismiss()
+    })
+  }
+
+  contents.on('did-start-navigation', event => {
+    if (!event.isMainFrame || event.isSameDocument) return
+    committed = false
+    dismiss()
+    timer = setTimeout(show, 500)
+  })
+  contents.on('did-navigate', () => { committed = true })
+  contents.ipc.on('agentos:painted', event => {
+    if (committed && event.senderFrame === contents.mainFrame) dismiss()
+  })
+  contents.on('did-stop-loading', () => {
+    if (!committed) dismiss()
+  })
+  contents.on('did-fail-load', (_event, code, _reason, _url, main) => {
+    if (main && code !== -3) dismiss()
+  })
+  contents.on('render-process-gone', dismiss)
+  win.once('closed', dismiss)
 }
 
 function guardWindow(win, value) {
@@ -89,7 +153,7 @@ function guardWindow(win, value) {
     if (!event.isMainFrame || allowsNavigation(event.url, value)) return
     event.preventDefault()
     const target = URL.parse(event.url)
-    const origin = target?.protocol === 'https:' ? target.origin : ''
+    const origin = target && ['http:', 'https:'].includes(target.protocol) ? target.origin : ''
     void showProblem('此地址未获准在客户端内打开。请与管理员核对工作台和单点登录服务地址。' + (origin ? '\n' + origin : ''))
   }
 
@@ -104,7 +168,7 @@ function guardWindow(win, value) {
   })
   contents.on('did-create-window', child => guardWindow(child, value))
   contents.on('did-fail-load', (_event, code, _description, _url, isMainFrame) => {
-    if (isMainFrame && code !== -3) void showProblem('请确认已接入内网，员工入口地址正确，并且系统信任服务端证书。网络错误码 ' + code)
+    if (isMainFrame && code !== -3) void showProblem('请检查网络和员工入口地址。使用 HTTPS 时，请确认系统信任服务端证书。网络错误码 ' + code)
   })
   contents.on('render-process-gone', (_event, details) => {
     if (details.reason !== 'clean-exit') void showProblem('工作台页面意外关闭。可以重新打开员工入口。')
@@ -127,6 +191,7 @@ function goHome() {
     webSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
     workspace = new BrowserWindow(workspaceWindowOptions(webSession))
     guardWindow(workspace, deployment)
+    watchFirstPaint(workspace)
     workspace.on('closed', () => { workspace = undefined })
   }
   workspace.focus()
@@ -172,7 +237,7 @@ function start() {
     if (managed || !isSetupSender(event)) throw new Error('Unexpected settings request')
     let next
     try { next = parseDeployment(input) } catch (error) {
-      return { ok: false, message: '请检查员工入口及受信任来源。内网使用 HTTPS，本机调试可使用回环 HTTP 地址。入口不能含账号、密码、查询参数或片段，来源只填写协议、主机和可选端口。' }
+      return { ok: false, message: '请使用 HTTPS 地址或内网 IP、本机回环的 HTTP 地址。入口不能含账号、密码、查询参数或片段。其他来源只填协议、主机和端口。' }
     }
     const temp = localFile + '.' + randomUUID()
     try {

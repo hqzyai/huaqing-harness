@@ -9,6 +9,7 @@ const { createRequire } = require('node:module')
 const os = require('node:os')
 const path = require('node:path')
 const { test } = require('node:test')
+const { setTimeout: delay } = require('node:timers/promises')
 
 const harness = process.env.HARNESS_ROOT || path.resolve(__dirname, '../..')
 const fromWeb = createRequire(path.join(harness, 'apps/web/package.json'))
@@ -44,6 +45,18 @@ test('employee login, workspace, restart and deployment switch through Electron'
     if (electron) await electron.close()
     await fs.rm(profile, { recursive: true, force: true })
   })
+
+  async function waitForOverlay(expected) {
+    const deadline = Date.now() + 10000
+    while (Date.now() < deadline) {
+      const showing = await electron.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows().some(win => win.contentView.children.some(view =>
+          view.webContents?.getURL().includes('/loading.html'))))
+      if (showing === expected) return
+      await delay(50)
+    }
+    assert.fail('Expected loading overlay visibility: ' + expected)
+  }
 
   const signedIn = request => (request.headers.cookie ?? '').split('; ').includes('fixture_employee=employee')
   const replacement = await listen(t, (request, response) => html(response,
@@ -88,6 +101,9 @@ test('employee login, workspace, restart and deployment switch through Electron'
               document.querySelector('#result').textContent = popup === null ? 'Blocked' : 'Opened'
             }
           </script>`)
+        return
+      case '/slow':
+        html(response, '<div id="root"></div>')
         return
       case '/instance':
         html(response, '<h1>' + (signedIn(request) ? 'Employee instance' : 'Session missing') + '</h1>')
@@ -138,6 +154,10 @@ test('employee login, workspace, restart and deployment switch through Electron'
   await instance.close()
   await page.getByRole('button', { name: 'Open second deployment' }).click()
   await page.getByText('Blocked', { exact: true }).waitFor()
+  await page.goto(employee.origin + '/slow')
+  await waitForOverlay(true)
+  await page.evaluate(() => { document.getElementById('root').textContent = 'Workspace ready' })
+  await waitForOverlay(false)
   await electron.close()
   electron = undefined
 

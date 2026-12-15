@@ -18,13 +18,13 @@
         <fieldset disabled>
           <label for="entry-url">员工工作台地址</label>
           <input id="entry-url" type="url" inputmode="url" required autocomplete="off" spellcheck="false" dir="ltr" placeholder="https://agentos.example.com/client" aria-describedby="entry-hint">
-          <p class="hint" id="entry-hint">填写管理员提供的完整 HTTPS 地址，包含 /client 路径。本机联调也可使用 HTTP 回环地址。</p>
+          <p class="hint" id="entry-hint">填写完整的员工入口地址。支持 HTTPS，内网 IP 和本机回环地址也支持 HTTP。</p>
           <details id="advanced">
             <summary>其他受信任的地址</summary>
             <div class="additional">
               <label for="origins">登录与网关来源（选填）</label>
               <textarea id="origins" rows="3" autocomplete="off" spellcheck="false" dir="ltr" aria-describedby="origins-hint"></textarea>
-              <p class="hint" id="origins-hint">如登录或网关使用独立域名，请按管理员提供的清单，每行填写一个 HTTPS 来源，可包含端口。</p>
+              <p class="hint" id="origins-hint">登录或网关使用其他地址时，每行填写一个来源，包含协议、主机和可选端口，省略路径。</p>
             </div>
           </details>
           <button id="enter" type="submit">进入工作台</button>

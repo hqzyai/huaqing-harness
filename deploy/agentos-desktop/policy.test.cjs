@@ -68,8 +68,36 @@ test('accepts exact loopback HTTP origins with optional ports for local deployme
   }
 })
 
-test('rejects cleartext non-loopback hosts and alternate IP spellings', () => {
-  for (const host of ['api.example', 'localhost.example', '127.0.0.2', '127.1', '2130706433',
+test('accepts the intranet login path and confines redirects to configured origins', () => {
+  const login = 'http://192.168.2.11/app/client/login'
+  const deployment = parseDeployment({ entryUrl: login, trustedOrigins: ['http://10.1.2.3:8080/'] })
+  assert.equal(deployment.entryUrl, login)
+  assert.equal(allowsNavigation('http://192.168.2.11/app/client?code=once', deployment), true)
+  assert.equal(allowsNavigation('http://192.168.2.11:80/api/agent-instances/abc/web/', deployment), true)
+  assert.equal(allowsNavigation('http://10.1.2.3:8080/authorize', deployment), true)
+  for (const target of ['http://192.168.2.12/', 'http://192.168.2.11:8080/', 'http://10.1.2.3/',
+    'http://user@192.168.2.11/', 'https://192.168.2.11/']) {
+    assert.equal(allowsNavigation(target, deployment), false, target)
+  }
+})
+
+test('accepts private network HTTP origins for the entry and additional hosts', () => {
+  const expanded = parseDeployment({ entryUrl: 'http://[fd12:0:0:0:0:0:0:1]/client' })
+  assert.equal(expanded.entryUrl, 'http://[fd12::1]/client')
+  for (const host of ['10.0.0.1', '10.255.255.254', '172.16.0.1', '172.31.255.254',
+    '192.168.0.1', '192.168.255.254', '[fc00::1]', '[fd12:3456::1]']) {
+    const origin = 'http://' + host + ':8080'
+    const entry = origin + '/app/client'
+    assert.equal(parseDeployment({ entryUrl: entry }).entryUrl, entry)
+    const deployment = parseDeployment({ entryUrl, trustedOrigins: [origin] })
+    assert.equal(allowsNavigation(entry, deployment), true)
+  }
+})
+
+test('rejects untrusted HTTP networks and ambiguous IP spellings', () => {
+  for (const host of ['9.255.255.255', '11.0.0.1', '172.15.255.255', '172.32.0.1', '192.167.255.255',
+    '192.169.0.1', '169.254.169.254', '[2001:db8::1]', '192.168.2.11.example', '192.168.2.11.',
+    '192.168.523', '0xc0a8020b', 'api.example', 'localhost.example', '127.0.0.2', '127.1', '2130706433',
     '0x7f000001', '127.000.000.001', '[0:0:0:0:0:0:0:1]', 'localhost.', 'test.localhost']) {
     const url = 'http://' + host
     assert.throws(() => parseDeployment({ entryUrl: url }))
