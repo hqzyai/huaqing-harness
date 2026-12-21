@@ -31,6 +31,25 @@ gunzip -c "$runtime_archive" | docker load
 
 `package.mjs` 按生产依赖图补齐必需的工作区 peer，在导出结束后恢复原源码清单；不需要持续修改上游 CLI 的依赖列表。镜像只保留独立生产运行目录。
 
+## 托管镜像
+
+托管构建使用固定的 Linux/amd64 宿主镜像。将 `inputs` 设为私有目录的绝对路径，放入宿主镜像归档（SHA-256 为 `e887f790b53de8498050228571f021d35225ea8771efce2e61eedff2b0d28d75`）和 `core.tgz`（原四个插件包与 PDF 离线依赖，按 `managed/core.sha256` 校验）。导入前先核对归档摘要。将 `plugins` 设为包含 `pack-addons.sh` 所指定版本 的 dsh-plugins 仓库路径，`release` 设为未占用的标签前缀。打包使用 TypeScript 5.9.3 和 npm 11.17.0。在仓库根目录使用 Docker BuildKit 构建。
+
+基准镜像恢复简体中文回复、启动时扫描 `.agentos/skills/` 和 `.agentos/plugins/`、沙箱启动器以及确认后安装 Skill 和 Plugin 的功能。新版镜像增加识别和运行观测插件。服务凭据在运行时提供。离线测试验证沙箱权限、安装和重启后加载，不调用外部服务。
+
+```sh
+managed=deploy/agentos-runtime/managed
+echo "e887f790b53de8498050228571f021d35225ea8771efce2e61eedff2b0d28d75  $inputs/host-v1.tar" | sha256sum -c - || exit 1
+docker load -i "$inputs/host-v1.tar" || exit 1
+bash "$managed/pack-addons.sh" "$plugins" "$inputs"
+for target in reference current; do
+  tag="hqzyai/agentos-runtime-harness:$release-$target"
+  bash "$managed/build.sh" "$target" "$inputs" "$tag" || exit 1
+  docker run --rm --network=none --tmpfs /opt/data:rw,exec,nosuid,nodev,mode=1777,size=2g \
+    -i --entrypoint node "$tag" - "$target" <"$managed/smoke.cjs" || exit 1
+done
+```
+
 ## AgentOS 启用条件
 
 BFF 必须包含 Harness 接入代码。将 `AI_AGENT_HARNESS_RUNTIME_IMAGE` 设为已验收的镜像标签，将 `AI_AGENT_HARNESS_PUBLIC_BASE_URL` 设置为浏览器实际访问的 BFF 地址，保留 `/api` 等前缀。镜像构建不会自动更新 BFF，也不需要部署额外网关。
@@ -46,6 +65,8 @@ BFF 提供运行时事件地址和实例凭证时，托管运行时会向 AgentO
 BFF 为每个实例传入 `OPENAI_API_KEY`、`OPENAI_BASE_URL` 和 `AGENTOS_HARNESS_PUBLIC_URL`，不在镜像中保存密钥。模型列表按该虚拟密钥从网关发现；默认选择列表首项，也可通过 `AGENTOS_HARNESS_MODEL` 指定列表内模型。
 
 BFF 传入 `AGENTOS_AGENT_INSTANCE_ID` 和以对应实例 `/web/` 路径结尾的 `AGENTOS_HARNESS_PUBLIC_URL` 时，Runtime 启用[员工个人中心](../../packages/client/ui-agentos-employee-shell/README.zh.md)。从员工工作台打开**左下角员工菜单 → 个人与设置**。浏览器携带工作台 Cookie 请求该路径下同源的 `api/agentos/me`。部署 Runtime 镜像时须配套提供该路由的 BFF 版本。
+
+托管员工实例默认用简体中文说明进度、解释任务和给出最终回复。用户可以指定其他语言或要求翻译。`agentos-reply-language` 插件在系统提示中单独添加语言规则，各 Web 预设可以保留自己的角色说明。独立运行的实例沿用原有语言设置。
 
 员工实例还启用[成果物](../../packages/client/ui-artifacts/README.zh.md)。标准和 PTC 预设中的 `present` 会封存从实例工作区发布的文件，并在成果物页面列出已保存的版本。Runtime 的 `AGENTOS_HARNESS_PRESENT_MAX_TOTAL_BYTES` 限制单次 `present` 发布文件的总字节数，默认 16 MiB，可配置为 1 至 67108864 的十进制整数。无效值会阻止员工 Runtime 启动。
 

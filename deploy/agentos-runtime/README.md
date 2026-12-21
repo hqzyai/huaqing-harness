@@ -37,6 +37,25 @@ available on every eligible node or publish it to their configured registry. Set
 gunzip -c "$runtime_archive" | docker load
 ```
 
+## Managed images
+
+Use the managed build for the pinned Linux/amd64 host. Set `inputs` to an absolute private directory with the archived host image (SHA-256 `e887f790b53de8498050228571f021d35225ea8771efce2e61eedff2b0d28d75`) and `core.tgz` (four original bundles and offline PDF dependencies, checked against `managed/core.sha256`). Verify the archive before loading. Set `plugins` to a dsh-plugins checkout containing the revision pinned in `pack-addons.sh` and `release` to an unused tag prefix. Packaging uses TypeScript 5.9.3 and npm 11.17.0. Run from this repository root with Docker BuildKit.
+
+The reference image restores Simplified Chinese replies, startup discovery under `.agentos/skills/` and `.agentos/plugins/`, the sandbox launcher and confirmed Skill and Plugin installation. The current image adds recognition and observability. Supply provider credentials at runtime. The offline test checks sandbox access, installation and discovery after restart. It makes no provider requests.
+
+```sh
+managed=deploy/agentos-runtime/managed
+echo "e887f790b53de8498050228571f021d35225ea8771efce2e61eedff2b0d28d75  $inputs/host-v1.tar" | sha256sum -c - || exit 1
+docker load -i "$inputs/host-v1.tar" || exit 1
+bash "$managed/pack-addons.sh" "$plugins" "$inputs"
+for target in reference current; do
+  tag="hqzyai/agentos-runtime-harness:$release-$target"
+  bash "$managed/build.sh" "$target" "$inputs" "$tag" || exit 1
+  docker run --rm --network=none --tmpfs /opt/data:rw,exec,nosuid,nodev,mode=1777,size=2g \
+    -i --entrypoint node "$tag" - "$target" <"$managed/smoke.cjs" || exit 1
+done
+```
+
 ## AgentOS configuration
 
 AgentOS BFF must contain the Harness runtime integration. Set its existing
@@ -50,6 +69,8 @@ OPENAI_API_KEY and AGENTOS_HARNESS_PUBLIC_URL per instance. Do not put a shared
 master key into the image or publish its internal listeners directly.
 
 When the BFF supplies `AGENTOS_AGENT_INSTANCE_ID` and an `AGENTOS_HARNESS_PUBLIC_URL` ending in that instance's `/web/` mount, Runtime enables the [employee personal center](../../packages/client/ui-agentos-employee-shell/README.md). Open **Employee menu → Personal settings** from the employee Dashboard. The browser calls the same-origin `api/agentos/me` below that mount using the Dashboard Cookie. Deploy the BFF version that provides this route alongside the Runtime image.
+
+Managed employee instances use Simplified Chinese for progress updates, explanations and final replies by default. Users can request another language or a translation. The `agentos-reply-language` plugin adds a separate system prompt section so each Web preset can keep its own persona. Standalone instances keep their existing language behavior.
 
 The employee instance also enables [Artifacts](../../packages/client/ui-artifacts/README.md). The standard and PTC presets seal files published with `present` from the instance workspace and list the saved versions in Artifacts. Set `AGENTOS_HARNESS_PRESENT_MAX_TOTAL_BYTES` on the Runtime to limit the combined file bytes per `present` call. The default is 16 MiB and accepted values are decimal integers from 1 to 67108864. An invalid limit prevents employee Runtime startup.
 

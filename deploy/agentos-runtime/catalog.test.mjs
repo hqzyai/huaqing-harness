@@ -57,6 +57,7 @@ test('only an identified AgentOS instance Web mount enables employee features', 
     AGENTOS_HARNESS_PUBLIC_URL: 'https://agentos.example/api/agent-instances/instance-123/web/',
   };
   assert.deepEqual(employeeProfileRows(environment), [
+    { insert: [{ id: 'agentos-reply-language', name: new URL('./reply-language.mjs', import.meta.url).href }] },
     { id: 'ui-agentos-employee-shell', disabled: false },
     { id: 'ui-artifacts', disabled: false },
     { id: 'ui-agentos-inbox', disabled: false },

@@ -46,6 +46,7 @@ export function employeeProfileRows(environment) {
     throw new Error('The AgentOS public URL must point to the configured instance Web mount');
   }
   return [
+    { insert: [{ id: 'agentos-reply-language', name: new URL('./reply-language.mjs', import.meta.url).href }] },
     { id: 'ui-agentos-employee-shell', disabled: false },
     { id: 'ui-artifacts', disabled: false },
     { id: 'ui-agentos-inbox', disabled: false },

@@ -1,0 +1,8 @@
+{
+  "name": "@agentos/dsh-drop-install",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "index.js",
+  "exports": {".": "./index.js", "./client": "./client.js", "./package.json": "./package.json"},
+  "dsh": {"client":{"inject":["@deepseek-ai/dsh-client-locale"],"platform":"web"}}
+}
