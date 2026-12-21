@@ -39,6 +39,12 @@ describe('Chat-only command visibility', () => {
     expect(isVisibleChatNode(command('on', { kind: 'success', text: 'done' }, name))).toBe(true)
   })
 
+  it('hides an OCR handoff receipt but retains its errors and recognition output', () => {
+    expect(isVisibleChatNode(command(null, { kind: 'success' }, 'ocr'))).toBe(false)
+    expect(isVisibleChatNode(command(null, { kind: 'error', text: 'Upload failed' }, 'ocr'))).toBe(true)
+    expect(isVisibleChatNode(command(null, { kind: 'success', text: 'Recognized text' }, 'ocr'))).toBe(true)
+  })
+
   it('retains a failed toggle after its hidden pending record settles', () => {
     const pending = command('on', null)
     const failed = { ...pending, data: { ...pending.data, outcome: { kind: 'error' as const, text: 'Save failed' } } }
