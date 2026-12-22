@@ -345,8 +345,14 @@ describe('ComposerAttachments file drafts', () => {
     expect(group.textContent).toContain('上传失败，点击重试')
     fireEvent.click(view.getByRole('button', { name: '重试上传 bad.pdf' }))
     expect(onRetryFile).toHaveBeenCalledWith('bad')
-    fireEvent.click(view.getByRole('button', { name: '移除文件 ok.pdf' }))
-    expect(onRemoveAttachment).toHaveBeenCalledWith('ok')
+    for (const id of ['up', 'ok', 'bad']) {
+      const name = `移除文件 ${id}.pdf`
+      const remove = view.getByRole('button', { name })
+      expect(remove.title).toBe(name)
+      fireEvent.click(remove)
+      expect(onRemoveAttachment).toHaveBeenLastCalledWith(id)
+    }
+    expect(onRetryFile).toHaveBeenCalledTimes(1)
   })
 
   it('treats a draft without upload state as uploading and keeps retry separate from remove', () => {

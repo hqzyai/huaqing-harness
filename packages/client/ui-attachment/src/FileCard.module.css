@@ -5,7 +5,7 @@
   gap: 10px;
   width: 240px;
   height: 64px;
-  padding: 0 12px;
+  padding: 0 34px 0 12px;
   border: 0.5px solid var(--dsw-alias-border-l2);
   border-radius: var(--dsw-radius-lg);
   background: var(--dsw-specific-input-major, transparent);
@@ -81,64 +81,6 @@
   color: var(--dsw-alias-state-error-primary);
 }
 
-.remove {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  corner-shape: round;
-  background: var(--dsw-alias-button-contrast-fill);
-  color: var(--dsw-alias-label-primary-inverted);
-  opacity: 0;
-  cursor: pointer;
-  transition: opacity 0.2s ease-in-out;
-}
-
-.remove:focus-visible {
-  opacity: 1;
-}
-
-@media (hover: hover) {
-  .card:hover .remove {
-    opacity: 1;
-  }
-}
-
-@media (hover: none), (pointer: coarse) {
-  .remove {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .remove {
-    transition: none;
-  }
-}
-
-.card:focus-within .name {
-  padding-right: 18px;
-}
-
-@media (hover: hover) {
-  .card:hover .name {
-    padding-right: 18px;
-  }
-}
-
-.removeFailed {
-  background: var(--dsw-alias-state-error-primary);
-  color: var(--dsw-alias-label-on-color);
-  opacity: 1;
-}
-
 .progressTrack {
   position: absolute;
   right: 12px;
@@ -166,10 +108,4 @@
 @keyframes file-card-progress {
   from { transform: translateX(-70%); }
   to { transform: translateX(220%); }
-}
-
-@media (hover: none), (pointer: coarse) {
-  .remove {
-    opacity: 1;
-  }
 }

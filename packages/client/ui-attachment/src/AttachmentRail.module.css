@@ -52,41 +52,18 @@
   z-index: 1;
   display: grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: none;
   border-radius: 50%;
   corner-shape: round;
-  background: var(--dsw-alias-button-contrast-fill);
+  background: var(--dsw-alias-label-primary);
+  box-shadow: 0 0 0 1px var(--dsw-alias-label-primary-inverted);
   color: var(--dsw-alias-label-primary-inverted);
   cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.2s ease-in-out;
 }
 
-.remove:focus-visible {
-  opacity: 1;
-}
-
-@media (hover: hover) {
-  .item:hover .remove {
-    opacity: 1;
-  }
-}
-
-/* Touch surfaces have no hover to reveal the control. */
-@media (hover: none), (pointer: coarse) {
-  .remove {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .remove {
-    transition: none;
-  }
-}
 .arrow {
   position: absolute;
   top: 50%;

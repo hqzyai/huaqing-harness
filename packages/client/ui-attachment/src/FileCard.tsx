@@ -1,4 +1,5 @@
-import { fileExtension, FileTypeIcon, fileSizeText, IconCloseFillRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { fileExtension, FileTypeIcon, fileSizeText } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { RemoveAttachmentButton } from './AttachmentRail.tsx'
 import css from './FileCard.module.css'
 
 /** Localized strings consumed by one pending-file card. */
@@ -61,14 +62,7 @@ export function FileCard({
             <span className={css.meta}>{meta}</span>
           </span>
         )}
-      <button
-        type="button"
-        className={retryable ? `${css.remove} ${css.removeFailed}` : css.remove}
-        aria-label={labels.remove}
-        onClick={onRemove}
-      >
-        <IconCloseFillRegular size={12} />
-      </button>
+      <RemoveAttachmentButton label={labels.remove} onRemove={onRemove} />
       {state === 'uploading' && (
         <span className={css.progressTrack} aria-hidden>
           <span

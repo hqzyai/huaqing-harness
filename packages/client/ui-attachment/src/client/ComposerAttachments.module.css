@@ -81,47 +81,7 @@
   to { transform: translateX(220%); }
 }
 
-.remove {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  corner-shape: round;
-  background: var(--dsw-alias-button-contrast-fill);
-  color: var(--dsw-alias-label-primary-inverted);
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.2s ease-in-out;
-}
-
-.remove:focus-visible {
-  opacity: 1;
-}
-
-@media (hover: hover) {
-  .imageItem:hover .remove {
-    opacity: 1;
-  }
-}
-
-@media (hover: none), (pointer: coarse) {
-  .remove {
-    opacity: 1;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .remove {
-    transition: none;
-  }
-
   .progressBar {
     animation: none;
   }

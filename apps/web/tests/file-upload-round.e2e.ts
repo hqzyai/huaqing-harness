@@ -13,7 +13,7 @@ import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
-import { afterAll, beforeAll, describe, expect, it, onTestFailed, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, onTestFailed, onTestFinished, vi } from 'vitest'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import {
   acknowledgeReloadConnectionLoss, assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
@@ -103,6 +103,141 @@ function renderHistoryAttachmentGeometry(geometry: HistoryAttachmentGeometry): s
     `- the group is right-aligned: ${String(geometry.rightAligned)}`,
   ].join('\n')
 }
+
+it.skipIf(MODE === 'record')('keeps a rejected image removable and sends the remaining text in the same conversation', async () => {
+  const fixture = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v3.jsonl', import.meta.url))
+  const [prompt] = fixtureUserPrompts(await readFile(fixture, 'utf8'))
+  if (!prompt) throw new Error('Expected a recorded text prompt')
+  const host = await launchWebScaffold({
+    replayFixture: fixture,
+    replayProviders: [{
+      id: 'deepseek-official', name: 'DeepSeek',
+      models: [{ id: 'deepseek-v4-flash', name: 'DeepSeek-V4-Flash', contextWindow: 128_000, inputModalities: ['text'] }],
+    }],
+  })
+  onTestFinished(() => host.close())
+  await host.ctx.agentDefaultModel.saveSelection({ provider: 'deepseek-official', model: 'deepseek-v4-flash' })
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await newEnglishPage(browser)
+  const tripwire = watchConsole(page)
+  await page.goto(host.authenticatedUrl, { waitUntil: 'load' })
+  await connectFreshWorkspace(page, host.workspaceCwd)
+  const input = page.locator('[data-composer-input]').first()
+  await input.fill(prompt)
+  await page.locator('input[type="file"]').setInputFiles(IMAGE_FIXTURE)
+  const remove = page.getByRole('button', { name: 'Remove image red.png', exact: true })
+  await remove.waitFor()
+  const send = page.getByRole('button', { name: 'Send message', exact: true })
+  await send.click()
+  await page.getByRole('alert').filter({ hasText: 'remove each image with ×' }).waitFor({ timeout: 8000 })
+  await page.mouse.move(0, 0)
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await expect.poll(() => page.locator('body').getAttribute('data-ds-dark-theme')).toBe(colorScheme === 'dark' ? '' : null)
+    const style = await remove.evaluate((button) => {
+      const { opacity, color, backgroundColor } = getComputedStyle(button)
+      return { opacity, color, backgroundColor }
+    })
+    expect(style.opacity).toBe('1')
+    expect(style.backgroundColor).toBe(await input.evaluate(editor => getComputedStyle(editor).color))
+    expect(style.color).not.toBe(style.backgroundColor)
+  }
+  await remove.click()
+  await remove.waitFor({ state: 'detached' })
+  expect(await input.textContent()).toBe(prompt)
+  const settled = host.whenTurnSettled()
+  await send.click()
+  const sessionId = await settled
+  expect(await page.getByRole('group', { name: 'Pending attachments' }).count()).toBe(0)
+
+  await input.fill('Retain this draft')
+  await page.locator('input[type="file"]').setInputFiles(IMAGE_FIXTURE)
+  await remove.waitFor()
+  await page.getByRole('button', { name: 'New session', exact: true }).filter({ hasText: 'New Session' }).click({ timeout: 5000 })
+  await remove.waitFor({ state: 'detached', timeout: 5000 })
+  await page.locator(`[data-row-key="session:${sessionId}"]`).click({ timeout: 5000 })
+  await remove.click({ timeout: 5000 })
+  await remove.waitFor({ state: 'detached' })
+  expect(await input.textContent()).toBe('Retain this draft')
+  expect(tripwire.pageErrors).toEqual([])
+}, 60_000)
+
+it('keeps file removal visible and preserves other drafts when an upload is cancelled or refused', async () => {
+  const host = await launchWebScaffold()
+  onTestFinished(() => host.close())
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await newEnglishPage(browser)
+  await page.setViewportSize({ width: 900, height: 900 })
+  await page.goto(host.authenticatedUrl, { waitUntil: 'load' })
+  await connectFreshWorkspace(page, host.workspaceCwd)
+  const input = page.locator('[data-composer-input]').first()
+  const picker = page.locator('input[type="file"]')
+  const rail = page.getByRole('group', { name: 'Pending attachments' })
+  const send = page.getByRole('button', { name: 'Send message', exact: true })
+  const keep = 'keep.txt'
+  const name = 'Quarterly report with a long title that must leave room for removal.pdf'
+  const file = { name, mimeType: 'application/pdf', buffer: Buffer.from('draft') }
+  const remove = rail.getByRole('button', { name: `Remove file ${name}`, exact: true })
+  const kept = rail.getByRole('button', { name: `Remove file ${keep}`, exact: true })
+  const upload = '**/api/session/uploadFileBinary*'
+  const release = Promise.withResolvers<undefined>()
+  const started = Promise.withResolvers<undefined>()
+  await input.fill('Keep this text')
+  await picker.setInputFiles({ name: keep, mimeType: 'text/plain', buffer: Buffer.from('keep') })
+  await kept.waitFor()
+  await expect.poll(() => send.isEnabled()).toBe(true)
+  await page.mouse.move(0, 0)
+  expect(await kept.evaluate(button => getComputedStyle(button).opacity)).toBe('1')
+  await page.context().route(upload, async (route) => {
+    started.resolve(undefined)
+    await release.promise
+    await route.abort()
+  }, { times: 1 })
+  try {
+    await picker.setInputFiles(file)
+    await started.promise
+    await rail.getByText('Uploading…').waitFor()
+    expect(await send.isEnabled()).toBe(false)
+    expect(await remove.evaluate(button => getComputedStyle(button).opacity)).toBe('1')
+    const titleBox = await rail.getByText(name, { exact: true }).boundingBox()
+    const removeBox = await remove.boundingBox()
+    if (!titleBox || !removeBox) throw new Error('Expected a filename and a remove button')
+    expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(removeBox.x)
+    await remove.click()
+    await remove.waitFor({ state: 'detached' })
+    await expect.poll(() => send.isEnabled()).toBe(true)
+  } finally {
+    release.resolve(undefined)
+  }
+
+  await page.context().route(upload, route => route.fulfill({ status: 503 }), { times: 1 })
+  await page.mouse.move(0, 0)
+  await picker.setInputFiles(file)
+  const retry = rail.getByRole('button', { name: `Retry uploading ${name}`, exact: true })
+  await retry.waitFor()
+  expect(await remove.evaluate(button => getComputedStyle(button).opacity)).toBe('1')
+  await retry.click()
+  await expect.poll(() => send.isEnabled()).toBe(true)
+  await remove.click()
+  await remove.waitFor({ state: 'detached' })
+
+  await page.context().route(upload, route => route.fulfill({ status: 200, json: {
+    ok: false, error: { code: 'session/attachment-invalid', message: 'Too large', details: { reason: 'FILE_TOO_LARGE', maxBytes: 1 } },
+  } }), { times: 1 })
+  await page.mouse.move(0, 0)
+  await picker.setInputFiles(file)
+  await rail.getByText(/File size limit/u).waitFor()
+  expect(await remove.evaluate(button => getComputedStyle(button).opacity)).toBe('1')
+  await remove.press('Enter')
+  await remove.waitFor({ state: 'detached' })
+  expect(await kept.isVisible()).toBe(true)
+  expect(await input.textContent()).toBe('Keep this text')
+  await kept.click()
+  await expect.poll(() => send.isEnabled()).toBe(true)
+  expect(await input.textContent()).toBe('Keep this text')
+}, 30_000)
 
 describe('web e2e: generic file upload through the real assembly', () => {
   let scaffold: WebScaffold
@@ -285,7 +420,7 @@ describe('web e2e: generic file upload through the real assembly', () => {
       { name: FILE_NAME, mimeType: 'text/plain', buffer: Buffer.from(FILE_TEXT) },
       ...IMAGE_NAMES.map(name => ({ name, mimeType: 'image/png', buffer: imageBytes })),
     ])
-    await page.getByTitle(FILE_NAME).waitFor({ timeout: 10_000 })
+    await page.getByTitle(FILE_NAME, { exact: true }).waitFor({ timeout: 10_000 })
     const rail = page.getByRole('group', { name: 'Pending attachments' })
     await expect.poll(() => rail.locator(':scope > *').count(), { timeout: 10_000 })
       .toBe(IMAGE_NAMES.length + 1)
@@ -313,7 +448,7 @@ describe('web e2e: generic file upload through the real assembly', () => {
     })
     await compareOrRefreshGolden(DRAFT_EXPECTED, renderDraftRailGeometry(geometry), MODE)
     for (const name of IMAGE_NAMES.slice(1)) {
-      await page.getByRole('button', { name: `Remove image ${name}` }).click({ force: true })
+      await page.getByRole('button', { name: `Remove image ${name}`, exact: true }).click()
     }
     await expect.poll(() => rail.locator(':scope > *').count(), { timeout: 10_000 }).toBe(2)
     await input.fill(PROMPT)
@@ -375,7 +510,7 @@ describe('web e2e: generic file upload through the real assembly', () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-file-upload-aria'))
     await expect.poll(() => page.getByText('UPLOAD_ROUND_OK', { exact: false }).count(), { timeout: 15_000 })
       .toBeGreaterThanOrEqual(1)
-    await page.getByTitle(FILE_NAME).first().waitFor({ timeout: 10_000 })
+    await page.getByTitle(FILE_NAME, { exact: true }).first().waitFor({ timeout: 10_000 })
     const snapshot = await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(UI_EXPECTED, snapshot, MODE)
   })

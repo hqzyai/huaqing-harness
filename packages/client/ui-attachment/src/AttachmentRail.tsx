@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { ReactNode } from 'react'
 import clsx from 'clsx'
 import {
-  IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular,
+  IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular, IconCloseFillRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './AttachmentRail.module.css'
 
@@ -22,6 +22,23 @@ export interface AttachmentRailLabels {
   scrollLeft: string
   /** Accessible label of the right paging arrow. */
   scrollRight: string
+}
+
+/**
+ * Remove one file or image from the draft without triggering preview or retry.
+ * @param props.label - localized action including the attachment name.
+ * @param props.onRemove - release this draft attachment.
+ * @returns the always-visible button in the card's upper-right corner.
+ */
+export function RemoveAttachmentButton({ label, onRemove }: {
+  readonly label: string
+  readonly onRemove: () => void
+}) {
+  return (
+    <button type="button" className={css.remove} aria-label={label} title={label} onClick={onRemove}>
+      <IconCloseFillRegular size={16} />
+    </button>
+  )
 }
 
 /** Approximate pixels per wheel step for `deltaMode` LINE deltas (Firefox

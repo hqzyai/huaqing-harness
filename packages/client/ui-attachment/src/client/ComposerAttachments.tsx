@@ -3,9 +3,9 @@ import type {
   ComposerAttachment, ComposerAttachmentsProps, ComposerImageAttachment,
 } from '@hqzyai/dsh-client-ui-conversation/client'
 import {
-  IconCloseFillRegular, IconRefreshOutlineRegular, IconWarningOutlineRegular, Tooltip,
+  IconRefreshOutlineRegular, IconWarningOutlineRegular, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import { AttachmentRail } from '../AttachmentRail.tsx'
+import { AttachmentRail, RemoveAttachmentButton } from '../AttachmentRail.tsx'
 import type { AttachmentRailItem } from '../AttachmentRail.tsx'
 import { DropOverlay } from '../DropOverlay.tsx'
 import { FileCard } from '../FileCard.tsx'
@@ -119,14 +119,7 @@ function ComposerRailCard({ attachment, uploads, t, uploadFailureText, onRemove,
           />
         </span>
       )}
-      <button
-        type="button"
-        className={css.remove}
-        aria-label={t('image.remove', { name })}
-        onClick={() => { onRemove(attachment.id) }}
-      >
-        <IconCloseFillRegular size={12} />
-      </button>
+      <RemoveAttachmentButton label={t('image.remove', { name })} onRemove={remove} />
     </div>
   )
 }
