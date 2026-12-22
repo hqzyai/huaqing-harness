@@ -20,6 +20,7 @@ LABEL com.hqzyai.dsh.plugins="c4a7a5dbad8f622765b266bbfc0b0376a954756b" com.hqzy
 WORKDIR /opt/data
 
 FROM reference AS current
+RUN --mount=type=bind,source=.,target=/build node /build/install-upload.mjs
 COPY addons.mjs /opt/agentos-harness/
 RUN --mount=type=bind,source=inputs,target=/inputs \
     cd /inputs && sha256sum -c addons.sha256 && node /opt/agentos-harness/addons.mjs && \

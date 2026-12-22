@@ -43,7 +43,10 @@ Use the managed build for the pinned Linux/amd64 host. Set `inputs` to an absolu
 
 The reference image restores Simplified Chinese replies, startup discovery under `.agentos/skills/` and `.agentos/plugins/`, the sandbox launcher and confirmed Skill and Plugin installation. The current image adds recognition and observability. Supply provider credentials at runtime. The offline test checks sandbox access, installation and discovery after restart. It makes no provider requests.
 
+The current image installs the browser and Host [file upload](../../packages/client/file-upload/README.md) bundles from the same local build. The offline test limits each request to 25 MiB and verifies that the bundled client sends a 25 MiB + 1 byte file in four parts. It checks the Host receipt, byte count and SHA-256 digest.
+
 ```sh
+pnpm run build:artifacts
 managed=deploy/agentos-runtime/managed
 echo "e887f790b53de8498050228571f021d35225ea8771efce2e61eedff2b0d28d75  $inputs/host-v1.tar" | sha256sum -c - || exit 1
 docker load -i "$inputs/host-v1.tar" || exit 1

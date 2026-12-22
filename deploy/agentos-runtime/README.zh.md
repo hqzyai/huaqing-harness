@@ -37,7 +37,10 @@ gunzip -c "$runtime_archive" | docker load
 
 基准镜像恢复简体中文回复、启动时扫描 `.agentos/skills/` 和 `.agentos/plugins/`、沙箱启动器以及确认后安装 Skill 和 Plugin 的功能。新版镜像增加识别和运行观测插件。服务凭据在运行时提供。离线测试验证沙箱权限、安装和重启后加载，不调用外部服务。
 
+新版镜像从同一次本地构建中安装[文件上传](../../packages/client/file-upload/README.zh.md)的客户端与服务端。离线测试将单次请求限制为 25 MiB，验证镜像内的客户端把 25 MiB 加 1 字节的文件分成四片发送，并核对服务端返回的凭证、字节数和 SHA-256 摘要。
+
 ```sh
+pnpm run build:artifacts
 managed=deploy/agentos-runtime/managed
 echo "e887f790b53de8498050228571f021d35225ea8771efce2e61eedff2b0d28d75  $inputs/host-v1.tar" | sha256sum -c - || exit 1
 docker load -i "$inputs/host-v1.tar" || exit 1

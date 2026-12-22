@@ -19,6 +19,10 @@ cp drop/{client.js,index.js,package.json,configure.mjs,handler.mjs,safe.py,sandb
 cp core.sha256 addons.sha256 "$ctx/inputs/"
 cp "$inputs/core.tgz" "$ctx/inputs/"
 if [[ "$target" = current ]]; then
+  cp install-upload.mjs "$ctx/"
+  for entry in client index; do
+    cp "../../../packages/client/file-upload/lib/$entry.js" "$ctx/upload-$entry.js"
+  done
   while read -r digest name; do
     [[ "$name" =~ ^hqzyai-dsh-ai-[a-z]+-[0-9.]+\.tgz$ ]]
     cp "$inputs/$name" "$ctx/inputs/"

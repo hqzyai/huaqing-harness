@@ -221,7 +221,7 @@ describe('web e2e: generic file upload through the real assembly', () => {
     await scaffold?.close()
   })
 
-  it('stages a PDF above the 25 MiB proxy limit through the composer', async () => {
+  it.each(['pick', 'drop'])('stages a PDF above the 25 MiB proxy limit on %s', async (source) => {
     const bytes = Buffer.alloc(25 * 1024 ** 2 + 1, 65)
     const name = '分片投标文件.pdf'
     const digest = createHash('sha256').update(bytes).digest('hex')
@@ -240,7 +240,13 @@ describe('web e2e: generic file upload through the real assembly', () => {
           const url = new URL(response.url())
           return url.pathname.endsWith('/uploadFileChunks') && url.searchParams.get('op') === 'complete'
         }, timeout: 45_000 }),
-        page.locator('input[type="file"]').setInputFiles({ name, mimeType: 'application/pdf', buffer: bytes }),
+        source === 'pick'
+          ? page.locator('input[type="file"]').setInputFiles({ name, mimeType: 'application/pdf', buffer: bytes })
+          : page.locator('[data-composer-input]').first().evaluate((node, { name, size }) => {
+            const dataTransfer = new DataTransfer()
+            dataTransfer.items.add(new File([new Uint8Array(size).fill(65)], name, { type: 'application/pdf' }))
+            node.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer }))
+          }, { name, size: bytes.length }),
       ])
       expect(completed.status()).toBe(200)
       expect(parts.sort()).toEqual([0, 1, 2, 3])

@@ -63,6 +63,50 @@ async function waitFor(fn) {
   }
   throw Error('readiness timeout');
 }
+// Load the image's browser upload service and impose a 25 MiB limit on each HTTP request.
+async function checkUpload(sessionId) {
+  const [bundle] = fs.globSync('/opt/dsh/node_modules/.pnpm/*+dsh-client-file-upload@*/node_modules/@deepseek-ai/dsh-client-file-upload/lib/client.js');
+  let client;
+  const loader = { load({ id, factory }) {
+    assert.equal(id, '@deepseek-ai/dsh-client-file-upload');
+    const plugin = factory(requireName => {
+      assert.equal(requireName, '@deepseek-ai/cordis');
+      return { Service: class {} };
+    });
+    plugin.apply({ plugin(Runtime) { client = new Runtime({}); } });
+  } };
+  require('node:vm').runInNewContext(fs.readFileSync(bundle, 'utf8'), {
+    window: { __ModuleLoader__: loader }, URLSearchParams, Blob, crypto, AbortController, AbortSignal, Uint8Array,
+  });
+  const parts = [];
+  client.post = async ({ path, body, headers, signal }) => {
+    const endpoint = new URL(path, 'http://127.0.0.1:9119/');
+    assert.equal(endpoint.origin, 'http://127.0.0.1:9119');
+    if (body.size > 25 * 1024 ** 2) {
+      console.log('Rejected oversized request', endpoint.pathname, body.size);
+      return { status: 413, body: '' };
+    }
+    assert.equal(endpoint.pathname, '/api/session/uploadFileChunks');
+    const result = await fetch(endpoint, { method: 'POST', headers, body, signal });
+    const op = endpoint.searchParams.get('op');
+    if (op === 'part') parts.push(body.size);
+    console.log('upload', op, body.size, result.status);
+    return { status: result.status, body: await result.text() };
+  };
+  const bytes = Buffer.alloc(25 * 1024 ** 2 + 1, 65);
+  bytes.write('%PDF-1.7');
+  const sha = require('node:crypto').createHash('sha256').update(bytes).digest('hex');
+  const name = '分片测试.pdf';
+  const result = await client.upload(sessionId, new Blob([bytes]), name);
+  assert.equal(result.ok, true, JSON.stringify(result.error));
+  assert(result.value.receiptId);
+  assert.equal(result.value.file.attachmentId, 'sha256:' + sha);
+  assert.equal(result.value.file.bytes, bytes.length);
+  assert.equal(result.value.file.name, name);
+  assert.deepEqual(parts.sort((a,b) => a-b), [1048577, 8388608, 8388608, 8388608]);
+  console.log('PASS 25 MiB + 1 byte, 4 parts, receipt and SHA-256');
+}
+
 async function launch(second) {
   const env = {
     ...process.env,
@@ -107,6 +151,7 @@ async function launch(second) {
       gid: 1000,
     });
     const { sessionId } = await rpc('session/create', { request: { agentPreset: 'standard' } });
+    if (extra && !second) await checkUpload(sessionId);
     const has = async (name) =>
       (await rpc('skills/list', { request: { sessionId } })).skills.some((s) => s.name === name);
     assert(await has('dsh-pdf-reader'));
