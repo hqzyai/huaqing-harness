@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 0005-managed-dashscope-compaction.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/postmortem/0005-managed-dashscope-compaction.md
+/post-mortem-0005-repeated-compaction-during-long-tasks-on-managed-dashscope:
+  en: 180dba78ee4f1e5c
+  zh: 22807661cd279809
+/post-mortem-0005-repeated-compaction-during-long-tasks-on-managed-dashscope/executive-summary:
+  en: 7bd625a37ecac8c5
+  zh: 5a23422d59e3d746
+/post-mortem-0005-repeated-compaction-during-long-tasks-on-managed-dashscope/incident-and-impact:
+  en: 231bad1e13f6fa53
+  zh: 204575ca1a8ee17a
+/post-mortem-0005-repeated-compaction-during-long-tasks-on-managed-dashscope/root-cause:
+  en: 6a208410b7a8f09d
+  zh: de09cb16bc2d45e1
+/post-mortem-0005-repeated-compaction-during-long-tasks-on-managed-dashscope/image-fix-and-registration:
+  en: 54d38506d0ef5ff3
+  zh: 208bedc6ee7f261b
+/post-mortem-0005-repeated-compaction-during-long-tasks-on-managed-dashscope/verification-and-regression-checks:
+  en: 657fc2b5fd8aa4d7
+  zh: 726998ca23d9441f

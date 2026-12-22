@@ -122,3 +122,42 @@ test('retains explicit image input support for scoped chat models', () => {
     ['ocr', ['text', 'image']],
   ]);
 });
+
+test('a configured chat group fills missing vision metadata but cannot override a refusal', () => {
+  const listing = { data: [{ id: 'dashscope' }, { id: 'vllm-local', mode: 'chat' }] };
+  const routes = [null, undefined].map(supports_vision => ({
+    model_name: 'dashscope', model_info: { mode: 'chat', supports_vision },
+  }));
+  const inputs = () => modelCatalog(listing, { data: routes }, 4096, ['dashscope']).map(model => model.input);
+  assert.deepEqual(inputs(), [['text', 'image'], undefined]);
+  listing.data[0].supports_vision = false;
+  assert.deepEqual(inputs(), [undefined, undefined]);
+  listing.data[0].supports_vision = true;
+  routes[0].model_info.supports_vision = false;
+  assert.deepEqual(inputs(), [undefined, undefined]);
+  routes[0].model_info.mode = 'image_generation';
+  assert.deepEqual(inputs(), [undefined]);
+});
+
+test('managed dashscope fallback applies only when no output limit is declared', () => {
+  const key = 'AGENTOS_HARNESS_DASHSCOPE_FALLBACK_TOKENS';
+  const previous = process.env[key];
+  const listing = { data: ['dashscope', 'dashscope-alt'].map(id => ({ id, mode: 'chat' })) };
+  const caps = details => modelCatalog(listing, details, 4096).map(row => row.maxTokens);
+  try {
+    delete process.env[key];
+    assert.deepEqual(caps(), [4096, 4096]);
+    process.env[key] = '16384';
+    assert.deepEqual(caps(), [16384, 4096]);
+    for (const cap of [2048, 32768]) {
+      assert.deepEqual(caps({ data: [{ model_name: 'dashscope', model_info: { max_output_tokens: cap } }] }), [cap, 4096]);
+    }
+    for (const invalid of ['0', '1.5', 'x']) {
+      process.env[key] = invalid;
+      assert.throws(() => caps(), /AGENTOS_HARNESS_DASHSCOPE_FALLBACK_TOKENS/);
+    }
+  } finally {
+    if (previous === undefined) delete process.env[key];
+    else process.env[key] = previous;
+  }
+});

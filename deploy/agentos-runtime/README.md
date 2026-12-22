@@ -43,7 +43,7 @@ Use the managed build for the pinned Linux/amd64 host. Set `inputs` to an absolu
 
 The reference image restores Simplified Chinese replies, startup discovery under `.agentos/skills/` and `.agentos/plugins/`, the sandbox launcher and confirmed Skill and Plugin installation. The current image adds recognition and observability. Supply provider credentials at runtime. The offline test checks sandbox access, installation and discovery after restart. It makes no provider requests.
 
-The current image installs the browser and Host [file upload](../../packages/client/file-upload/README.md) bundles from the same local build. The offline test limits each request to 25 MiB and verifies that the bundled client sends a 25 MiB + 1 byte file in four parts. It checks the Host receipt, byte count and SHA-256 digest.
+The current image installs the attachment and conversation clients and both [file upload](../../packages/client/file-upload/README.md) bundles from the same local build. The offline test limits each request to 25 MiB and verifies that the bundled client sends a 25 MiB + 1 byte file in four parts. It checks the Host receipt, byte count and SHA-256 digest. Its managed `dashscope` group accepts images when gateway vision metadata is missing.
 
 ```sh
 pnpm run build:artifacts
@@ -137,12 +137,12 @@ docker run --rm --network none --cpus 2 --memory 3g \
 
 The tests cover failed catalog authentication, Web and WebSocket startup, internal session exchange, artifact search, unread count, bulk inbox acknowledgment, model completion, and session registration. They use temporary homes, test credentials and loopback services. The employee smoke starts with a due v3 Schedule task whose existing destination is absent. It verifies the saved v4 refusal, its notification identity and the retained first-read timestamp after individual and bulk acknowledgment.
 
-A scoped chat model accepts picture attachments when its gateway metadata declares image support. In AgentOS, enable Supports image input for the chat model group, then reopen the Harness picker. When the gateway omits the capability for a verified image-input model, list its exact ID in the runtime’s comma-separated `AGENTOS_HARNESS_VISION_MODELS` setting.
+A scoped chat model accepts picture attachments when its gateway metadata declares image support. In AgentOS, enable Supports image input for the chat model group, then reopen the Harness picker. When the gateway omits the capability for a verified image-input model, list its exact ID in the runtime’s comma-separated `AGENTOS_HARNESS_VISION_MODELS` setting. An explicit `supports_vision: false` on the group or any deployment blocks image input even for configured models. Set `AGENTOS_HARNESS_VISION_MODELS` to an empty string to disable the managed fallback.
 
 Call the AgentOS AI Gateway with a virtual key that grants the model group. Chat models that accept images use `POST /v1/chat/completions` with an `image_url` content part. Dedicated OCR models use `POST /v1/ocr`. ASR uses `POST /v1/audio/transcriptions` with multipart `model` and `file`. Image and video generation use `POST /v1/images/generations` and `POST /v1/videos`.
 
 ## Model limits
 
-The runtime combines scoped `/v1/models` visibility with `/model/info` capacity metadata. A logical group uses the smallest known deployment output cap. Unknown output limits use 4096 tokens, configurable in the runtime via `AGENTOS_HARNESS_MAX_OUTPUT_TOKENS`. Internal model TLS trust is a gateway deployment responsibility; add the model CA through Ansible rather than disabling certificate verification.
+The runtime combines scoped `/v1/models` visibility with `/model/info` capacity metadata. A logical group uses the smallest known deployment output cap. Unknown output limits use `AGENTOS_HARNESS_MAX_OUTPUT_TOKENS` (default 4096). In the managed image, `AGENTOS_HARNESS_DASHSCOPE_FALLBACK_TOKENS` sets a separate fallback of 16384 for the exact model ID `dashscope`. A known gateway limit always takes precedence. In all four managed Web presets, the compactor reserves an additional 16384 tokens for `agentos/dashscope`. See the [compaction threshold calculation](../../docs/postmortem/0005-managed-dashscope-compaction.md). Internal model TLS trust is a gateway deployment responsibility; add the model CA through Ansible rather than disabling certificate verification.
 
 The AgentOS overlay disables DeepSeek account UI and Session-log upload and keeps the default plugin catalog available.

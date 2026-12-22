@@ -3,6 +3,10 @@ export function modelCatalog(listing, details, fallbackMaxTokens = 4096, visionM
   if (!Number.isSafeInteger(fallbackMaxTokens) || fallbackMaxTokens < 1) {
     throw new Error('AGENTOS_HARNESS_MAX_OUTPUT_TOKENS must be a positive integer');
   }
+  const dashscopeFallback = Number(process.env.AGENTOS_HARNESS_DASHSCOPE_FALLBACK_TOKENS ?? fallbackMaxTokens);
+  if (!Number.isSafeInteger(dashscopeFallback) || dashscopeFallback < 1) {
+    throw new Error('AGENTOS_HARNESS_DASHSCOPE_FALLBACK_TOKENS must be a positive integer');
+  }
   const positive = value => Number.isSafeInteger(value) && value > 0;
   const limits = values => values.filter(positive);
   const minimum = values => { const known = limits(values); return known.length ? Math.min(...known) : undefined; };
@@ -17,9 +21,11 @@ export function modelCatalog(listing, details, fallbackMaxTokens = 4096, visionM
     if (modes.length === 0 || modes.some(mode => mode !== 'chat')) return [];
     const output = minimum([entry.max_output_tokens, ...deployments.map(row => row.max_output_tokens ?? row.max_tokens)]);
     const context = minimum([entry.max_input_tokens, ...deployments.map(row => row.max_input_tokens)]);
-    const vision = visionModels.includes(entry.id) || entry.supports_vision === true
-      || (deployments.length > 0 && deployments.every(row => row.supports_vision === true));
-    return [{ id: entry.id, name: entry.id, maxTokens: output ?? fallbackMaxTokens,
+    // A model group may route to any deployment. An explicit refusal wins over a group default.
+    const refused = entry.supports_vision === false || deployments.some(row => row.supports_vision === false);
+    const vision = !refused && (visionModels.includes(entry.id) || entry.supports_vision === true
+      || (deployments.length > 0 && deployments.every(row => row.supports_vision === true)));
+    return [{ id: entry.id, name: entry.id, maxTokens: output ?? (entry.id === 'dashscope' ? dashscopeFallback : fallbackMaxTokens),
       ...(vision ? { input: ['text', 'image'] } : {}),
       ...(context === undefined ? {} : { contextWindow: context }) }];
   });

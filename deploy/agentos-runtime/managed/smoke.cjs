@@ -9,14 +9,31 @@ const extra = process.argv[2] === 'current';
 const home = '/opt/data/harness',
   root = home + '/workspace/.agentos';
 const url = 'http://127.0.0.1:9119/api/';
-const server = http.createServer((req, res) => {
+const image = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
+let receivedImage = false;
+const server = http.createServer(async (req, res) => {
+  if (req.url === '/v1/chat/completions') {
+    const parts = [];
+    for await (const part of req) parts.push(part);
+    const request = JSON.parse(Buffer.concat(parts).toString());
+    if (request.model === 'dashscope' && request.messages.some(message => message.role === 'user'
+      && Array.isArray(message.content) && message.content.some(part => part.type === 'image_url'
+        && part.image_url.url === 'data:image/png;base64,' + image))) receivedImage = true;
+    res.writeHead(200, { 'content-type': 'text/event-stream' });
+    res.write('data: ' + JSON.stringify({
+      id: 'smoke', model: request.model, object: 'chat.completion.chunk', created: 1,
+      choices: [{ index: 0, delta: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }],
+    }) + '\n\n');
+    res.end('data: [DONE]\n\n');
+    return;
+  }
   res.writeHead(200, { 'content-type': 'application/json' });
   res.end(
     JSON.stringify({
       data:
         req.url === '/v1/models'
-          ? [{ id: 'smoke', max_output_tokens: 8192 }]
-          : [{ model_name: 'smoke', model_info: { mode: 'chat' } }],
+          ? [{ id: 'dashscope', max_output_tokens: 8192 }]
+          : [{ model_name: 'dashscope', model_info: { mode: 'chat', supports_vision: null } }],
     }),
   );
 });
@@ -155,6 +172,15 @@ async function launch(second) {
     const has = async (name) =>
       (await rpc('skills/list', { request: { sessionId } })).skills.some((s) => s.name === name);
     assert(await has('dsh-pdf-reader'));
+    if (extra && !second) {
+      await rpc('models/catalog', { force: true });
+      await rpc('session/prompt', { request: {
+        requestId: crypto.randomUUID(), sessionId, mode: 'queue',
+        content: [{ type: 'image', mediaType: 'image/png', data: image }, { type: 'text', text: 'Describe the color.' }],
+      } });
+      await waitFor(() => receivedImage);
+      console.log('PASS dashscope received the PNG after catalog refresh');
+    }
     if (!second) {
       cp.execFileSync(process.execPath, ['/opt/agentos-harness/drop/sandbox.mjs'], {
         uid: 1000,

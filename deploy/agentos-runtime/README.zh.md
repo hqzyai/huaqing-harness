@@ -37,7 +37,7 @@ gunzip -c "$runtime_archive" | docker load
 
 基准镜像恢复简体中文回复、启动时扫描 `.agentos/skills/` 和 `.agentos/plugins/`、沙箱启动器以及确认后安装 Skill 和 Plugin 的功能。新版镜像增加识别和运行观测插件。服务凭据在运行时提供。离线测试验证沙箱权限、安装和重启后加载，不调用外部服务。
 
-新版镜像从同一次本地构建中安装[文件上传](../../packages/client/file-upload/README.zh.md)的客户端与服务端。离线测试将单次请求限制为 25 MiB，验证镜像内的客户端把 25 MiB 加 1 字节的文件分成四片发送，并核对服务端返回的凭证、字节数和 SHA-256 摘要。
+新版镜像从同一次本地构建中安装附件和会话客户端，以及[文件上传](../../packages/client/file-upload/README.zh.md)的客户端与服务端。离线测试将单次请求限制为 25 MiB，验证镜像内的客户端把 25 MiB 加 1 字节的文件分成四片发送，并核对服务端返回的凭证、字节数和 SHA-256 摘要。托管版 `dashscope` 模型组缺少图片能力元数据时，默认允许发送图片。
 
 ```sh
 pnpm run build:artifacts
@@ -107,12 +107,12 @@ docker run --rm --network none --cpus 2 --memory 3g \
 
 测试使用临时目录、测试凭证和回环服务，覆盖模型目录鉴权失败、Web 和 WebSocket 启动、内部会话交换、产物搜索、未读计数、批量已读、模型调用及会话登记。员工用例从已到期且目标会话缺失的 v3 调度任务启动，检查宿主保存的 v4 未投递记录、对应消息标识，以及逐条和批量确认后保留的首次已读时间。
 
-网关声明支持图片输入的对话模型可以接收图片附件。在 AgentOS 中为对话模型组勾选「支持图片输入」，再重新打开 Harness 的模型选择器。对于已验证支持图片输入但网关缺少能力元数据的模型，可在 runtime 的 `AGENTOS_HARNESS_VISION_MODELS` 中填写模型 ID，多个 ID 用逗号分隔。
+网关声明支持图片输入的对话模型可以接收图片附件。在 AgentOS 中为对话模型组勾选「支持图片输入」，再重新打开 Harness 的模型选择器。对于已验证支持图片输入但网关缺少能力元数据的模型，可在 runtime 的 `AGENTOS_HARNESS_VISION_MODELS` 中填写模型 ID，多个 ID 用逗号分隔。模型组或任一后端明确声明 `supports_vision: false` 时，即使在配置列表中也会禁止发送图片。将 `AGENTOS_HARNESS_VISION_MODELS` 设为空字符串可关闭托管版的默认补充配置。
 
 使用已授权对应模型组的 AgentOS 虚拟密钥调用 AI Gateway。支持图片输入的对话模型使用 `POST /v1/chat/completions`，消息中带 `image_url` 内容块。专用 OCR 模型使用 `POST /v1/ocr`。ASR 使用 `POST /v1/audio/transcriptions`，以 multipart 表单传递 `model` 与 `file`。图片和视频生成分别使用 `POST /v1/images/generations` 与 `POST /v1/videos`。
 
 ## 模型限制
 
-runtime 将实例可见的 `/v1/models` 与 `/model/info` 中的容量元数据合并；同一逻辑模型取已知线路输出上限的最小值。输出上限未知时默认使用 4096 token，可通过 runtime 环境变量 `AGENTOS_HARNESS_MAX_OUTPUT_TOKENS` 配置。内部模型 TLS 信任由网关部署负责，应通过 Ansible 配置模型 CA，不能关闭证书验证。
+runtime 将实例可见的 `/v1/models` 与 `/model/info` 中的容量元数据合并；同一逻辑模型取已知线路输出上限的最小值。输出上限未知时使用 `AGENTOS_HARNESS_MAX_OUTPUT_TOKENS`，默认 4096。托管镜像通过 `AGENTOS_HARNESS_DASHSCOPE_FALLBACK_TOKENS` 为模型 ID 严格等于 `dashscope` 的模型单独设置 16384 的备用值。网关已声明的输出上限始终优先。托管版的四个 Web 预设均为 `agentos/dashscope` 额外预留 16384 个 token，详见[压缩门槛计算](../../docs/postmortem/0005-managed-dashscope-compaction.zh.md)。内部模型 TLS 信任由网关部署负责，应通过 Ansible 配置模型 CA，不能关闭证书验证。
 
 AgentOS 配置停用 DeepSeek 账号界面和会话日志上传，保留默认插件列表。

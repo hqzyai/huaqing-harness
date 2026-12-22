@@ -20,7 +20,9 @@ LABEL com.hqzyai.dsh.plugins="c4a7a5dbad8f622765b266bbfc0b0376a954756b" com.hqzy
 WORKDIR /opt/data
 
 FROM reference AS current
-RUN --mount=type=bind,source=.,target=/build node /build/install-upload.mjs
+ENV AGENTOS_HARNESS_VISION_MODELS=dashscope AGENTOS_HARNESS_DASHSCOPE_FALLBACK_TOKENS=16384
+COPY catalog.mjs /opt/agentos-harness/
+RUN --mount=type=bind,source=.,target=/build node /build/install-composer.mjs && node /build/install-upload.mjs && node /build/install-compaction.mjs
 COPY addons.mjs /opt/agentos-harness/
 RUN --mount=type=bind,source=inputs,target=/inputs \
     cd /inputs && sha256sum -c addons.sha256 && node /opt/agentos-harness/addons.mjs && \
