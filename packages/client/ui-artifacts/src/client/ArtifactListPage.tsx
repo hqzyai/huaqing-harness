@@ -1,5 +1,5 @@
 /** Render the employee Artifact catalog and link to its publishing Sessions. */
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type MouseEvent, type SubmitEvent } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type MouseEvent, type SubmitEvent } from 'react'
 import { Button, FileTypeIcon, IconArchiveOutlineRegular, IconSearchOutlineRegular, Input, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {} from '@hqzyai/dsh-client-ui-sidebar-documentpreview/client'
 import type { InjectFace, PropsLocale, PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -58,12 +58,13 @@ export type ArtifactPanelProps = PropsLocale<typeof namespace> & InjectFace<Arti
 /**
  * Render the paged published artifact catalog.
  * @param props - authorized read and navigation actions and locale.
- * @returns the artifact list with loading, empty, and retry feedback.
+ * @returns the catalog and its independently scrollable file preview.
  */
 export function ArtifactPanel({ readPage, openSource, download, readFile, renderFactorySlot, useLanguage, t }: ArtifactPanelProps) {
   const titleId = useId()
   const titleHeading = useRef<HTMLHeadingElement>(null)
   const previewId = useId()
+  const returnFocus = useRef<HTMLButtonElement | null>(null)
   const previewHeading = useRef<HTMLHeadingElement>(null)
   const searchInput = useRef<HTMLInputElement>(null)
   const active = useRef<AbortController | undefined>(undefined)
@@ -75,8 +76,16 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
   const [fileError, setFileError] = useState<'downloadFailed' | 'previewFailed' | undefined>()
   const [preview, setPreview] = useState<Preview>()
   useEffect(() => () => { active.current?.abort() }, [])
-  useEffect(() => {
-    if (preview !== undefined) previewHeading.current?.focus()
+  useLayoutEffect(() => {
+    if (preview !== undefined) {
+      previewHeading.current?.focus()
+      return
+    }
+    const trigger = returnFocus.current
+    if (trigger === null) return
+    returnFocus.current = null
+    if (trigger.isConnected && !trigger.disabled) trigger.focus()
+    else titleHeading.current?.focus()
   }, [preview])
 
   const openFile = useCallback(async (
@@ -103,10 +112,8 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
     }
   }, [download, readFile])
   const closePreview = useCallback(() => {
-    const trigger = preview?.trigger
+    returnFocus.current = preview?.trigger ?? null
     setPreview(undefined)
-    if (trigger?.isConnected && !trigger.disabled) trigger.focus()
-    else titleHeading.current?.focus()
   }, [preview])
 
   const language = useLanguage(value => value)
@@ -179,22 +186,10 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
         </div>
         {fileBusy && <div className={css.status} role="status" aria-label={t('readingFile')}><StateDot state="ongoing" /></div>}
         {fileError !== undefined && <p className={css.fileError} role="alert">{t(fileError)}</p>}
-        {preview !== undefined && (
-          <section key={preview.key} className={css.preview} aria-labelledby={previewId}>
-            <header>
-              <h2 id={previewId} ref={previewHeading} tabIndex={-1}>{preview.name}</h2>
-              <Button size="sm" variant="outline" onClick={closePreview}>{t('closePreview')}</Button>
-            </header>
-            {preview.kind === 'text' && <pre>{preview.text}</pre>}
-            {preview.kind === 'pdf' && renderFactorySlot('document.pdf.inline', { data: preview.data }, {
-              fallback: <p className={css.fileError} role="alert">{t('previewFailed')}</p>,
-            })}
-            {preview.kind === 'image' && <ArtifactImage name={preview.name} file={preview.file} t={t} />}
-          </section>
-        )}
         {hasItems && <ul className={css.list} aria-label={t('list')}>
           {page?.items.map(item => (
             <ArtifactRow key={artifactRowKey(item)} item={item} fileBusy={fileBusy} openFile={openFile}
+              selected={preview?.key === artifactRowKey(item)}
               openSource={openSource} byteFormat={byteFormat} timeFormat={timeFormat} t={t} />
           ))}
         </ul>}
@@ -212,12 +207,28 @@ export function ArtifactPanel({ readPage, openSource, download, readFile, render
         {state.status === 'ready' && page?.nextBefore !== undefined &&
           <Button className={css.more} variant="outline" onClick={loadPage}>{t('loadMore')}</Button>}
       </div>
+      {preview !== undefined && (
+        <section key={preview.key} className={css.preview} aria-labelledby={previewId}>
+          <header>
+            <h2 id={previewId} ref={previewHeading} tabIndex={-1}>{preview.name}</h2>
+            <Button size="sm" variant="outline" onClick={closePreview}>{t('closePreview')}</Button>
+          </header>
+          <div className={css.previewBody}>
+            {preview.kind === 'text' && <pre>{preview.text}</pre>}
+            {preview.kind === 'pdf' && renderFactorySlot('document.pdf.inline', { data: preview.data }, {
+              fallback: <p className={css.fileError} role="alert">{t('previewFailed')}</p>,
+            })}
+            {preview.kind === 'image' && <ArtifactImage name={preview.name} file={preview.file} t={t} />}
+          </div>
+        </section>
+      )}
     </section>
   )
 }
 
-function ArtifactRow({ item, fileBusy, openFile, openSource, byteFormat, timeFormat, t }: {
+function ArtifactRow({ item, selected, fileBusy, openFile, openSource, byteFormat, timeFormat, t }: {
   readonly item: ArtifactListItem
+  readonly selected: boolean
   readonly fileBusy: boolean
   readonly openFile: (
     item: ArtifactListItem, mode: 'download' | ArtifactPreviewKind, trigger: HTMLButtonElement,
@@ -240,7 +251,7 @@ function ArtifactRow({ item, fileBusy, openFile, openSource, byteFormat, timeFor
   const sourceLabel = sourceTitle === undefined ? t('openNamedSource', { name: item.name })
     : t('openTitledSource', { title: sourceTitle, name: item.name })
   return (
-    <li className={css.row}>
+    <li className={css.row} data-previewed={selected || undefined}>
       <div className={css.file}>
         <FileTypeIcon path={item.name} size={28} />
         <div className={css.details}>

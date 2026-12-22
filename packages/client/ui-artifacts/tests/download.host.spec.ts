@@ -22,7 +22,7 @@ it('returns the sealed file under an encoded name and exact version coordinates'
   expect(resolve).toHaveBeenCalledExactlyOnceWith({ sessionId: 'owned-session', eventSeq: 4, fileIndex: 0 }, expect.any(AbortSignal))
   expect(read).toHaveBeenCalledExactlyOnceWith(ref, expect.any(AbortSignal))
   expect(response.status).toBe(200)
-  expect(response.headers.get('cache-control')).toBe('private, no-store')
+  expect(response.headers.get('cache-control')).toBe('private, no-store, no-transform')
   expect(response.headers.get('content-type')).toBe('application/octet-stream')
   expect(response.headers.get('content-disposition')).toContain(encodeURIComponent(ref.name))
   expect(new Uint8Array(await response.arrayBuffer())).toEqual(data)

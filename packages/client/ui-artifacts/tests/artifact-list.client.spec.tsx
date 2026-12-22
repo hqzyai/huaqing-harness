@@ -157,7 +157,7 @@ it('offers preview for a bounded PDF and retains download for a larger one', asy
   expect(screen.getByRole('button', { name: 'Download oversized.pdf' })).toBeTruthy()
 })
 
-it('offers inline preview for sealed Office families without treating unsupported extensions as Office', async () => {
+it('offers preview for sealed Office families without treating unsupported extensions as Office', async () => {
   const extensions = ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'xlsm']
   const items = extensions.map((extension, index) => ({
     ...report, receipt: { ...report.receipt, fileIndex: index }, name: `published.${extension}`,
@@ -199,11 +199,17 @@ it('opens an escaped text preview, focuses its heading, and closes it', async ()
   render(panel(readPage, undefined, { readFile: read }))
   fireEvent.click(await screen.findByRole('button', { name: 'Preview notes.txt' }))
   const preview = await screen.findByRole('region', { name: 'notes.txt' })
+  const trigger = screen.getByRole('button', { name: 'Preview notes.txt' })
+  expect(preview.parentElement).toBe(screen.getByRole('region', { name: en.title }))
+  expect(preview.previousElementSibling?.contains(trigger)).toBe(true)
+  expect(trigger.closest('li')?.hasAttribute('data-previewed')).toBe(true)
   expect(preview.querySelector('pre')?.textContent).toBe('<b>sealed</b>')
   expect(preview.querySelector('b')).toBeNull()
   expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'notes.txt' }))
   fireEvent.click(screen.getByRole('button', { name: en.closePreview }))
   expect(screen.queryByRole('region', { name: 'notes.txt' })).toBeNull()
+  expect(document.activeElement).toBe(trigger)
+  expect(trigger.closest('li')?.hasAttribute('data-previewed')).toBe(false)
 })
 
 it('returns focus to the catalogue heading when the previewed row has been filtered out', async () => {

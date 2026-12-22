@@ -7,7 +7,8 @@ import { ARTIFACT_DOWNLOAD_PATH, type ArtifactReceipt } from './types.ts'
 
 const MAX_BYTES = 64 * 1024 * 1024
 const CHUNK_BYTES = 64 * 1024
-const NO_STORE = { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' }
+// Compression would remove the Content-Length checked by the preview and download clients.
+const NO_STORE = { 'cache-control': 'private, no-store, no-transform', 'x-content-type-options': 'nosniff' }
 
 /** Resolve a saved file in the authenticated Runtime's catalogue. */
 export type FindPublished = (receipt: ArtifactReceipt, signal: AbortSignal) => Promise<FileAttachmentRef | undefined>

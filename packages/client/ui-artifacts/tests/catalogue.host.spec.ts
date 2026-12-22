@@ -248,7 +248,7 @@ it('converts the sealed DOCX through the native provider for the owner', async (
   const response = await handler.fetch(url(ARTIFACT_OFFICE_PREVIEW_PATH), owner)
   expect(response.status).toBe(200)
   expect(response.headers.get('content-type')).toBe('application/pdf')
-  expect(response.headers.get('cache-control')).toBe('private, no-store')
+  expect(response.headers.get('cache-control')).toBe('private, no-store, no-transform')
   const pdf = Buffer.from(await response.arrayBuffer())
   expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
   expect(response.headers.get('content-length')).toBe(String(pdf.length))

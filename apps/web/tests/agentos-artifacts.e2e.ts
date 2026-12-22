@@ -28,7 +28,7 @@ const PUBLISHED_PNG = Buffer.from(
 )
 const OFFICE_FIXTURE = new URL('../../../packages/bundle/web-app/tests/fixtures/document-conversion.docx', import.meta.url)
 const PUBLISHED_PDF = pdfFixture()
-const PUBLISHED = 'published text:\nhello\n'
+const PUBLISHED = 'published text:\n' + 'notes from the employee workspace\n'.repeat(100)
 const REWRITTEN = 'workspace text:\nwrong\n'
 
 /** Save the publication through the shipped attachment store and close the durable Session. */
@@ -128,12 +128,25 @@ it.skipIf(webSnapshotMode() === 'record')('previews and downloads the published 
     sessionId: SESSION_ID, eventSeq: String(eventSeq), fileIndex: '0',
   })
   expect(response.status()).toBe(200)
-  expect(await response.headerValue('cache-control')).toBe('private, no-store')
+  expect(await response.headerValue('cache-control')).toBe('private, no-store, no-transform')
+  expect(await response.headerValue('content-length')).toBe(String(Buffer.byteLength(PUBLISHED)))
 
   const preview = artifacts.getByRole('region', { name: FILE, exact: true })
   await preview.waitFor({ timeout: 15_000 })
   expect(await preview.locator('pre').textContent()).toBe(PUBLISHED)
-  await preview.getByRole('button', { name: 'Close preview', exact: true }).press('Enter')
+  const listBox = await list.boundingBox()
+  const previewBox = await preview.boundingBox()
+  if (!listBox || !previewBox) throw new Error('Expected a file list beside the preview')
+  expect(previewBox.x).toBeGreaterThanOrEqual(listBox.x + listBox.width)
+  expect(previewBox.y).toBeLessThanOrEqual(listBox.y)
+  const closePreview = preview.getByRole('button', { name: 'Close preview', exact: true })
+  const closeBox = await closePreview.boundingBox()
+  const text = preview.locator('pre')
+  await text.evaluate(element => element.scrollIntoView({ block: 'end' }))
+  expect(await text.evaluate(element => element.getBoundingClientRect().top)).toBeLessThan(previewBox.y)
+  expect(await list.boundingBox()).toEqual(listBox)
+  expect(await closePreview.boundingBox()).toEqual(closeBox)
+  await closePreview.press('Enter')
   await expect.poll(() => previewFile.evaluate(button => button === button.ownerDocument.activeElement)).toBe(true)
 
   const [download] = await Promise.all([
@@ -186,7 +199,6 @@ it.skipIf(webSnapshotMode() === 'record')('previews and downloads the published 
   expect((await officeResponse.body()).subarray(0, 5).toString()).toBe('%PDF-')
   const officePanel = artifacts.getByRole('region', { name: OFFICE, exact: true })
   await officePanel.getByRole('img', { name: 'PDF page 1', exact: true }).waitFor({ timeout: 15_000 })
-  await officePanel.getByRole('button', { name: 'Close preview', exact: true }).click()
   expect(await readFile(join(scaffold.workspaceCwd, OFFICE), 'utf8')).toBe(REWRITTEN)
   await type.selectOption('image')
   const [imageResponse] = await Promise.all([
@@ -199,6 +211,7 @@ it.skipIf(webSnapshotMode() === 'record')('previews and downloads the published 
   expect(await imageResponse.body()).toEqual(PUBLISHED_PNG)
   const imagePanel = artifacts.getByRole('region', { name: PNG, exact: true })
   const rendered = imagePanel.getByRole('img', { name: `Preview ${PNG}`, exact: true })
+  await officePanel.waitFor({ state: 'detached' })
   await rendered.evaluate(async (image: HTMLImageElement) => { await image.decode() })
   expect(await rendered.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1)
   const imageUrl = await rendered.getAttribute('src')
@@ -241,6 +254,12 @@ it.skipIf(webSnapshotMode() === 'record')('previews and downloads the published 
   if (viewport === null) throw new Error('Expected a desktop viewport for the publication list')
   await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
   await page.setViewportSize({ width: 390, height: 844 })
+  await previewFile.click()
+  await preview.waitFor()
+  await expect.poll(() => list.isVisible()).toBe(false)
+  expect(await preview.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+  await closePreview.click()
+  await expect.poll(() => previewFile.evaluate(button => button === button.ownerDocument.activeElement)).toBe(true)
   expect(await openSource.evaluate(element => element.getBoundingClientRect().right <= document.documentElement.clientWidth)).toBe(true)
   const sourceExpected = fileURLToPath(new URL('./expected/agentos-artifact-source.expected.md', import.meta.url))
   await compareOrRefreshGolden(sourceExpected, await openSource.ariaSnapshot(), webSnapshotMode())
