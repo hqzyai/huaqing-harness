@@ -31,6 +31,31 @@ export function modelCatalog(listing, details, fallbackMaxTokens = 4096, visionM
   });
 }
 
+/** Only a running provider can reuse models when the scoped key runs out of budget. */
+export class CatalogQuotaError extends Error {
+  constructor(listing) {
+    super('AgentOS model catalog quota exhausted. Restore the gateway budget and retry.');
+    this.name = 'CatalogQuotaError';
+    // A successful listing still revokes absent or explicitly non-chat routes.
+    this.visible = listing && new Set(listing.data
+      .filter(row => row?.id && (!row.mode || row.mode === 'chat')).map(row => row.id));
+  }
+}
+
+/** A 429 alone also covers transient throttling. Never log the gateway body or key. */
+async function quotaDenied(response) {
+  if (response.status !== 429 && response.status !== 402) return false;
+  let body;
+  try {
+    body = await response.json();
+  } catch (error) {
+    if (error instanceof SyntaxError) return false;
+    throw error;
+  }
+  const quotaCodes = ['budget_exceeded', 'insufficient_quota', 'quota_exceeded'];
+  return quotaCodes.includes(body?.error?.type) || quotaCodes.includes(body?.error?.code);
+}
+
 /** Discover only models visible to this instance, using its own scoped key. */
 export async function discoverModels(base, key, fallbackMaxTokens, request = fetch, signal, visionModels) {
   const options = () => {
@@ -41,22 +66,30 @@ export async function discoverModels(base, key, fallbackMaxTokens, request = fet
     };
   };
   const response = await request(`${base}/models`, options());
-  if (!response.ok) throw new Error(`AgentOS model discovery failed (${response.status})`);
+  if (!response.ok) {
+    if (await quotaDenied(response)) throw new CatalogQuotaError();
+    throw new Error(`AgentOS model discovery failed (${response.status})`);
+  }
   const listing = await response.json();
   if (!Array.isArray(listing?.data)) throw new Error('Invalid AgentOS model listing');
+  signal?.throwIfAborted();
+  if (listing.data.length === 0) return modelCatalog(listing, undefined, fallbackMaxTokens, visionModels);
+  const needsModes = listing.data.some(row =>
+    typeof row?.id === 'string' && row.id.length > 0 && (typeof row.mode !== 'string' || row.mode.length === 0)
+  );
   let details;
   try {
     const info = await request(`${base.replace(/\/v1$/, '')}/model/info`, options());
     if (info.ok) details = await info.json();
+    else if (needsModes && await quotaDenied(info)) throw new CatalogQuotaError(listing);
     else console.warn(`AgentOS model limits unavailable (${info.status}); using known limits or the configured fallback`);
-  } catch {
+  } catch (error) {
     signal?.throwIfAborted();
+    if (error instanceof CatalogQuotaError) throw error;
     console.warn('AgentOS model limits unavailable; using known limits or the configured fallback');
   }
   signal?.throwIfAborted();
-  if (!Array.isArray(details?.data) && listing.data.some(row =>
-    typeof row?.id === 'string' && row.id.length > 0 && (typeof row.mode !== 'string' || row.mode.length === 0)
-  )) {
+  if (needsModes && !Array.isArray(details?.data)) {
     throw new Error('AgentOS model modes unavailable');
   }
   return modelCatalog(listing, details, fallbackMaxTokens, visionModels);

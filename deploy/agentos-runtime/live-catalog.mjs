@@ -1,4 +1,4 @@
-import { discoverModels } from './catalog.mjs';
+import { CatalogQuotaError, discoverModels } from './catalog.mjs';
 import { gatewayProvider } from './profile.mjs';
 
 export const name = 'agentos-live-catalog';
@@ -14,16 +14,15 @@ export function apply(ctx, { models, base, fallbackMaxTokens, cacheMs, visionMod
   let pending;
   let registration;
   function publish(next) {
-    const serialized = JSON.stringify(next);
     if (registration && next.length === 0) {
       registration();
       registration = undefined;
     } else if (next.length > 0 && registration === undefined) {
       registration = ctx.piAiProviders.register('agentos', gatewayProvider(next, base));
-    } else if (serialized !== lastModels && registration) {
+    } else if (registration && JSON.stringify(next) !== JSON.stringify(lastModels)) {
       registration.replace(gatewayProvider(next, base));
     }
-    lastModels = serialized;
+    lastModels = next;
     loadedAt = performance.now();
   }
 
@@ -32,8 +31,15 @@ export function apply(ctx, { models, base, fallbackMaxTokens, cacheMs, visionMod
     if (pending !== undefined) return pending;
     if (!force && performance.now() - loadedAt < cacheMs) return;
     pending = discoverModels(base, key, fallbackMaxTokens, fetch, lifetime.signal, visionModels)
-      .then(publish, () => {
-        if (!lifetime.signal.aborted) throw new Error('Could not refresh AgentOS models');
+      .then(next => {
+        if (!lifetime.signal.aborted) publish(next);
+      }, error => {
+        if (lifetime.signal.aborted) return;
+        if (!(error instanceof CatalogQuotaError)) throw new Error('Could not refresh AgentOS models');
+        if (error.visible) publish(lastModels.filter(model => error.visible.has(model.id)));
+        // A forced read can fail inside the previous success window. Retry on the next open.
+        loadedAt = -Infinity;
+        console.warn('AgentOS catalog quota exhausted. Retaining previously confirmed models until the next refresh.');
       })
       .finally(() => { pending = undefined; });
     return pending;

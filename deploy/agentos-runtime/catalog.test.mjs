@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { modelCatalog, discoverModels } from './catalog.mjs';
+import { CatalogQuotaError, modelCatalog, discoverModels } from './catalog.mjs';
 import { employeeProfileRows, gatewayProfile, presentSnapshotByteLimit } from './profile.mjs';
 
 test('logical models use the smallest known deployment limit and exclude unscoped models', () => {
@@ -160,4 +160,24 @@ test('managed dashscope fallback applies only when no output limit is declared',
     if (previous === undefined) delete process.env[key];
     else process.env[key] = previous;
   }
+});
+
+test('cold discovery never invents models or exposes a rejected key on quota exhaustion', async () => {
+  for (const status of [402, 429]) {
+    await assert.rejects(discoverModels('http://gateway/v1', 'fixture-key', 4096, async () =>
+      Response.json({ error: { type: 'budget_exceeded', message: 'Key=fixture-key' } }, { status })), error => {
+      assert.ok(error instanceof CatalogQuotaError);
+      assert.match(error.message, /quota exhausted/);
+      assert.doesNotMatch(error.message, /fixture-key/);
+      return true;
+    });
+  }
+});
+
+test('explicit chat modes still work when only optional model limits are over budget', async t => {
+  t.mock.method(console, 'warn', () => {});
+  const models = await discoverModels('http://gateway/v1', 'fixture-key', 4096, async url =>
+    url.endsWith('/models') ? Response.json({ data: [{ id: 'chat', mode: 'chat', max_output_tokens: 1024 }] })
+      : Response.json({ error: { type: 'budget_exceeded' } }, { status: 429 }));
+  assert.deepEqual(models, [{ id: 'chat', name: 'chat', maxTokens: 1024 }]);
 });

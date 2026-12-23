@@ -133,9 +133,18 @@ test('production employee CLI exposes authenticated Web, sealed artifacts and re
   if (process.getuid() === 0) await chown(credentialsPath, 1000, 1000);
   let offered = ['agentos-smoke-model'];
   let unavailable = false;
+  let overBudget = false;
   let listingQueries = 0;
   const conversationPrompts = [];
   const gateway = http.createServer(async (req, res) => {
+    if (req.url === '/v1/models') listingQueries++;
+    if (overBudget) {
+      req.resume();
+      res.writeHead(429, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ error: { type: 'budget_exceeded', code: '429',
+        message: 'Budget has been exceeded! Key=smoke-key Current cost: 40, Max budget: 40' } }));
+      return;
+    }
     if (req.url === '/v1/chat/completions') {
       const parts = [];
       for await (const part of req) parts.push(part);
@@ -144,7 +153,6 @@ test('production employee CLI exposes authenticated Web, sealed artifacts and re
     }
     assert.ok(['/v1/models', '/model/info'].includes(req.url));
     assert.equal(req.headers.authorization, 'Bearer smoke-key');
-    if (req.url === '/v1/models') listingQueries++;
     if (req.url === '/v1/models' && unavailable) {
       res.writeHead(503).end();
       return;
@@ -254,20 +262,36 @@ test('production employee CLI exposes authenticated Web, sealed artifacts and re
     await assert.rejects(rpc('session/selectModel', { request: { sessionId, provider: 'agentos', model: 'unassigned' } }),
       /session\/model-unavailable/);
     assert.deepEqual(await rpc('session/selectModel', { request: { sessionId, ...assigned } }), { selected: assigned });
-    await rpc('session/prompt', { request: {
-      requestId: crypto.randomUUID(), sessionId, mode: 'queue',
-      content: [{ type: 'text', text: '解释一下 HTTP 缓存。' }],
-    } });
-    for (let attempt = 0; attempt < 100 && !conversationPrompts.length; attempt++) await delay(100);
+    async function prompt(text) {
+      await rpc('session/prompt', { request: {
+        requestId: crypto.randomUUID(), sessionId, mode: 'queue', content: [{ type: 'text', text }],
+      } });
+      const { reason } = await rpc('session/wait', { request: { sessionId, timeoutMs: 10000 } });
+      assert.equal(reason, 'idle');
+      const { records } = await rpc('session/events', { request: { address: { kind: 'session', sessionId } } });
+      return records.findLast(row => row.event.type === 'turn/end').event.data.reason;
+    }
+    assert.equal((await prompt('解释一下 HTTP 缓存。')).kind, 'completed');
     assertLanguage(conversationPrompts);
     offered = ['agentos-smoke-model', 'ocr'];
     assert.deepEqual(await listedModels(), ['agentos-smoke-model']);
     assert.equal(listingQueries, 1);
     assert.deepEqual(await listedModels(true), ['agentos-smoke-model', 'ocr']);
     assert.equal(listingQueries, 2);
+    overBudget = true;
+    const failure = await prompt('再举一个例子。');
+    assert.equal(failure.kind, 'error');
+    assert.equal(failure.error.code, 'QUOTA');
+    assert.deepEqual(await listedModels(true), ['agentos-smoke-model', 'ocr']);
+    assert.deepEqual(await rpc('session/selectModel', { request: { sessionId, ...assigned } }), { selected: assigned });
+    overBudget = false;
+    offered = ['agentos-smoke-model'];
+    assert.deepEqual(await listedModels(), ['agentos-smoke-model']);
+    assert.equal(listingQueries, 4);
+    assert.equal((await prompt('现在继续。')).kind, 'completed');
     unavailable = true;
     await assert.rejects(listedModels(true), /catalog-refresh/);
-    assert.deepEqual(await listedModels(), ['agentos-smoke-model', 'ocr']);
+    assert.deepEqual(await listedModels(), ['agentos-smoke-model']);
     unavailable = false;
     offered = [];
     assert.deepEqual(await listedModels(true), []);
