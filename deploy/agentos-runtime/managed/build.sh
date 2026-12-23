@@ -1,35 +1,35 @@
 #!/usr/bin/env bash
-# Build from an exported code tree and separately verified private inputs.
+# Export only committed source trees. The private inputs travel separately from Git.
 set -euo pipefail
-cd "$(dirname "$0")"
-target=${1:?reference or current}
-inputs=${2:?absolute directory containing the locked bundles}
-[[ $# == 2 ]] || { echo "Usage: build.sh reference|current /path/to/inputs" >&2; exit 2; }
-case "$target" in reference|current) ;; *) exit 2 ;; esac
-[[ "$inputs" = /* ]]
-base=agentos-build-input:managed-host-v1
-test "$(docker image inspect "$base" --format '{{.Id}}')" = sha256:11568801a65ae1e47cc0f402662b1a9501816e100582b10e8c21e801657a8b34
-ctx=$(mktemp -d)
-trap 'rm -rf "$ctx"' EXIT
-mkdir "$ctx"/{inputs,drop}
-cp Dockerfile seed-plugins.mjs link-ui.mjs extract.py addons.mjs ../{profile,reply-language}.mjs "$ctx/"
-cp ../../../native/system/packages/entry/src/main.c "$ctx/landlock.c"
-cp drop/{client.js,index.js,package.json,configure.mjs,handler.mjs,safe.py,sandbox.mjs,worker.mjs} "$ctx/drop/"
-cp core.sha256 addons.sha256 "$ctx/inputs/"
-cp "$inputs/core.tgz" "$ctx/inputs/"
-if [[ "$target" = current ]]; then
-  cp ../catalog.mjs ../live-catalog.mjs install-composer.mjs install-upload.mjs install-compaction.mjs install-startup.mjs credential-owner.mjs "$ctx/"
-  for entry in client index; do
-    cp "../../../packages/client/file-upload/lib/$entry.js" "$ctx/upload-$entry.js"
-  done
-  for ui in attachment conversation; do
-    cp "../../../packages/client/ui-$ui/lib/client.js" "$ctx/$ui.js"
-  done
-  while read -r digest name; do
-    [[ "$name" =~ ^hqzyai-dsh-ai-[a-z]+-[0-9.]+\.tgz$ ]]
-    cp "$inputs/$name" "$ctx/inputs/"
-  done <addons.sha256
+umask 077
+cd "$(dirname "$0")/../../.."
+if [[ $# != 3 ]]; then
+  echo "Usage: build.sh /agentos/repo /private/inputs /new/context" >&2
+  exit 2
 fi
-chmod 755 "$ctx/drop"
-chmod 644 "$ctx"/*.{mjs,py,c} "$ctx/drop/"*
-bash build-image.sh "$ctx" --target "$target"
+agentos=$1
+inputs=$2
+ctx=$3
+[[ "$agentos" = /* && "$inputs" = /* && "$ctx" = /* ]]
+revision=$(git rev-parse --verify HEAD)
+runtime=f72e61dc7cd9fbd8cf710f563af5e09824230c30
+test "$(git branch --show-current)" = feat/xasp-custom
+test -z "$(git status --porcelain)"
+test "$(git ls-remote --exit-code origin refs/heads/feat/xasp-custom | cut -f1)" = "$(git rev-parse origin/feat/xasp-custom)"
+git merge-base --is-ancestor origin/feat/xasp-custom "$revision"
+mkdir "$ctx"
+mkdir "$ctx"/{src,agentos,inputs}
+git archive "$revision" -- . ':!apps/desktop/.env*' | tar -xf - -C "$ctx/src"
+git -C "$agentos" archive "$runtime" -- deploy/managed_assets.py \
+  deploy/harness-runtime/{assets,managed,observe,events,install}.mjs | tar -xf - -C "$ctx/agentos"
+managed="$ctx/src/deploy/agentos-runtime/managed"
+for lock in "$managed"/{core,addons,knowledge}.sha256; do
+  while read -r hash file; do
+    [[ $hash =~ ^[a-f0-9]{64}$ && $file =~ ^[a-z0-9.-]+$ ]]
+    cp "$inputs/$file" "$ctx/inputs/"
+  done < "$lock"
+  (cd "$ctx/inputs" && shasum -a 256 -c "$lock")
+done
+chmod -R a+rX "$ctx/src" "$ctx/agentos"
+printf '%s\n' "$revision" > "$ctx/revision"
+echo "Staged Harness $revision with AgentOS $runtime"

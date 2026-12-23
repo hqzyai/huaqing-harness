@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
-# Print only the short image name on stdout. The build log retains the full ID.
+# Print only the verified short image name on stdout.
 set -euo pipefail
 if [[ $# == 2 && $1 == --tag-only ]]; then
   id=$2
-  [[ "$id" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 2
+  [[ "$id" =~ ^sha256:[0-9a-f]{64}$ ]]
 else
-  ctx=${1:?path to staged managed Docker context}
-  shift
-  if [[ $# != 0 && ! ( $# == 2 && $1 == --target && ( $2 == current || $2 == reference ) ) ]]; then
-    echo 'Only --target current|reference is supported' >&2
-    exit 2
-  fi
-  id=$(docker build --quiet --network=none --pull=false --platform linux/amd64 "$@" "$ctx")
+  [[ $# == 1 ]] || { echo 'Usage: build-image.sh /staged/context' >&2; exit 2; }
+  ctx=$(cd "$1" && pwd)
+  revision=$(cat "$ctx/revision")
+  [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+  managed="$ctx/src/deploy/agentos-runtime/managed"
+  id=$(docker build --quiet --platform linux/amd64 \
+    --build-arg "NODE_IMAGE=${NODE_IMAGE:-node:24.22.3-bookworm}" \
+    --build-arg "SOURCE_COMMIT=$revision" -f "$managed/Dockerfile" "$ctx")
+  test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$id")" = "$revision"
+  bash "$managed/accept.sh" "$id" >&2
 fi
 id=$(docker image inspect --format '{{.Id}} {{.Os}}/{{.Architecture}}' "$id")
 [[ "$id" =~ ^sha256:([0-9a-f]{64})\ linux/amd64$ ]] || { echo 'Expected a linux/amd64 image ID' >&2; exit 1; }

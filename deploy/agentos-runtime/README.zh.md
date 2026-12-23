@@ -32,34 +32,23 @@ gunzip -c "$runtime_archive" | docker load
 
 ## 托管镜像
 
-托管镜像使用 `hqzyai/agentos-agent-harness:<12位十六进制摘要>-amd64`。摘要取本地 Docker 镜像 ID 的 SHA-256 前 12 位。构建脚本校验平台，遇到同名但完整 ID 不同的镜像会停止。AgentOS 通过仓库名识别 Harness，首次接入新仓库时要将其加入可选镜像，并为完整镜像名登记沙箱许可。
+托管镜像使用 `hqzyai/agentos-agent-harness:<12位十六进制摘要>-amd64`。标签取 Docker 镜像 ID 前 12 位，完整 Harness 提交记录在 `org.opencontainers.image.revision`。标签冲突时构建停止。
 
-托管 Web 首次加载新配置或升级旧配置时，会启用官方实验性 [Session Search](../../packages/experimental/session-search/README.zh.md)。同一工作目录中的智能体可以按需检索其他会话。用户随后关闭该插件的选择会在重启后保留。用 `knowledge '' upgrade` 替换下方隔离测试中的 `"$target"`，可验证旧配置升级和关闭后重启。
-
-托管构建使用固定的 Linux/amd64 宿主镜像。将 `inputs` 设为私有目录的绝对路径，放入宿主镜像归档（SHA-256 为 `e887f790b53de8498050228571f021d35225ea8771efce2e61eedff2b0d28d75`）和 `core.tgz`（原四个插件包与 PDF 离线依赖，按 `managed/core.sha256` 校验）。导入前先核对归档摘要。将 `plugins` 设为包含 `pack-addons.sh` 所指定版本 的 dsh-plugins 仓库路径。打包使用 TypeScript 5.9.3 和 npm 11.17.0。在仓库根目录使用 Docker BuildKit 构建。
-
-基准镜像恢复简体中文回复、启动时扫描 `.agentos/skills/` 和 `.agentos/plugins/`、沙箱启动器以及确认后安装 Skill 和 Plugin 的功能。新版镜像增加识别和运行观测插件。服务凭据在运行时提供。离线测试验证沙箱权限、安装和重启后加载，不调用外部服务。
-
-新版镜像从同一次本地构建中安装附件和会话客户端，以及[文件上传](../../packages/client/file-upload/README.zh.md)的客户端与服务端。离线测试将单次请求限制为 25 MiB，验证镜像内的客户端把 25 MiB 加 1 字节的文件分成四片发送，并核对服务端返回的凭证、字节数和 SHA-256 摘要。托管版 `dashscope` 模型组缺少图片能力元数据时，默认允许发送图片。
-
-托管版同时加载平台下发的技能、工作区 `.agentos/skills` 和插件自带的技能目录。同一数据卷的凭据写入进程须处于同一 PID 命名空间。Linux 运行时在新凭据锁中记录系统启动标识和进程启动时间。旧锁仅在原进程已退出、PID 现为线程号或现进程启动晚于锁文件时才会被接管。可执行 `docker run --rm -i --network none --tmpfs /opt/data:rw,exec,mode=1777 --entrypoint node "$tag" - < deploy/agentos-runtime/managed/boot-smoke.cjs` 隔离验证。
-
-旧卷保留最初分发的产物插件包时，托管版按文件名和 SHA-256 识别该包，加载镜像中的右栏预览插件并保留卷内原件。其他自定义包仍从卷中加载。在下方隔离测试中，可在 `knowledge` 后追加容器内旧包路径，验证升级和重启。
-
-在已校验的分片上传镜像上增加知识库插件时，先构建 Harness 和 `@hqzyai/dsh-knowledge`，再执行 `bash deploy/agentos-runtime/managed/stage-knowledge.sh "$context" "$archive"`。两个参数均为绝对路径，分别指定不存在的目录和匹配 `managed/knowledge.sha256` 的插件包。用 `tag=$(bash deploy/agentos-runtime/managed/build-image.sh "$context")` 构建，并在下方隔离测试命令中将最后一个参数改为 `knowledge`。配置中心为单个 runtime 设置 `KNOWLEDGE_BASE_URL` 和密钥引用 `KNOWLEDGE_API_KEY`，可用 `KNOWLEDGE_BASE_IDS` 指定逗号分隔的默认知识库。未提供凭据时不注册工具。请勿将凭据写入构建目录。
+在包含远端最新提交的干净 `feat/xasp-custom` 工作树中运行。准备脚本导出 HEAD 和固定版本的 AgentOS Runtime 源码。请为 AgentOS 仓库、私有输入目录和待创建的构建目录指定绝对路径。按 `managed/{core,addons,knowledge}.sha256` 将包含 PDF 和界面插件的 `core.tgz`、Linux/amd64 的 `agentos-config` 可执行文件、识别、观测和知识库插件包放入私有输入目录。脚本只复制清单内的文件。请将密钥保存在构建目录之外。
 
 ```sh
-pnpm run build:artifacts
-managed=deploy/agentos-runtime/managed
-echo "e887f790b53de8498050228571f021d35225ea8771efce2e61eedff2b0d28d75  $inputs/host-v1.tar" | sha256sum -c - || exit 1
-docker load -i "$inputs/host-v1.tar" || exit 1
-bash "$managed/pack-addons.sh" "$plugins" "$inputs"
-for target in reference current; do
-  tag=$(bash "$managed/build.sh" "$target" "$inputs") || exit 1
-  docker run --rm --network=none --tmpfs /opt/data:rw,exec,nosuid,nodev,mode=1777,size=2g \
-    -i --entrypoint node "$tag" - "$target" <"$managed/smoke.cjs" || exit 1
-done
+bash deploy/agentos-runtime/managed/build.sh "$agentos" "$inputs" "$context"
+tag=$(bash "$context/src/deploy/agentos-runtime/managed/build-image.sh" "$context") || exit 1
+docker image inspect --format '{{.Id}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$tag"
 ```
+
+异机构建时，执行第二条命令前将整个构建目录传至 Docker 主机。BuildKit 使用 Node 24.22.3 与 pnpm 11.28.5 编译 Host 和 Web。可选的 `NODE_IMAGE` 必须提供干净的 Bookworm 工具链。构建时将镜像中工作区的 JavaScript 与编译结果逐项比对，单独核对托管凭据锁适配，并执行聊天界面的 OCR 回执判断。无正文的成功回执隐藏，错误和识别正文保留。
+
+最终镜像通过隔离启动、配置迁移、沙箱、安装、[分片上传](../../packages/client/file-upload/README.zh.md)、模型和额度检查后才打标签。托管 Web 加载简体中文回复指令、平台技能和工作区的 `.agentos/skills/` 与 `.agentos/plugins/`。员工界面、消息和产物预览直接使用 Web 配置内的本次编译结果，原有分发包保留在数据卷中。
+
+升级时 Web 配置从 `@deepseek-ai/dsh-web-app` 迁移至 `@hqzyai/dsh-web-app`。托管版首次初始化时启用[会话搜索](../../packages/experimental/session-search/README.zh.md)，之后保留用户关闭插件的选择。升级前备份数据卷与实例配置，回滚旧镜像时一并恢复旧配置。
+
+将镜像仓库登记到 AgentOS，并在沙箱许可中添加完整标签。运行时设置 `KNOWLEDGE_BASE_URL` 和 `KNOWLEDGE_API_KEY` 的密钥引用，可用 `KNOWLEDGE_BASE_IDS` 指定逗号分隔的知识库。未提供凭据时知识库插件不注册工具。
 
 ## AgentOS 启用条件
 

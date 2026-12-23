@@ -1,30 +1,51 @@
-# The host contains the AgentOS launcher and the matching Harness Web build.
-FROM agentos-build-input:managed-host-v1 AS reference
+ARG NODE_IMAGE=node:24.22.3-bookworm
+FROM ${NODE_IMAGE} AS toolchain
+RUN set -eu; test "$(node -v)" = v24.22.3; test ! -e /opt/dsh; test ! -e /opt/agentos-harness; \
+    if ! command -v tini || ! command -v rg; then apt-get update && apt-get install -y --no-install-recommends bash ca-certificates curl git openssh-client python3 ripgrep tini && rm -rf /var/lib/apt/lists/*; fi; \
+    if ! command -v pnpm; then npm install --global pnpm@11.28.5; fi; test "$(pnpm -v)" = 11.28.5
+
+FROM toolchain AS build
+WORKDIR /src
+ENV DSH_GATE_CONCURRENCY=2 RAYON_NUM_THREADS=4
+COPY src/ ./
+RUN --mount=type=cache,id=hq-runtime-pnpm,target=/root/.local/share/pnpm/store \
+    pnpm install --prefer-offline --frozen-lockfile
+ARG SOURCE_COMMIT
+RUN test -n "$SOURCE_COMMIT" && DSH_CLIENT_COMMIT_HASH="$SOURCE_COMMIT" pnpm exec tsx scripts/build.ts --profile official --scope artifacts --web-runtime --stage-dsh-docs
+RUN --mount=type=cache,id=hq-runtime-pnpm,target=/root/.local/share/pnpm/store \
+    npm_config_prefer_offline=true node deploy/agentos-runtime/package.mjs /out
+
+FROM toolchain AS managed
+ENV DSH_HOME=/opt/data/harness AGENTOS_HARNESS_VISION_MODELS=dashscope AGENTOS_HARNESS_MAX_OUTPUT_TOKENS=16384
 WORKDIR /opt/agentos-harness
-COPY profile.mjs reply-language.mjs seed-plugins.mjs extract.py link-ui.mjs ./
-COPY drop/ ./drop/
-COPY landlock.c ./drop/
-RUN --mount=type=bind,source=inputs,target=/inputs \
-    set -eu; cd /inputs; sha256sum -c core.sha256; \
+COPY --from=build /out /opt/dsh
+COPY agentos/deploy/managed_assets.py /opt/agentos-assets.py
+COPY agentos/deploy/harness-runtime/*.mjs ./
+COPY src/deploy/agentos-runtime/start.mjs src/deploy/agentos-runtime/profile.mjs src/deploy/agentos-runtime/catalog.mjs src/deploy/agentos-runtime/live-catalog.mjs src/deploy/agentos-runtime/reply-language.mjs src/deploy/agentos-runtime/session-registration.mjs ./
+COPY src/deploy/agentos-runtime/managed/credential-owner.mjs src/deploy/agentos-runtime/managed/seed-plugins.mjs src/deploy/agentos-runtime/managed/extract.py src/deploy/agentos-runtime/managed/addons.mjs ./
+COPY src/deploy/agentos-runtime/managed/drop/ ./drop/
+COPY src/native/system/packages/entry/src/main.c ./drop/landlock.c
+RUN --network=none --mount=type=bind,source=inputs,target=/inputs \
+    --mount=type=bind,source=src/deploy/agentos-runtime/managed,target=/recipe \
+    set -eu; cd /inputs; sha256sum -c /recipe/core.sha256 /recipe/addons.sha256 /recipe/knowledge.sha256; \
+    install -m 755 agentos-config /usr/local/bin/agentos-config; \
     cd /opt/agentos-harness; tar xzf /inputs/core.tgz; \
-    chmod -R a+rX .agentos; cd .agentos; sha256sum -c SHA256SUMS; \
+    rm -r .agentos/installed/dsh-client-ui-agentos-inbox .agentos/installed/dsh-client-ui-agentos-employee-shell .agentos/installed/dsh-client-ui-artifacts; \
+    node addons.mjs; chmod -R a+rX .agentos; cd .agentos; sha256sum -c SHA256SUMS; \
     cd installed/dsh-pdf-reader; mkdir -p desktop/runtime/bin; \
     ln -s /usr/bin/python3 desktop/runtime/bin/python3; \
     PYTHONPATH=src:desktop/runtime/site-packages python3 -B -c 'import dsh_pdf_reader.desktop, pypdfium2'
-RUN set -eu; node link-ui.mjs; cd drop; node configure.mjs; \
-    node --check ../start.mjs; node --check ../seed-plugins.mjs; node --check client.js; \
-    node --check worker.mjs; node --check handler.mjs; \
+RUN --network=none --mount=type=bind,source=src/deploy/agentos-runtime/managed,target=/recipe \
+    set -eu; chmod 644 *.mjs extract.py drop/*; chmod 755 drop; node install.mjs; node /recipe/install-compaction.mjs; node /recipe/install-startup.mjs; \
+    cd drop; node configure.mjs; node --check ../start.mjs; node --check ../seed-plugins.mjs; \
     cc -O2 -std=c11 -Wall -Wextra -Werror -static landlock.c -o landlock-run; \
     install -Dm755 landlock-run "$(node sandbox.mjs path)"; rm landlock-run
-LABEL com.hqzyai.dsh.plugins="c4a7a5dbad8f622765b266bbfc0b0376a954756b" com.hqzyai.dsh.language="zh-11e41010"
+RUN --network=none --mount=type=bind,from=build,source=/src,target=/src \
+    node /src/deploy/agentos-runtime/managed/verify-runtime.mjs
 WORKDIR /opt/data
-
-FROM reference AS current
-ENV AGENTOS_HARNESS_VISION_MODELS=dashscope AGENTOS_HARNESS_MAX_OUTPUT_TOKENS=16384
-COPY credential-owner.mjs catalog.mjs live-catalog.mjs /opt/agentos-harness/
-RUN --mount=type=bind,source=.,target=/build node /build/install-composer.mjs && node /build/install-upload.mjs && node /build/install-compaction.mjs && node /build/install-startup.mjs
-COPY addons.mjs /opt/agentos-harness/
-RUN --mount=type=bind,source=inputs,target=/inputs \
-    cd /inputs && sha256sum -c addons.sha256 && node /opt/agentos-harness/addons.mjs && \
-    chmod -R a+rX /opt/agentos-harness/.agentos/installed/dsh-ai-* /opt/agentos-harness/.agentos/plugins/dsh-ai-*
-LABEL com.hqzyai.dsh.plugins="dc794703904d33fceb7737842e77d2002dc44723"
+ENTRYPOINT ["/usr/bin/tini", "--", "node", "/opt/agentos-harness/start.mjs"]
+ARG SOURCE_COMMIT
+LABEL org.opencontainers.image.revision=$SOURCE_COMMIT \
+      com.hqzyai.agentos.harness-runtime.revision=f72e61dc7cd9fbd8cf710f563af5e09824230c30 \
+      com.hqzyai.dsh.plugins="dc794703904d33fceb7737842e77d2002dc44723" \
+      com.hqzyai.dsh.knowledge="9ff74a2718bc765ef49efea7305b8c2fbb2e94987dce2c3526ab05ee5e6b56fc"

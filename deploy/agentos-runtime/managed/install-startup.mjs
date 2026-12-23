@@ -1,4 +1,4 @@
-/** Keep the pinned launcher's IPC, asset checks and lock takeover protocol intact. */
+/** Install the managed Linux credential lock protocol only on a reviewed atomic writer. */
 import { createHash } from 'node:crypto';
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -16,12 +16,6 @@ function patch(file, edits, digest) {
   writeFileSync(file, source);
   execFileSync(process.execPath, ['--check', file]);
 }
-
-patch('/opt/agentos-harness/start.mjs', [
-  ["import { discoverModels } from './catalog.mjs';", "import { discoverModels, initialModels } from './catalog.mjs';"],
-  ['const models = await discoverModels(', 'const models = await initialModels('],
-  ["if (models.length === 0) throw new Error('No conversation models available to this AgentOS virtual key');\n", ''],
-]);
 
 const files = globSync('/opt/dsh/node_modules/.pnpm/@deepseek-ai+dsh-atomic-write@*/node_modules/@deepseek-ai/dsh-atomic-write/lib/index.js');
 if (files.length !== 1 || execFileSync('getconf', ['CLK_TCK'], {encoding:'utf8'}).trim() !== '100') {

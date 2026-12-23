@@ -7,7 +7,8 @@ const { once } = require('node:events');
 const { setTimeout: delay } = require('node:timers/promises');
 const legacy = process.argv[3];
 const search = '@deepseek-ai/dsh-experimental-session-search';
-const existing = process.argv[4] === 'upgrade';
+const optedOut = process.argv[4] === 'opt-out';
+const existing = optedOut || process.argv[4] === 'upgrade';
 const artifactPath = 'plugins/dsh-client-ui-artifacts/hqzyai-dsh-client-ui-artifacts-0.2.3-alpha.4.tgz';
 const legacyHash = '57b662bb284a338dc537739f1540bed252ae0aa34f80393259c349dc84e53ca0';
 const knowledge = process.argv[2] === 'knowledge';
@@ -93,10 +94,10 @@ async function waitFor(fn) {
 }
 // Load the image's browser upload service and impose a 25 MiB limit on each HTTP request.
 async function checkUpload(sessionId) {
-  const [bundle] = fs.globSync('/opt/dsh/node_modules/.pnpm/*+dsh-client-file-upload@*/node_modules/@deepseek-ai/dsh-client-file-upload/lib/client.js');
+  const [bundle] = fs.globSync('/opt/dsh/node_modules/.pnpm/*+dsh-client-file-upload@*/node_modules/@hqzyai/dsh-client-file-upload/lib/client.js');
   let client;
   const loader = { load({ id, factory }) {
-    assert.equal(id, '@deepseek-ai/dsh-client-file-upload');
+    assert.equal(id, '@hqzyai/dsh-client-file-upload');
     const plugin = factory(requireName => {
       assert.equal(requireName, '@deepseek-ai/cordis');
       return { Service: class {} };
@@ -167,7 +168,7 @@ async function launch(second) {
     console.log(matches.map((p) => [p.entryId, p.fiberPhase]));
     const active = (id) => inv.some((p) => p.entryId === 'include:' + id && p.fiberPhase === 'active');
     assert(!inv.some((p) => p.fiberPhase === 'failed'));
-    const searchEnabled = !(existing && second);
+    const searchEnabled = !optedOut && !(existing && second);
     const selected = (await rpc('pluginManager/listBundles')).find(bundle => bundle.name === search);
     assert.equal(selected.enabled, searchEnabled);
     assert.equal(active('optional-session-query-sqlite'), searchEnabled);
@@ -175,6 +176,8 @@ async function launch(second) {
     const profileManifest = JSON.parse(fs.readFileSync(home + '/profiles/web/package.json','utf8'));
     const list = profileManifest.dsh.profile.bundles;
     assert.equal(list.filter(item => item === search).length, Number(searchEnabled));
+    assert.equal(list.filter(item => item === '@hqzyai/dsh-web-app').length, 1);
+    assert(!list.includes('@deepseek-ai/dsh-web-app'));
     if (existing) {
       assert.equal(profileManifest.description, 'preserved');
       assert(list.includes('@deepseek-ai/dsh-client-ui-connectors'));
@@ -191,7 +194,7 @@ async function launch(second) {
     assert(active('agentos-drop-install') && active('agentos-reply-language'));
     for (const id of ['hqzyai-ai-observability', 'agentos_ocr', 'agentos_asr']) assert.equal(active(id), extra, id);
     for (const name of ['agentos-inbox', 'agentos-employee-shell', 'artifacts'])
-      assert(inv.some((p) => p.moduleName === '@hqzyai/dsh-client-ui-' + name && p.fiberPhase === 'active'));
+      assert.equal(inv.filter((p) => p.moduleName === '@hqzyai/dsh-client-ui-' + name && p.fiberPhase === 'active').length, 1, name);
     assert.equal(fs.readdirSync(root + '/plugins').length, (extra ? 6 : 4) + Number(knowledge) + Number(second));
     assert(fs.readFileSync(home + '/AGENTS.md', 'utf8').includes('默认使用简体中文'));
     const manifest = fs.readFileSync('/opt/agentos-harness/.agentos/SHA256SUMS', 'utf8');
@@ -200,7 +203,7 @@ async function launch(second) {
     if (legacy) {
       assert(expected.includes(legacyHash + '  ' + artifactPath));
       assert(Array.isArray((await rpc('artifacts/list', { request: { limit: 1 } })).items));
-      assert(!active('ui-artifacts'));
+      assert(active('ui-artifacts'));
       console.log('PASS legacy artifact archive retained and managed preview active');
     }
     cp.execFileSync('sha256sum', ['-c', '-'], {
@@ -230,7 +233,7 @@ async function launch(second) {
       } });
       const result = await rpc('session/wait', { request: { sessionId: fresh, timeoutMs: 30000 } });
       assert.equal(result.reason, 'idle');
-      assert(searchAdvertised);
+      assert.equal(searchAdvertised, searchEnabled);
       assert.equal(receivedBudget, Number(process.env.AGENTOS_HARNESS_MAX_OUTPUT_TOKENS || 16384));
       console.log('PASS managed output fallback after catalog refresh', receivedBudget);
     }
@@ -245,7 +248,7 @@ async function launch(second) {
       await install('sample.mjs', 'export function apply() {}\n');
     } else assert(active('managed-sample'));
     await waitFor(() => has('sample-check'));
-    if (existing && !second) {
+    if (existing && !optedOut && !second) {
       const change = await rpc('pluginManager/setBundleEnabled', {name:search, enabled:false});
       assert.notEqual(change.application, 'failed');
     }
@@ -266,6 +269,7 @@ async function launch(second) {
     fs.mkdirSync(dir, {recursive:true});
     const bundles = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-client-ui-connectors'];
     fs.writeFileSync(dir+'/package.json', JSON.stringify({private:true, description:'preserved', dsh:{profile:{bundles}}}), {flag:'wx'});
+    if (optedOut) fs.writeFileSync(dir+'/.agentos-session-search-v1',search+'\n');
     cp.execFileSync('chown', ['-R','1000:1000',home]);
   }
   if (legacy) {

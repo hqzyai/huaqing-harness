@@ -9,7 +9,7 @@ const appFile = '/opt/dsh/package.json';
 const app = JSON.parse(readFileSync(appFile));
 const modules = '/opt/dsh/node_modules';
 const root = join(import.meta.dirname, '.agentos');
-for (const line of readFileSync('/inputs/addons.sha256', 'utf8').trim().split('\n')) {
+for (const line of ['addons', 'knowledge'].flatMap(file => readFileSync('/recipe/' + file + '.sha256', 'utf8').trim().split('\n'))) {
   const [digest, archive] = line.split('  ');
   const key = /^hqzyai-(dsh-ai-(?:observability|recognition)|dsh-knowledge)-[0-9.]+\.tgz$/.exec(archive)?.[1];
   assert(key, 'unexpected bundle');
@@ -28,6 +28,11 @@ for (const line of readFileSync('/inputs/addons.sha256', 'utf8').trim().split('\
   assert.equal(manifest.name, '@hqzyai/' + key);
   assert.equal(archive, 'hqzyai-' + key + '-' + manifest.version + '.tgz');
   assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml');
+  const inject = manifest.dsh.client?.inject;
+  if (inject?.includes('@deepseek-ai/dsh-client-ui-settings')) {
+    manifest.dsh.client.inject = inject.map(id => id === '@deepseek-ai/dsh-client-ui-settings' ? '@hqzyai/dsh-client-ui-settings' : id);
+    writeFileSync(join(installed, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
+  }
   const peers = join(installed, 'node_modules');
   mkdirSync(join(peers, '@deepseek-ai'), { recursive: true });
   for (const name of Object.keys({ ...manifest.peerDependencies, ...manifest.dependencies })) {
@@ -36,6 +41,7 @@ for (const line of readFileSync('/inputs/addons.sha256', 'utf8').trim().split('\
     assert.equal(JSON.parse(readFileSync(join(from, 'package.json'))).name, name);
     symlinkSync(from, join(peers, name));
   }
+  mkdirSync(join(modules, '@hqzyai'), { recursive: true });
   symlinkSync(installed, join(modules, manifest.name));
   app.dependencies[manifest.name] = manifest.version;
   const resolve = createRequire(appFile).resolve;

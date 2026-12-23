@@ -38,34 +38,23 @@ gunzip -c "$runtime_archive" | docker load
 
 ## Managed images
 
-Managed images use `hqzyai/agentos-agent-harness:<12 hex digits>-amd64`. The tag takes the first 12 digits of the local Docker image ID's SHA-256. The build script checks the platform and refuses an existing tag with a different full ID. AgentOS identifies Harness by repository. Add the new repository to the image options and register the full image name in the sandbox policy.
+Managed images use `hqzyai/agentos-agent-harness:<12 hex digits>-amd64`. The tag uses the first 12 digits of the Docker image ID. Inspect `org.opencontainers.image.revision` for the full Harness commit. The build rejects tag collisions.
 
-Managed Web enables the official experimental [Session Search](../../packages/experimental/session-search/README.md) bundle once for new and upgraded profiles. Agents can search other sessions in the same working directory on demand. Disabling the bundle later persists across restarts. Replace `"$target"` in the isolated test below with `knowledge '' upgrade` to check migration and restart after opting out.
-
-Use the managed build for the pinned Linux/amd64 host. Set `inputs` to an absolute private directory with the archived host image (SHA-256 `e887f790b53de8498050228571f021d35225ea8771efce2e61eedff2b0d28d75`) and `core.tgz` (four original bundles and offline PDF dependencies, checked against `managed/core.sha256`). Verify the archive before loading. Set `plugins` to a dsh-plugins checkout containing the revision pinned in `pack-addons.sh`. Packaging uses TypeScript 5.9.3 and npm 11.17.0. Run from this repository root with Docker BuildKit.
-
-The reference image restores Simplified Chinese replies, startup discovery under `.agentos/skills/` and `.agentos/plugins/`, the sandbox launcher and confirmed Skill and Plugin installation. The current image adds recognition and observability. Supply provider credentials at runtime. The offline test checks sandbox access, installation and discovery after restart. It makes no provider requests.
-
-The current image installs the attachment and conversation clients and both [file upload](../../packages/client/file-upload/README.md) bundles from the same local build. The offline test limits each request to 25 MiB and verifies that the bundled client sends a 25 MiB + 1 byte file in four parts. It checks the Host receipt, byte count and SHA-256 digest. Its managed `dashscope` group accepts images when gateway vision metadata is missing.
-
-Managed profiles keep centrally delivered skills, workspace `.agentos/skills` and plugin skill directories together. Each volume must have a single PID namespace for credential writers. The Linux runtime checks the boot ID and process start time in new credential locks. It reclaims a legacy PID lock only after detecting an exited owner, a thread ID or a process started after the lock. Run the isolated startup check with `docker run --rm -i --network none --tmpfs /opt/data:rw,exec,mode=1777 --entrypoint node "$tag" - < deploy/agentos-runtime/managed/boot-smoke.cjs`.
-
-When a volume retains the original managed artifacts archive, the runtime matches its filename and SHA-256, loads the bundled right-pane preview, and preserves the archive. Custom packages still load from the volume. To test the upgrade and restart, pass the path inside the container to the original archive after `knowledge` in the isolated smoke test below.
-
-To add knowledge tools to the verified upload image, build Harness and `@hqzyai/dsh-knowledge`, then run `bash deploy/agentos-runtime/managed/stage-knowledge.sh "$context" "$archive"` with absolute paths to a new directory and the archive matching `managed/knowledge.sha256`. Build with `tag=$(bash deploy/agentos-runtime/managed/build-image.sh "$context")` and pass `knowledge` as the last argument to the isolated smoke test below. Set `KNOWLEDGE_BASE_URL` and a `KNOWLEDGE_API_KEY` secret reference on the individual runtime. Optionally supply comma-separated defaults in `KNOWLEDGE_BASE_IDS`. Without credentials, the plugin registers no tools. Keep credentials outside the build context.
+Run from a clean `feat/xasp-custom` checkout containing the latest remote tip. The staging script archives HEAD and the pinned AgentOS runtime sources. Supply absolute paths to the AgentOS checkout, a private input directory and a new staging directory. Place the PDF and UI distribution archive (`core.tgz`), the Linux/amd64 `agentos-config` executable and the recognition, observability and knowledge archives there as specified by `managed/{core,addons,knowledge}.sha256`. Only the listed inputs are copied. Keep secrets outside the build context.
 
 ```sh
-pnpm run build:artifacts
-managed=deploy/agentos-runtime/managed
-echo "e887f790b53de8498050228571f021d35225ea8771efce2e61eedff2b0d28d75  $inputs/host-v1.tar" | sha256sum -c - || exit 1
-docker load -i "$inputs/host-v1.tar" || exit 1
-bash "$managed/pack-addons.sh" "$plugins" "$inputs"
-for target in reference current; do
-  tag=$(bash "$managed/build.sh" "$target" "$inputs") || exit 1
-  docker run --rm --network=none --tmpfs /opt/data:rw,exec,nosuid,nodev,mode=1777,size=2g \
-    -i --entrypoint node "$tag" - "$target" <"$managed/smoke.cjs" || exit 1
-done
+bash deploy/agentos-runtime/managed/build.sh "$agentos" "$inputs" "$context"
+tag=$(bash "$context/src/deploy/agentos-runtime/managed/build-image.sh" "$context") || exit 1
+docker image inspect --format '{{.Id}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$tag"
 ```
+
+Transfer the entire staging directory to the Docker host before the second command if needed. BuildKit compiles Host and Web with Node 24.22.3 and pnpm 11.28.5. An optional `NODE_IMAGE` must supply a clean Bookworm toolchain. The build checks deployed workspace JavaScript against compiler output, checks the managed credential lock adaptation separately and exercises the packaged Chat filter. An empty successful OCR receipt stays hidden. Errors and recognized text remain visible.
+
+The final image must pass isolated startup, migration, sandbox, installation, [chunked upload](../../packages/client/file-upload/README.md), model and quota checks before tagging. Managed Web loads Simplified Chinese instructions, platform skills and workspace `.agentos/skills/` and `.agentos/plugins/`. The compiled employee shell, inbox and artifact preview run directly from the Web profile. Old distribution archives remain on the volume.
+
+On upgrade, the Web profile switches from `@deepseek-ai/dsh-web-app` to `@hqzyai/dsh-web-app`. The first managed initialization enables [Session Search](../../packages/experimental/session-search/README.md). Later opt-outs persist. Back up the data volume and instance configuration before upgrading. Restore that profile with the old image on rollback.
+
+Register the image repository with AgentOS and allow the full tag in the sandbox policy. Set `KNOWLEDGE_BASE_URL` and a secret reference for `KNOWLEDGE_API_KEY` at runtime. Optionally set comma-separated `KNOWLEDGE_BASE_IDS`. Without credentials the knowledge plugin registers no tools.
 
 ## AgentOS configuration
 

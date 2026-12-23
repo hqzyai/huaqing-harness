@@ -1,4 +1,4 @@
-import { initialModels } from './catalog.mjs';
+import { discoverModels, initialModels } from './catalog.mjs';
 import { employeeProfileRows, gatewayProfile, presentSnapshotByteLimit, sessionRegistrationRows } from './profile.mjs';
 import { chown, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';

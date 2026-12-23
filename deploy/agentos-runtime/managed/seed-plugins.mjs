@@ -64,7 +64,7 @@ async function seedSessionSearch(boot, resolvePackage) {
   const bundle = '@deepseek-ai/dsh-experimental-session-search';
   const existing = lstatSync(file, { throwIfNoEntry: false });
   if (existing && !existing.isFile()) throw Error('Expected a regular Web profile manifest');
-  if (existing && existsSync(marker)) return;
+  const first = !existing || !existsSync(marker);
   if (!existing) {
     const { PROFILE_TEMPLATES } = await resolvePackage('@deepseek-ai/dsh-official-bundles');
     boot.initProfile(dir, PROFILE_TEMPLATES.web.bundles);
@@ -73,11 +73,19 @@ async function seedSessionSearch(boot, resolvePackage) {
   const bundles = manifest.dsh?.profile?.bundles;
   if (!Array.isArray(bundles)) throw Error('Expected Web profile bundles');
   const { writeFileAtomic } = await resolvePackage('@deepseek-ai/dsh-atomic-write');
-  if (!bundles.includes(bundle)) {
-    bundles.push(bundle);
+  // Older managed volumes may already have the search marker and a user opt-out.
+  const legacy = bundles.indexOf('@deepseek-ai/dsh-web-app');
+  const web = '@hqzyai/dsh-web-app';
+  if (legacy !== -1) {
+    if (bundles.includes(web)) bundles.splice(legacy, 1);
+    else bundles[legacy] = web;
+  }
+  const enableSearch = first && !bundles.includes(bundle);
+  if (enableSearch) bundles.push(bundle);
+  if (legacy !== -1 || enableSearch) {
     await writeFileAtomic(file, JSON.stringify(manifest, null, 2) + '\n', { mode: existing ? existing.mode & 0o777 : 0o600 });
   }
-  await writeFileAtomic(marker, bundle + '\n', { mode: 0o600 });
+  if (first) await writeFileAtomic(marker, bundle + '\n', { mode: 0o600 });
 }
 
 async function load() {
@@ -142,7 +150,6 @@ async function load() {
     }
     if (pkg.dsh?.client) {
       if (!/^(@[a-z0-9._-]+\/)?[a-z0-9][a-z0-9._-]*$/.test(pkg.name)) throw Error('Invalid UI package name');
-      if (builtin && pkg.agentos?.replaces) rows.push({ id:pkg.agentos.replaces, disabled:true });
       if (!builtin) {
         let parent=process.env.DSH_HOME;
         for (const folder of ['profiles','web','node_modules',...pkg.name.split('/').slice(0,-1)]) parent=directory(join(parent,folder));
@@ -191,8 +198,11 @@ async function load() {
     const files=names(dir).filter(file=>!/^README(?:\.md)?$|^LICENSE(?:\.txt)?$/i.test(file));
     if (files.some(file=>['package.json','cordis.patch.yml','plugin.json','index.mjs','index.js'].includes(file))) {
       install(dir,item);
-    } else if (existsSync(bundled) && files.length===1 && existsSync(join(image,"plugins",item,files[0])) && matchesBundle(item, files[0], local(dir,files[0]))) {
-      install(bundled,item,true);
+    } else if (files.length===1 && existsSync(join(image,"plugins",item,files[0])) && matchesBundle(item, files[0], local(dir,files[0]))) {
+      // Keep the distribution archives on disk but load these UIs once from the compiled Web profile.
+      if (!['dsh-client-ui-agentos-employee-shell', 'dsh-client-ui-agentos-inbox', 'dsh-client-ui-artifacts'].includes(item)) {
+        install(bundled,item,true);
+      }
     } else {
       const archives=files.filter(file=>/\.(tgz|zip)$/.test(file));
       if (archives.length===1) archive(local(dir,archives[0]),item);
