@@ -1,0 +1,23 @@
+--- a/managed.mjs
++++ b/managed.mjs
+@@ -23,5 +23,14 @@
+   let target;
++  let contentType = 'application/json';
+   if (route === 'GET /v1/models') target = current.base + '/models';
+   else if (route === 'GET /model/info') target = current.base.replace(/\/v1$/, '') + '/model/info';
+-  else if (route === 'POST /v1/chat/completions') target = current.base + '/chat/completions';
++  else if (route === 'POST /v1/audio/transcriptions' || route === 'POST /v1/ocr') {
++    const type = request.headers['content-type'];
++    // The installed plugin uses FormData. Keep its boundary and stream the body unchanged.
++    if (!/^multipart\/form-data\s*;\s*boundary=(?:"[a-z0-9._-]{1,70}"|[a-z0-9._-]{1,70})$/i.test(type ?? '')) {
++      return response.writeHead(415).end();
++    }
++    contentType = type;
++    target = current.base + (route === 'POST /v1/ocr' ? '/ocr' : '/audio/transcriptions');
++  } else if (route === 'POST /v1/chat/completions') target = current.base + '/chat/completions';
+   else return response.writeHead(404).end();
+@@ -33,3 +42,3 @@
+       authorization: 'Bearer ' + current.key,
+-      'content-type': 'application/json',
++      'content-type': contentType,
+       accept: request.headers.accept || '*/*',

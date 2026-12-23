@@ -10,6 +10,7 @@ run_isolated() {
     --tmpfs /opt/data:rw,exec,nosuid,nodev,mode=1777,size=2g \
     --entrypoint node "$id" - "$@" < "$source"
 }
+run_isolated recognition-smoke.cjs
 run_isolated smoke.cjs knowledge
 run_isolated smoke.cjs knowledge '' upgrade
 run_isolated smoke.cjs knowledge '' opt-out

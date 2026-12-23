@@ -46,6 +46,8 @@ docker image inspect --format '{{.Id}} {{index .Config.Labels "org.opencontainer
 
 最终镜像通过隔离启动、配置迁移、沙箱、安装、[分片上传](../../packages/client/file-upload/README.zh.md)、模型和额度检查后才打标签。托管 Web 加载简体中文回复指令、平台技能和工作区的 `.agentos/skills/` 与 `.agentos/plugins/`。员工界面、消息和产物预览直接使用 Web 配置内的本次编译结果，原有分发包保留在数据卷中。
 
+托管代理将预装 ASR 和专用 OCR 工具的 multipart 请求转发给实例网关。镜像离线验收使用本地模拟服务核对文件字节、模型名、返回文本和错误状态。部署后，上传一段内容已知的 WAV 录音并要求转写，对照录音检查 `agentos_asr` 的工具结果和对话回复。
+
 升级时 Web 配置从 `@deepseek-ai/dsh-web-app` 迁移至 `@hqzyai/dsh-web-app`。托管版首次初始化时启用[会话搜索](../../packages/experimental/session-search/README.zh.md)，之后保留用户关闭插件的选择。升级前备份数据卷与实例配置，回滚旧镜像时一并恢复旧配置。
 
 将镜像仓库登记到 AgentOS，并在沙箱许可中添加完整标签。运行时设置 `KNOWLEDGE_BASE_URL` 和 `KNOWLEDGE_API_KEY` 的密钥引用，可用 `KNOWLEDGE_BASE_IDS` 指定逗号分隔的知识库。未提供凭据时知识库插件不注册工具。

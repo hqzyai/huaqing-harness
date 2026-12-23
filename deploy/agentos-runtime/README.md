@@ -52,6 +52,8 @@ Transfer the entire staging directory to the Docker host before the second comma
 
 The final image must pass isolated startup, migration, sandbox, installation, [chunked upload](../../packages/client/file-upload/README.md), model and quota checks before tagging. Managed Web loads Simplified Chinese instructions, platform skills and workspace `.agentos/skills/` and `.agentos/plugins/`. The compiled employee shell, inbox and artifact preview run directly from the Web profile. Old distribution archives remain on the volume.
 
+The managed relay forwards multipart requests from the installed ASR and native OCR tools to the instance gateway. The offline image check compares file bytes, model names, returned text and error status against a local fixture. To verify a deployment, upload a short WAV with known speech, request transcription and check both the `agentos_asr` result and the reply against the recording.
+
 On upgrade, the Web profile switches from `@deepseek-ai/dsh-web-app` to `@hqzyai/dsh-web-app`. The first managed initialization enables [Session Search](../../packages/experimental/session-search/README.md). Later opt-outs persist. Back up the data volume and instance configuration before upgrading. Restore that profile with the old image on rollback.
 
 Register the image repository with AgentOS and allow the full tag in the sandbox policy. Set `KNOWLEDGE_BASE_URL` and a secret reference for `KNOWLEDGE_API_KEY` at runtime. Optionally set comma-separated `KNOWLEDGE_BASE_IDS`. Without credentials the knowledge plugin registers no tools.

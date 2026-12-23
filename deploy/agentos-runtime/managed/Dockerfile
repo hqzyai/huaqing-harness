@@ -36,7 +36,8 @@ RUN --network=none --mount=type=bind,source=inputs,target=/inputs \
     ln -s /usr/bin/python3 desktop/runtime/bin/python3; \
     PYTHONPATH=src:desktop/runtime/site-packages python3 -B -c 'import dsh_pdf_reader.desktop, pypdfium2'
 RUN --network=none --mount=type=bind,source=src/deploy/agentos-runtime/managed,target=/recipe \
-    set -eu; chmod 644 *.mjs extract.py drop/*; chmod 755 drop; node install.mjs; node /recipe/install-compaction.mjs; node /recipe/install-startup.mjs; \
+    set -eu; git apply --whitespace=error /recipe/recognition-relay.patch; node --check managed.mjs; \
+    chmod 644 *.mjs extract.py drop/*; chmod 755 drop; node install.mjs; node /recipe/install-compaction.mjs; node /recipe/install-startup.mjs; \
     cd drop; node configure.mjs; node --check ../start.mjs; node --check ../seed-plugins.mjs; \
     cc -O2 -std=c11 -Wall -Wextra -Werror -static landlock.c -o landlock-run; \
     install -Dm755 landlock-run "$(node sandbox.mjs path)"; rm landlock-run
