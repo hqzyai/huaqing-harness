@@ -6,6 +6,8 @@ const http = require('node:http');
 const { once } = require('node:events');
 const { setTimeout: delay } = require('node:timers/promises');
 const legacy = process.argv[3];
+const search = '@deepseek-ai/dsh-experimental-session-search';
+const existing = process.argv[4] === 'upgrade';
 const artifactPath = 'plugins/dsh-client-ui-artifacts/hqzyai-dsh-client-ui-artifacts-0.2.3-alpha.4.tgz';
 const legacyHash = '57b662bb284a338dc537739f1540bed252ae0aa34f80393259c349dc84e53ca0';
 const knowledge = process.argv[2] === 'knowledge';
@@ -14,6 +16,7 @@ const home = '/opt/data/harness',
   root = home + '/workspace/.agentos';
 const url = 'http://127.0.0.1:9119/api/';
 const image = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
+let searchAdvertised = false;
 let receivedImage = false;
 let receivedBudget;
 const fallbackRoute = 'renamed-chat-group';
@@ -22,6 +25,7 @@ const server = http.createServer(async (req, res) => {
     const parts = [];
     for await (const part of req) parts.push(part);
     const request = JSON.parse(Buffer.concat(parts).toString());
+    if (request.tools?.some(tool => tool.function.name === 'session_search')) searchAdvertised = true;
     if (request.model === fallbackRoute && request.tools?.length) receivedBudget = request.max_tokens;
     if (request.model === 'dashscope' && request.messages.some(message => message.role === 'user'
       && Array.isArray(message.content) && message.content.some(part => part.type === 'image_url'
@@ -163,6 +167,19 @@ async function launch(second) {
     console.log(matches.map((p) => [p.entryId, p.fiberPhase]));
     const active = (id) => inv.some((p) => p.entryId === 'include:' + id && p.fiberPhase === 'active');
     assert(!inv.some((p) => p.fiberPhase === 'failed'));
+    const searchEnabled = !(existing && second);
+    const selected = (await rpc('pluginManager/listBundles')).find(bundle => bundle.name === search);
+    assert.equal(selected.enabled, searchEnabled);
+    assert.equal(active('optional-session-query-sqlite'), searchEnabled);
+    assert.equal(active('optional-tool-session-query'), searchEnabled);
+    const profileManifest = JSON.parse(fs.readFileSync(home + '/profiles/web/package.json','utf8'));
+    const list = profileManifest.dsh.profile.bundles;
+    assert.equal(list.filter(item => item === search).length, Number(searchEnabled));
+    if (existing) {
+      assert.equal(profileManifest.description, 'preserved');
+      assert(list.includes('@deepseek-ai/dsh-client-ui-connectors'));
+    }
+    console.log('PASS Session Search', existing ? 'upgrade' : 'fresh', second ? 'restart' : 'boot', searchEnabled);
     if (knowledge) {
       assert(active('dsh-knowledge'));
       const requestId = crypto.randomUUID();
@@ -213,6 +230,7 @@ async function launch(second) {
       } });
       const result = await rpc('session/wait', { request: { sessionId: fresh, timeoutMs: 30000 } });
       assert.equal(result.reason, 'idle');
+      assert(searchAdvertised);
       assert.equal(receivedBudget, Number(process.env.AGENTOS_HARNESS_MAX_OUTPUT_TOKENS || 16384));
       console.log('PASS managed output fallback after catalog refresh', receivedBudget);
     }
@@ -227,6 +245,10 @@ async function launch(second) {
       await install('sample.mjs', 'export function apply() {}\n');
     } else assert(active('managed-sample'));
     await waitFor(() => has('sample-check'));
+    if (existing && !second) {
+      const change = await rpc('pluginManager/setBundleEnabled', {name:search, enabled:false});
+      assert.notEqual(change.application, 'failed');
+    }
   } finally {
     if (child.exitCode === null) child.kill('SIGTERM');
     const timer = setTimeout(() => child.kill('SIGKILL'), 5000);
@@ -239,6 +261,13 @@ async function launch(second) {
 }
 (async () => {
   assert(!fs.existsSync(home + '/workspace'), 'refusing an existing workspace');
+  if (existing) {
+    const dir = home + '/profiles/web';
+    fs.mkdirSync(dir, {recursive:true});
+    const bundles = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-client-ui-connectors'];
+    fs.writeFileSync(dir+'/package.json', JSON.stringify({private:true, description:'preserved', dsh:{profile:{bundles}}}), {flag:'wx'});
+    cp.execFileSync('chown', ['-R','1000:1000',home]);
+  }
   if (legacy) {
     const data = fs.readFileSync(legacy);
     assert.equal(require('node:crypto').createHash('sha256').update(data).digest('hex'), legacyHash);

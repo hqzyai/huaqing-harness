@@ -9,14 +9,14 @@
   en: d0759400c02da37b
   zh: 8ed9eebf388498fc
 /agentos-harness-runtime-source-build/managed-images:
-  en: 67ea2f3bf4ce372e
-  zh: ea47fb0bf62ade66
+  en: f5d260d689741d78
+  zh: a82efed8b2e8f40c
 /agentos-harness-runtime-source-build/agentos-configuration:
   en: 8d217ddde6716f6a
   zh: 6b4954db6a622853
 /agentos-harness-runtime-source-build/runtime-behavior:
-  en: 98525a3eb73a9111
-  zh: cdd1645334675a31
+  en: 8f80814b1fa6e5e2
+  zh: 8a924c73b261dc8b
 /agentos-harness-runtime-source-build/acceptance-and-rollback:
   en: 20081ae900e01f82
   zh: a907aa5066deb410
@@ -24,5 +24,5 @@
   en: 9475604eb0e4907e
   zh: 8998094533173183
 /agentos-harness-runtime-source-build/model-limits:
-  en: fa2c7a372cdbb639
-  zh: 9254f01eb8991d42
+  en: 45f3a0bab12ef9e3
+  zh: fd360eca886c3075

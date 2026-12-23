@@ -56,9 +56,36 @@ initialize(join(image, 'skills'), skills);
 initialize(join(image, 'plugins'), plugins);
 if (process.env.AGENTOS_AGENT_INSTANCE_ID && process.env.AGENTOS_HARNESS_PUBLIC_URL) await load();
 
+// Apply the image default once per Web profile. A later user opt-out survives restarts.
+async function seedSessionSearch(boot, resolvePackage) {
+  const dir = directory(join(directory(join(process.env.DSH_HOME, 'profiles')), 'web'));
+  const file = join(dir, 'package.json');
+  const marker = join(dir, '.agentos-session-search-v1');
+  const bundle = '@deepseek-ai/dsh-experimental-session-search';
+  const existing = lstatSync(file, { throwIfNoEntry: false });
+  if (existing && !existing.isFile()) throw Error('Expected a regular Web profile manifest');
+  if (existing && existsSync(marker)) return;
+  if (!existing) {
+    const { PROFILE_TEMPLATES } = await resolvePackage('@deepseek-ai/dsh-official-bundles');
+    boot.initProfile(dir, PROFILE_TEMPLATES.web.bundles);
+  }
+  const manifest = boot.readProfileManifest('dsh', dir);
+  const bundles = manifest.dsh?.profile?.bundles;
+  if (!Array.isArray(bundles)) throw Error('Expected Web profile bundles');
+  const { writeFileAtomic } = await resolvePackage('@deepseek-ai/dsh-atomic-write');
+  if (!bundles.includes(bundle)) {
+    bundles.push(bundle);
+    await writeFileAtomic(file, JSON.stringify(manifest, null, 2) + '\n', { mode: existing ? existing.mode & 0o777 : 0o600 });
+  }
+  await writeFileAtomic(marker, bundle + '\n', { mode: 0o600 });
+}
+
 async function load() {
-  const { assertBundlePlatform, evaluatePluginCompatibility, bundlePatchPaths } =
-    await import(pathToFileURL(createRequire('/opt/dsh/package.json').resolve('@deepseek-ai/dsh-app-boot')).href);
+  const { resolve: locate } = createRequire('/opt/dsh/package.json');
+  const resolvePackage = name => import(pathToFileURL(locate(name)).href);
+  const boot = await resolvePackage('@deepseek-ai/dsh-app-boot');
+  const { assertBundlePlatform, evaluatePluginCompatibility, bundlePatchPaths } = boot;
+  await seedSessionSearch(boot, resolvePackage);
   const patchIndex = process.argv.indexOf('--patch');
   if (patchIndex < 0) throw Error('Missing Web profile patch');
   const temp = dirname(process.argv[patchIndex+1]);

@@ -4,12 +4,11 @@ set -euo pipefail
 cd "$(dirname "$0")"
 target=${1:?reference or current}
 inputs=${2:?absolute directory containing the locked bundles}
-tag=${3:?new image tag}
+[[ $# == 2 ]] || { echo "Usage: build.sh reference|current /path/to/inputs" >&2; exit 2; }
 case "$target" in reference|current) ;; *) exit 2 ;; esac
-[[ "$inputs" = /* && "$tag" =~ ^[a-z0-9./_-]+:[a-zA-Z0-9_.-]+$ ]]
+[[ "$inputs" = /* ]]
 base=agentos-build-input:managed-host-v1
 test "$(docker image inspect "$base" --format '{{.Id}}')" = sha256:11568801a65ae1e47cc0f402662b1a9501816e100582b10e8c21e801657a8b34
-if docker image inspect "$tag" >/dev/null 2>&1; then echo "Existing tag: $tag" >&2; exit 1; fi
 ctx=$(mktemp -d)
 trap 'rm -rf "$ctx"' EXIT
 mkdir "$ctx"/{inputs,drop}
@@ -33,5 +32,4 @@ if [[ "$target" = current ]]; then
 fi
 chmod 755 "$ctx/drop"
 chmod 644 "$ctx"/*.{mjs,py,c} "$ctx/drop/"*
-docker build --network=none --pull=false --platform linux/amd64 --target "$target" --tag "$tag" "$ctx"
-docker image inspect --format '{{.Id}}' "$tag"
+bash build-image.sh "$ctx" --target "$target"

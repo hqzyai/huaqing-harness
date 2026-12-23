@@ -18,13 +18,12 @@ Run from the Harness repository root. The archive contains only files tracked at
 
 ```sh
 runtime_revision=$(git rev-parse HEAD)
-runtime_tag=$(git rev-parse --short=10 "$runtime_revision")
-runtime_image="hqzyai/agentos-runtime-harness:$runtime_tag"
-runtime_archive="/tmp/agentos-runtime-harness-$runtime_tag.tar.gz"
-git archive "$runtime_revision" | docker build --platform linux/amd64 \
+runtime_id=$(git archive "$runtime_revision" | docker build --quiet --platform linux/amd64 \
   --build-arg "SOURCE_COMMIT=$runtime_revision" \
   --label "org.opencontainers.image.revision=$runtime_revision" \
-  -f deploy/agentos-runtime/Dockerfile -t "$runtime_image" -
+  -f deploy/agentos-runtime/Dockerfile -) || exit 1
+runtime_image=$(bash deploy/agentos-runtime/managed/build-image.sh --tag-only "$runtime_id") || exit 1
+runtime_archive="/tmp/agentos-agent-harness-${runtime_image##*:}.tar.gz"
 docker image inspect --format '{{.Id}} {{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$runtime_image"
 docker save "$runtime_image" | gzip > "$runtime_archive"
 ```
@@ -39,15 +38,21 @@ gunzip -c "$runtime_archive" | docker load
 
 ## Managed images
 
-Use the managed build for the pinned Linux/amd64 host. Set `inputs` to an absolute private directory with the archived host image (SHA-256 `e887f790b53de8498050228571f021d35225ea8771efce2e61eedff2b0d28d75`) and `core.tgz` (four original bundles and offline PDF dependencies, checked against `managed/core.sha256`). Verify the archive before loading. Set `plugins` to a dsh-plugins checkout containing the revision pinned in `pack-addons.sh` and `release` to an unused tag prefix. Packaging uses TypeScript 5.9.3 and npm 11.17.0. Run from this repository root with Docker BuildKit.
+Managed images use `hqzyai/agentos-agent-harness:<12 hex digits>-amd64`. The tag takes the first 12 digits of the local Docker image ID's SHA-256. The build script checks the platform and refuses an existing tag with a different full ID. AgentOS identifies Harness by repository. Add the new repository to the image options and register the full image name in the sandbox policy.
+
+Managed Web enables the official experimental [Session Search](../../packages/experimental/session-search/README.md) bundle once for new and upgraded profiles. Agents can search other sessions in the same working directory on demand. Disabling the bundle later persists across restarts. Replace `"$target"` in the isolated test below with `knowledge '' upgrade` to check migration and restart after opting out.
+
+Use the managed build for the pinned Linux/amd64 host. Set `inputs` to an absolute private directory with the archived host image (SHA-256 `e887f790b53de8498050228571f021d35225ea8771efce2e61eedff2b0d28d75`) and `core.tgz` (four original bundles and offline PDF dependencies, checked against `managed/core.sha256`). Verify the archive before loading. Set `plugins` to a dsh-plugins checkout containing the revision pinned in `pack-addons.sh`. Packaging uses TypeScript 5.9.3 and npm 11.17.0. Run from this repository root with Docker BuildKit.
 
 The reference image restores Simplified Chinese replies, startup discovery under `.agentos/skills/` and `.agentos/plugins/`, the sandbox launcher and confirmed Skill and Plugin installation. The current image adds recognition and observability. Supply provider credentials at runtime. The offline test checks sandbox access, installation and discovery after restart. It makes no provider requests.
 
 The current image installs the attachment and conversation clients and both [file upload](../../packages/client/file-upload/README.md) bundles from the same local build. The offline test limits each request to 25 MiB and verifies that the bundled client sends a 25 MiB + 1 byte file in four parts. It checks the Host receipt, byte count and SHA-256 digest. Its managed `dashscope` group accepts images when gateway vision metadata is missing.
 
+Managed profiles keep centrally delivered skills, workspace `.agentos/skills` and plugin skill directories together. Each volume must have a single PID namespace for credential writers. The Linux runtime checks the boot ID and process start time in new credential locks. It reclaims a legacy PID lock only after detecting an exited owner, a thread ID or a process started after the lock. Run the isolated startup check with `docker run --rm -i --network none --tmpfs /opt/data:rw,exec,mode=1777 --entrypoint node "$tag" - < deploy/agentos-runtime/managed/boot-smoke.cjs`.
+
 When a volume retains the original managed artifacts archive, the runtime matches its filename and SHA-256, loads the bundled right-pane preview, and preserves the archive. Custom packages still load from the volume. To test the upgrade and restart, pass the path inside the container to the original archive after `knowledge` in the isolated smoke test below.
 
-To add knowledge tools to the verified upload image, build Harness and `@hqzyai/dsh-knowledge`, then run `bash deploy/agentos-runtime/managed/stage-knowledge.sh "$context" "$archive"` with absolute paths to a new directory and the archive matching `managed/knowledge.sha256`. Build with `docker build --network=none --pull=false --platform linux/amd64 -t "$tag" "$context"` and pass `knowledge` as the last argument to the isolated smoke test below. Set `KNOWLEDGE_BASE_URL` and a `KNOWLEDGE_API_KEY` secret reference on the individual runtime. Optionally supply comma-separated defaults in `KNOWLEDGE_BASE_IDS`. Without credentials, the plugin registers no tools. Keep credentials outside the build context.
+To add knowledge tools to the verified upload image, build Harness and `@hqzyai/dsh-knowledge`, then run `bash deploy/agentos-runtime/managed/stage-knowledge.sh "$context" "$archive"` with absolute paths to a new directory and the archive matching `managed/knowledge.sha256`. Build with `tag=$(bash deploy/agentos-runtime/managed/build-image.sh "$context")` and pass `knowledge` as the last argument to the isolated smoke test below. Set `KNOWLEDGE_BASE_URL` and a `KNOWLEDGE_API_KEY` secret reference on the individual runtime. Optionally supply comma-separated defaults in `KNOWLEDGE_BASE_IDS`. Without credentials, the plugin registers no tools. Keep credentials outside the build context.
 
 ```sh
 pnpm run build:artifacts
@@ -56,8 +61,7 @@ echo "e887f790b53de8498050228571f021d35225ea8771efce2e61eedff2b0d28d75  $inputs/
 docker load -i "$inputs/host-v1.tar" || exit 1
 bash "$managed/pack-addons.sh" "$plugins" "$inputs"
 for target in reference current; do
-  tag="hqzyai/agentos-runtime-harness:$release-$target"
-  bash "$managed/build.sh" "$target" "$inputs" "$tag" || exit 1
+  tag=$(bash "$managed/build.sh" "$target" "$inputs") || exit 1
   docker run --rm --network=none --tmpfs /opt/data:rw,exec,nosuid,nodev,mode=1777,size=2g \
     -i --entrypoint node "$tag" - "$target" <"$managed/smoke.cjs" || exit 1
 done
@@ -98,7 +102,7 @@ Scoped gateway model discovery configures the AgentOS provider. The default is
 
 The model selector uses the AgentOS display name when available and falls back to the gateway model alias. Requests use the alias.
 
-Opening a model selector rechecks the instance-scoped catalog. The runtime shares concurrent requests and reuses a successful result for 10 seconds by default (`AGENTOS_HARNESS_MODEL_CACHE_MS`). A retry after a catalog error or an API request with `force: true` skips the freshness cache. A successful empty listing withdraws the AgentOS provider until models become available again. When the gateway rejects discovery for exhausted quota, the running instance keeps its confirmed models and retries on the next catalog read, even within the cache window. A successful listing still removes absent or non-chat routes if quota blocks required metadata. A failed inference reports `QUOTA` and requires a new request after the budget is restored. Other listing failures still report a query error. Startup requires a usable scoped catalog. The conversation selector lists only models identified as chat by the gateway metadata. In the managed profile it hides reasoning controls and shows a confirmed single model as read-only. Use `/model` to refresh the catalog when the picker is read-only. The managed profile disables the Models settings page and its provider setup prompt. Session history defaults to date grouping until the employee selects another view.
+Opening a model selector rechecks the instance-scoped catalog. The runtime shares concurrent requests and reuses a successful result for 10 seconds by default (`AGENTOS_HARNESS_MODEL_CACHE_MS`). A retry after a catalog error or an API request with `force: true` skips the freshness cache. A successful empty listing withdraws the AgentOS provider until models become available again. When the gateway rejects discovery for exhausted quota, the running instance keeps its confirmed models and retries on the next catalog read, even within the cache window. A successful listing still removes absent or non-chat routes if quota blocks required metadata. A failed inference reports `QUOTA` and requires a new request after the budget is restored. Other listing failures still report a query error. An explicit budget denial at startup allows Web and existing sessions to open with no advertised routes. After restoring the budget, refresh the selector and retry in the same session. Other discovery failures and an empty initial chat catalog still block startup. The conversation selector lists only models identified as chat by the gateway metadata. In the managed profile it hides reasoning controls and shows a confirmed single model as read-only. Use `/model` to refresh the catalog when the picker is read-only. The managed profile disables the Models settings page and its provider setup prompt. Session history defaults to date grouping until the employee selects another view.
 
 Model discovery and inference use the instance’s `OPENAI_API_KEY` from the launching environment. The Runtime uses the default credentials document under `DSH_HOME` for other references. The credential API describes the gateway key as read-only and rejects changes to it. Rotate the key through AgentOS and restart the instance. [Credential migration](../../docs/upgrade-guide/v0.2.3-alpha.4/agentos-gateway-credential/guide.md)
 
@@ -149,6 +153,6 @@ Call the AgentOS AI Gateway with a virtual key that grants the model group. Chat
 
 ## Model limits
 
-The runtime combines scoped `/v1/models` visibility with `/model/info` capacity metadata. A logical group uses the smallest known deployment output cap. Unknown output limits use `AGENTOS_HARNESS_MAX_OUTPUT_TOKENS` (default 4096). In the managed image, `AGENTOS_HARNESS_DASHSCOPE_FALLBACK_TOKENS` sets a separate fallback of 16384 for the exact model ID `dashscope`. A known gateway limit always takes precedence. In all four managed Web presets, the compactor reserves an additional 16384 tokens for `agentos/dashscope`. See the [compaction threshold calculation](../../docs/postmortem/0005-managed-dashscope-compaction.md). Internal model TLS trust is a gateway deployment responsibility; add the model CA through Ansible rather than disabling certificate verification.
+The runtime combines scoped `/v1/models` visibility with `/model/info` capacity metadata. A logical group uses the smallest known deployment output cap. The managed image sets `AGENTOS_HARNESS_MAX_OUTPUT_TOKENS` to 16384 for every chat alias without a declared output cap. Set a positive integer to override this fallback. A standalone runtime defaults to 4096. Context windows and output limits are independent. The four managed Web presets reserve 4096 additional tokens for compaction and cap summaries at 16384. See the [migration guide](../../docs/upgrade-guide/v0.2.3-alpha.4/agentos-output-budget/guide.md) and [compaction threshold calculation](../../docs/postmortem/0005-managed-dashscope-compaction.md). Internal model TLS trust is a gateway deployment responsibility; add the model CA through Ansible rather than disabling certificate verification.
 
 The AgentOS overlay disables DeepSeek account UI and Session-log upload and keeps the default plugin catalog available.
