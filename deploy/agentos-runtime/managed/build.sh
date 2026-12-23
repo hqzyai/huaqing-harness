@@ -12,7 +12,9 @@ inputs=$2
 ctx=$3
 [[ "$agentos" = /* && "$inputs" = /* && "$ctx" = /* ]]
 revision=$(git rev-parse --verify HEAD)
-runtime=f72e61dc7cd9fbd8cf710f563af5e09824230c30
+runtime=$(cat deploy/agentos-runtime/managed/runtime-revision)
+[[ "$runtime" =~ ^[0-9a-f]{40}$ ]]
+test "$(git -C "$agentos" rev-parse --verify "$runtime^{commit}")" = "$runtime"
 test "$(git branch --show-current)" = feat/xasp-custom
 test -z "$(git status --porcelain)"
 test "$(git ls-remote --exit-code origin refs/heads/feat/xasp-custom | cut -f1)" = "$(git rev-parse origin/feat/xasp-custom)"
@@ -21,8 +23,16 @@ mkdir "$ctx"
 mkdir "$ctx"/{src,agentos,inputs}
 git archive "$revision" -- . ':!apps/desktop/.env*' | tar -xf - -C "$ctx/src"
 git -C "$agentos" archive "$runtime" -- deploy/managed_assets.py \
-  deploy/harness-runtime/{assets,managed,observe,events,install}.mjs | tar -xf - -C "$ctx/agentos"
+  deploy/harness-runtime/{assets,managed,observe,events,install,managed.test,image.test}.mjs | tar -xf - -C "$ctx/agentos"
 managed="$ctx/src/deploy/agentos-runtime/managed"
+mkdir "$ctx/agentos/checks"
+mv "$ctx"/agentos/deploy/harness-runtime/*.test.mjs "$ctx/agentos/checks/"
+(
+  cd "$ctx/agentos/deploy/harness-runtime"
+  git apply --check --whitespace=error "$managed/recognition-relay.patch"
+)
+(cd "$ctx" && shasum -a 256 src/deploy/agentos-runtime/managed/runtime-revision \
+  agentos/deploy/managed_assets.py agentos/deploy/harness-runtime/*.mjs agentos/checks/*.test.mjs > runtime.sha256)
 for lock in "$managed"/{core,addons,knowledge}.sha256; do
   while read -r hash file; do
     [[ $hash =~ ^[a-f0-9]{64}$ && $file =~ ^[a-z0-9.-]+$ ]]

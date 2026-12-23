@@ -20,6 +20,8 @@ const image = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAA
 let searchAdvertised = false;
 let receivedImage = false;
 let receivedBudget;
+const knowledgeEnabled = knowledge && !optedOut;
+let knowledgeAdvertised;
 const fallbackRoute = 'renamed-chat-group';
 const server = http.createServer(async (req, res) => {
   if (req.url === '/v1/chat/completions') {
@@ -27,7 +29,10 @@ const server = http.createServer(async (req, res) => {
     for await (const part of req) parts.push(part);
     const request = JSON.parse(Buffer.concat(parts).toString());
     if (request.tools?.some(tool => tool.function.name === 'session_search')) searchAdvertised = true;
-    if (request.model === fallbackRoute && request.tools?.length) receivedBudget = request.max_tokens;
+    if (request.model === fallbackRoute && request.tools?.length) {
+      receivedBudget = request.max_tokens;
+      knowledgeAdvertised = request.tools.some(tool => tool.function.name.endsWith('_list_knowledge_bases'));
+    }
     if (request.model === 'dashscope' && request.messages.some(message => message.role === 'user'
       && Array.isArray(message.content) && message.content.some(part => part.type === 'image_url'
         && part.image_url.url === 'data:image/png;base64,' + image))) receivedImage = true;
@@ -144,6 +149,10 @@ async function launch(second) {
     AGENTOS_AGENT_INSTANCE_ID: 'smoke',
     AGENTOS_HARNESS_PUBLIC_URL: 'http://127.0.0.1:9119/api/agent-instances/smoke/web/',
   };
+  if (knowledgeEnabled) {
+    env.KNOWLEDGE_API_KEY = 'local-knowledge';
+    env.KNOWLEDGE_BASE_URL = 'http://127.0.0.1:' + server.address().port;
+  }
   const child = cp.spawn(process.execPath, ['/opt/agentos-harness/start.mjs'], {
     env,
     stdio: ['ignore', 'inherit', 'inherit'],
@@ -235,6 +244,10 @@ async function launch(second) {
       assert.equal(result.reason, 'idle');
       assert.equal(searchAdvertised, searchEnabled);
       assert.equal(receivedBudget, Number(process.env.AGENTOS_HARNESS_MAX_OUTPUT_TOKENS || 16384));
+      if (knowledge) {
+        assert.equal(knowledgeAdvertised, knowledgeEnabled);
+        console.log('PASS knowledge tools', existing ? 'upgrade' : 'fresh', knowledgeAdvertised);
+      }
       console.log('PASS managed output fallback after catalog refresh', receivedBudget);
     }
     if (!second) {

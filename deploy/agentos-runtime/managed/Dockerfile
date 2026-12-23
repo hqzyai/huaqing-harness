@@ -46,7 +46,8 @@ RUN --network=none --mount=type=bind,from=build,source=/src,target=/src \
 WORKDIR /opt/data
 ENTRYPOINT ["/usr/bin/tini", "--", "node", "/opt/agentos-harness/start.mjs"]
 ARG SOURCE_COMMIT
+ARG RUNTIME_COMMIT
 LABEL org.opencontainers.image.revision=$SOURCE_COMMIT \
-      com.hqzyai.agentos.harness-runtime.revision=f72e61dc7cd9fbd8cf710f563af5e09824230c30 \
+      com.hqzyai.agentos.harness-runtime.revision=$RUNTIME_COMMIT \
       com.hqzyai.dsh.plugins="dc794703904d33fceb7737842e77d2002dc44723" \
       com.hqzyai.dsh.knowledge="9ff74a2718bc765ef49efea7305b8c2fbb2e94987dce2c3526ab05ee5e6b56fc"

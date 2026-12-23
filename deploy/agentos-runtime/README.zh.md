@@ -44,6 +44,10 @@ docker image inspect --format '{{.Id}} {{index .Config.Labels "org.opencontainer
 
 异机构建时，执行第二条命令前将整个构建目录传至 Docker 主机。BuildKit 使用 Node 24.22.3 与 pnpm 11.28.5 编译 Host 和 Web。可选的 `NODE_IMAGE` 必须提供干净的 Bookworm 工具链。构建时将镜像中工作区的 JavaScript 与编译结果逐项比对，单独核对托管凭据锁适配，并执行聊天界面的 OCR 回执判断。无正文的成功回执隐藏，错误和识别正文保留。
 
+构建脚本按 `managed/runtime-revision` 中的提交导出适配层和测试，并写入镜像标签 `com.hqzyai.agentos.harness-runtime.revision`。Docker 主机需提前准备同版本的 BFF 镜像 `hqzyai/agentos-server:xasp-<提交>`，也可设置 `BFF_IMAGE` 指向提交标签一致的本地镜像。断网验收使用该镜像中的 Skill 打包逻辑和内存存储。在本目录运行 `bash managed/accept.sh "$tag" "$context/agentos/checks"` 可复验。
+
+资产分发通过 `/drain/assets` 在任务间隙排空，允许空闲对话页保持连接。正在执行的对话轮次、后台任务和模型请求仍会阻止分发。取消后用 `/resume` 恢复。普通 `/drain` 仍等待对话页断开。独立的 `agentos-rollout` 提供方从本代目录加载全部指定技能后，启动器才会写入回执。
+
 最终镜像通过隔离启动、配置迁移、沙箱、安装、[分片上传](../../packages/client/file-upload/README.zh.md)、模型和额度检查后才打标签。托管 Web 加载简体中文回复指令、平台技能和工作区的 `.agentos/skills/` 与 `.agentos/plugins/`。员工界面、消息和产物预览直接使用 Web 配置内的本次编译结果，原有分发包保留在数据卷中。
 
 托管代理将预装 ASR 和专用 OCR 工具的 multipart 请求转发给实例网关。镜像离线验收使用本地模拟服务核对文件字节、模型名、返回文本和错误状态。部署后，上传一段内容已知的 WAV 录音并要求转写，对照录音检查 `agentos_asr` 的工具结果和对话回复。

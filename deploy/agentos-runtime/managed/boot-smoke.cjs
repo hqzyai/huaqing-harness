@@ -2,7 +2,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { execFileSync, spawn } = require('node:child_process');
+const { execFileSync, spawnSync, spawn } = require('node:child_process');
 const { once } = require('node:events');
 const { setTimeout: wait } = require('node:timers/promises');
 const { createServer } = require('node:http');
@@ -11,17 +11,111 @@ const root = 'http://127.0.0.1:9119/';
 const sha = value => createHash('sha256').update(value).digest('hex');
 const home = '/opt/data/harness';
 const skill = 'central-test';
-const asset = execFileSync('python3', ['-IBc', `
-import sys, zipfile, io
-b = io.BytesIO()
-with zipfile.ZipFile(b,'w') as z:
-    z.writestr('SKILL.md', '---\\nname: central-test\\ndescription: Synthetic central skill\\n---\\n\\nFixture.\\n')
-sys.stdout.buffer.write(b.getvalue())
-`]);
-function snapshot(base) {
-  const entry = {enabled:true, key:skill, kind:'skill', sha256:sha(asset), size:asset.length};
-  const data = {entries:[entry], instance_id:'test', profile_id:'test-profile', runtime:'dsh'};
-  return JSON.stringify({...data, generation:sha(JSON.stringify(data)), downloads:{[sha(asset)]:base+'/asset'}});
+const { archive, snapshot } = JSON.parse(process.env.ROLLOUT_FIXTURE);
+delete process.env.ROLLOUT_FIXTURE;
+const asset = Buffer.from(archive, 'base64');
+const { downloads, ...manifest } = snapshot;
+const { generation } = manifest;
+const assetRoot = '/run/agentos-assets/' + generation;
+const workspace = home + '/workspace/.agentos';
+const pluginDir = workspace + '/plugins/fixture-kit';
+const model = { started: Promise.withResolvers(), release: Promise.withResolvers() };
+const tool = { started: Promise.withResolvers(), release: Promise.withResolvers() };
+
+async function verifySkills(sessionId) {
+  const { skills } = await rpc('skills/list', { request: { sessionId } });
+  const dir = assetRoot + '/skills/' + skill;
+  for (const [name, location] of [
+    [skill, dir], ['local-test', workspace + '/skills/local-test'],
+    ['plugin-test', pluginDir + '/skills/plugin-test'], ['dsh-pdf-reader', workspace + '/skills/dsh-pdf-reader'],
+  ]) {
+    assert.deepEqual(skills.filter(s => s.name === name).map(s => s.path), [location + '/SKILL.md'], name);
+  }
+  assert.equal(skills.find(s => s.name === skill).description, 'Synthetic central skill');
+  assert.deepEqual(manifest.entries, [{
+    kind: 'skill', key: skill, version: '1.2.3', enabled: true, size: asset.length, sha256: sha(asset),
+  }]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(assetRoot + '/manifest.json')), manifest);
+  assert.deepEqual(fs.readFileSync(assetRoot + '/objects/' + sha(asset)), asset);
+  assert.match(fs.readFileSync(dir + '/SKILL.md', 'utf8'), /Rollout fixture\./);
+  assert.equal(fs.readFileSync(dir + '/references/guide.txt', 'utf8'), '分发附件\n');
+  assert.deepEqual(fs.readFileSync(dir + '/assets/icon.bin'), Buffer.from(Array.from({length:256}, (_, i) => i)));
+  assert.equal(fs.readFileSync('/run/agentos-assets/current', 'utf8'), generation);
+  // The parent publishes the receipt only after the child checks the winning provider and content.
+  for (let i = 0; i < 100 && !fs.existsSync('/run/agentos-assets/receipt.json'); i++) await wait(100);
+  const receipt = JSON.parse(execFileSync('python3', ['-I', '/opt/agentos-assets.py', 'receipt']));
+  assert.deepEqual(receipt, {generation, ok:true});
+  console.log('PASS BFF rollout 1.2.3, default, employee and plugin skills', dir, JSON.stringify(receipt));
+}
+
+function control(path) {
+  return new Promise((resolve, reject) => {
+    const request = require('node:http').request({
+      socketPath: '/run/agentos-config/harness.sock', method: 'POST', path, signal: AbortSignal.timeout(5000),
+    }, async response => {
+      const body = await new Response(response).json();
+      assert.equal(response.statusCode, 200);
+      resolve(body.ok);
+    });
+    request.on('error', reject);
+    request.end();
+  });
+}
+
+async function drains(sessionId) {
+  const [modulePath] = fs.globSync('/opt/dsh/node_modules/.pnpm/ws@*/node_modules/ws');
+  const WebSocket = require(modulePath);
+  const pages = ['', '?client=web'].map(query => new WebSocket('ws://127.0.0.1:9119/api/remote.mux' + query));
+  async function ping() {
+    for (const page of pages) {
+      const reply = once(page, 'pong', {signal: AbortSignal.timeout(5000)});
+      page.ping('alive');
+      assert.equal((await reply)[0].toString(), 'alive');
+    }
+  }
+  const drain = () => spawnSync('python3', ['-I', '/opt/agentos-assets.py', 'drain'], {timeout: 6000}).status;
+  async function resume() {
+    assert.equal((await fetch(root)).status, 503);
+    execFileSync('python3', ['-I', '/opt/agentos-assets.py', 'resume']);
+    await ping();
+  }
+  try {
+    await Promise.all(pages.map(page => once(page, 'open', {signal: AbortSignal.timeout(5000)})));
+    await ping();
+    assert.equal(await control('/drain'), false);
+    for (let i = 0; i < 3; i++) {
+      assert.equal(drain(), 0);
+      await resume();
+    }
+    console.log('PASS ordinary drain protected, 2 idle pages x 3 asset drains, 503 and resume with pong');
+    await rpc('session/prompt', {request: {requestId:crypto.randomUUID(), sessionId, mode:'queue',
+      content: [{type:'text', text:'rollout-busy-probe'}]}});
+    for (const [name, gate] of [['model', model], ['knowledge tool', tool]]) {
+      const timeout = AbortSignal.timeout(20000);
+      await Promise.race([gate.started.promise, once(timeout, 'abort').then(() => assert.fail('No ' + name))]);
+      assert.equal(drain(), 3);
+      await ping();
+      gate.release.resolve();
+      console.log('PASS busy', name, 'rejected asset drain and preserved both connections');
+    }
+    assert.equal((await rpc('session/wait', {request: {sessionId, timeoutMs:30000}})).reason, 'idle');
+    const {records} = await rpc('session/events', {request:{address:{kind:'session',sessionId}}});
+    assert.match(JSON.stringify(records.findLast(r => r.event.type === 'assistant/message')), /knowledge-confirmed/);
+    for (let i = 0; ; i++) {
+      const status = drain();
+      if (status === 0) break;
+      assert.equal(status, 3);
+      assert(i < 40, 'Still busy after turn/end');
+      await wait(100);
+    }
+    await resume();
+    assert.equal(await control('/drain'), false);
+    console.log('PASS drain retry after turn/end without closing either page');
+  } finally {
+    model.release.resolve();
+    tool.release.resolve();
+    for (const page of pages) page.terminate();
+  }
 }
 
 async function locks() {
@@ -57,23 +151,48 @@ async function locks() {
 
 let denied = true;
 let calls = 0;
-const server = createServer((req,res) => {
+let asked = false;
+const server = createServer(async (req,res) => {
   const json = (data,status=200) => res.writeHead(status,{'content-type':'application/json'}).end(JSON.stringify(data));
   if (req.url === '/asset') return res.end(asset);
+  const url = new URL(req.url, root);
+  if (url.pathname === '/api/v1/knowledge-bases') {
+    assert.equal(req.method, 'GET');
+    assert.equal(url.searchParams.get('resource_urls'), 'public');
+    assert.equal(req.headers['x-api-key'], 'test-kb');
+    tool.started.resolve();
+    await tool.release.promise;
+    return json({success:true, data:[{id:'kb1', name:'knowledge-marker'}]});
+  }
   if (req.headers.authorization !== 'Bearer synthetic') return json({},401);
   if (req.url === '/v1/chat/completions') calls++;
   if (denied) return json({error:{type:'budget_exceeded'}},429);
   if (req.url === '/v1/models') return json({data:[{id:'chat-test',mode:'chat'}]});
   if (req.url === '/model/info') return json({data:[]});
   if (req.url !== '/v1/chat/completions') return json({},404);
-  req.resume();
+  const request = await new Response(req).json();
+  const messages = JSON.stringify(request.messages);
+  const probe = messages.includes('rollout-busy-probe') && request.tools?.length;
+  const call = probe && !asked;
+  if (call) {
+    asked = true;
+    model.started.resolve();
+    await model.release.promise;
+  }
   res.writeHead(200,{'content-type':'text/event-stream'});
   const chunk = (delta,finish_reason) => res.write('data: '+JSON.stringify({
     id:'chatcmpl-test', model:'chat-test', object:'chat.completion.chunk', created:1,
     choices:[{index:0,delta,finish_reason}],
   })+'\n\n');
-  chunk({role:'assistant',content:'recovered'},null);
-  chunk({},'stop');
+  if (call) {
+    const name = request.tools.find(t => t.function.name.endsWith('_list_knowledge_bases'))?.function.name;
+    assert(name);
+    chunk({role:'assistant',tool_calls:[{index:0,id:'kb_probe',type:'function',function:{name,arguments:'{}'}}]},null);
+    chunk({},'tool_calls');
+  } else {
+    chunk({role:'assistant',content:messages.includes('knowledge-marker') ? 'knowledge-confirmed' : 'recovered'},null);
+    chunk({},'stop');
+  }
   res.end('data: [DONE]\n\n');
 });
 async function rpc(method,args={}) {
@@ -86,18 +205,23 @@ async function run() {
   assert(!fs.existsSync(home));
   fs.mkdirSync(home);
   await locks();
-  const local = home + '/workspace/.agentos/skills/local-test';
+  const local = workspace + '/skills/local-test';
+  fs.mkdirSync(pluginDir + '/skills/plugin-test', {recursive:true});
+  fs.writeFileSync(pluginDir + '/plugin.json', '{}');
+  fs.writeFileSync(pluginDir + '/skills/plugin-test/SKILL.md', '---\nname: plugin-test\ndescription: Plugin skill\n---\n\nPlugin.\n');
   fs.mkdirSync(local,{recursive:true});
   fs.writeFileSync(local+'/SKILL.md','---\nname: local-test\ndescription: Synthetic local skill\n---\n\nFixture.\n');
-  for (const dir of [home,home+'/workspace',home+'/workspace/.agentos',home+'/workspace/.agentos/skills',local]) {
+  for (const dir of [home,home+'/workspace',home+'/workspace/.agentos',workspace+'/skills',local,workspace+'/plugins']) {
     fs.chownSync(dir,1000,1000);
   }
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
   const base='http://127.0.0.1:'+server.address().port;
+  downloads[sha(asset)] = base + '/asset';
   const child=spawn(process.execPath,['/opt/agentos-harness/start.mjs'],{env:{
     ...process.env, OPENAI_API_KEY:'synthetic', OPENAI_BASE_URL:base+'/v1',
-    AGENTOS_AGENT_INSTANCE_ID:'test', AGENT_PROFILE_ID:'test-profile', AGENTOS_ASSET_SNAPSHOT:snapshot(base),
+    AGENTOS_AGENT_INSTANCE_ID:'test', AGENT_PROFILE_ID:'test-profile', AGENTOS_ASSET_SNAPSHOT:JSON.stringify(snapshot),
+    KNOWLEDGE_BASE_URL:base, KNOWLEDGE_API_KEY:'test-kb',
     AGENTOS_HARNESS_PUBLIC_URL:root+'api/agent-instances/test/web/',
   },stdio:['ignore','inherit','inherit']});
   const exit=once(child,'exit');
@@ -120,10 +244,7 @@ async function run() {
       const {records}=await rpc('session/events',{request:{address:{kind:'session',sessionId}}});
       return {end:records.findLast(r=>r.event.type==='turn/end').event.data.reason,answer:JSON.stringify(records.findLast(r=>r.event.type==='assistant/message')?.event.data)};
     }
-    const names=(await rpc('skills/list',{request:{sessionId}})).skills.map(s=>s.name);
-    for (const name of [skill,'local-test','dsh-pdf-reader']) assert(names.includes(name), name);
-    assert(fs.existsSync('/run/agentos-assets/receipt.json'));
-    console.log('PASS central, local and bundled skills');
+    await verifySkills(sessionId);
     const blocked=await rpc('models/catalog',{force:true});
     assert.deepEqual(blocked.groups,[]);
     assert.match(blocked.failures[0].message,/额度/);
@@ -135,6 +256,7 @@ async function run() {
     assert.equal(restored.groups[0].models[0].id,'chat-test');
     assert.match((await prompt('retry')).answer,/recovered/);
     console.log('PASS quota boot, blocked inference and same-session recovery');
+    await drains(sessionId);
   } finally {
     if(child.exitCode===null)child.kill('SIGTERM');
     const timer=setTimeout(()=>child.kill('SIGKILL'),5000);
