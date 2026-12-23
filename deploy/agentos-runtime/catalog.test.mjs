@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CatalogQuotaError, modelCatalog, discoverModels } from './catalog.mjs';
+import { initialModels, CatalogQuotaError, modelCatalog, discoverModels } from './catalog.mjs';
 import { employeeProfileRows, gatewayProfile, presentSnapshotByteLimit } from './profile.mjs';
 
 test('logical models use the smallest known deployment limit and exclude unscoped models', () => {
@@ -184,4 +184,23 @@ test('explicit chat modes still work when only optional model limits are over bu
     url.endsWith('/models') ? Response.json({ data: [{ id: 'chat', mode: 'chat', max_output_tokens: 1024 }] })
       : Response.json({ error: { type: 'budget_exceeded' } }, { status: 429 }));
   assert.deepEqual(models, [{ id: 'chat', name: 'chat', maxTokens: 1024 }]);
+});
+
+test('boot admits quota denial but rejects invalid keys, throttling and missing chat access', async () => {
+  const boot = response => initialModels('https://gateway.test/v1', 'test', 16384, async () => response);
+  for (const status of [402, 429]) {
+    const result = await boot(Response.json({error:{type:'budget_exceeded'}}, {status}));
+    assert.deepEqual(result, []);
+    const overlay = gatewayProfile(result, 'https://gateway.test/v1', 'preferred', {cacheMs: 1000});
+    assert.equal(overlay.find(row => row.id === 'agent-default-model').disabled, true);
+    assert.equal(overlay.find(row => row.insert).insert[0].config.preferred, 'preferred');
+  }
+  for (const status of [401, 403, 429, 503]) {
+    await assert.rejects(boot(Response.json({error:{type:'rate_limit_exceeded'}}, {status})), /discovery failed/);
+  }
+  await assert.rejects(boot(Response.json({data:[]})), /No conversation models/);
+  const models = await initialModels('https://gateway.test/v1', 'test', 16384, async url =>
+    url.endsWith('/models') ? Response.json({data:[{id:'hidden'}]})
+      : Response.json({error:{code:'insufficient_quota'}}, {status:429}));
+  assert.deepEqual(models, []);
 });

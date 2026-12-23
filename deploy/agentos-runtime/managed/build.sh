@@ -19,7 +19,7 @@ cp drop/{client.js,index.js,package.json,configure.mjs,handler.mjs,safe.py,sandb
 cp core.sha256 addons.sha256 "$ctx/inputs/"
 cp "$inputs/core.tgz" "$ctx/inputs/"
 if [[ "$target" = current ]]; then
-  cp ../catalog.mjs ../live-catalog.mjs install-composer.mjs install-upload.mjs install-compaction.mjs "$ctx/"
+  cp ../catalog.mjs ../live-catalog.mjs install-composer.mjs install-upload.mjs install-compaction.mjs install-startup.mjs credential-owner.mjs "$ctx/"
   for entry in client index; do
     cp "../../../packages/client/file-upload/lib/$entry.js" "$ctx/upload-$entry.js"
   done

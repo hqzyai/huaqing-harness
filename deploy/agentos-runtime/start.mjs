@@ -1,4 +1,4 @@
-import { discoverModels } from './catalog.mjs';
+import { initialModels } from './catalog.mjs';
 import { employeeProfileRows, gatewayProfile, presentSnapshotByteLimit, sessionRegistrationRows } from './profile.mjs';
 import { chown, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -25,8 +25,7 @@ const presentSnapshot = employeeRows.length === 0 ? '' : JSON.stringify({
   directory: workspace,
   maxTotalBytes: presentSnapshotByteLimit(process.env.AGENTOS_HARNESS_PRESENT_MAX_TOTAL_BYTES),
 });
-const models = await discoverModels(base, key, fallbackMaxTokens, fetch, undefined, visionModels);
-if (models.length === 0) throw new Error('No conversation models available to this AgentOS virtual key');
+const models = await initialModels(base, key, fallbackMaxTokens, fetch, undefined, visionModels);
 await mkdir(workspace, { recursive: true });
 const uid = process.getuid() === 0 ? 1000 : process.getuid();
 const gid = process.getgid() === 0 ? 1000 : process.getgid();

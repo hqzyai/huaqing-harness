@@ -62,7 +62,13 @@ async function load() {
   const patchIndex = process.argv.indexOf('--patch');
   if (patchIndex < 0) throw Error('Missing Web profile patch');
   const temp = dirname(process.argv[patchIndex+1]);
-  const skillDirs = new Set([skills]);
+  const profile = JSON.parse(readFileSync(process.argv[patchIndex+1], 'utf8'));
+  const skillDirs = new Set();
+  for (const row of profile) {
+    if (row.id !== 'skill-filesystem' || row.config?.providerName !== 'agentos-managed') continue;
+    for (const dir of row.config.customSkillDirs) skillDirs.add(dir);
+  }
+  skillDirs.add(skills);
   const entries = [], rows = [], patches = [], seen = new Set();
   const json = file => JSON.parse(readFileSync(file, 'utf8'));
   const register = (key, name, config) => {

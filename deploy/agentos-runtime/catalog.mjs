@@ -92,3 +92,16 @@ export async function discoverModels(base, key, fallbackMaxTokens, request = fet
   }
   return modelCatalog(listing, details, fallbackMaxTokens, visionModels);
 }
+
+/** Start offline only for an explicit budget refusal. All other boot checks stay mandatory. */
+export async function initialModels(...args) {
+  try {
+    const models = await discoverModels(...args);
+    if (!models.length) throw new Error('No conversation models available to this AgentOS virtual key');
+    return models;
+  } catch (error) {
+    if (!(error instanceof CatalogQuotaError)) throw error;
+    console.warn('AgentOS catalog quota exhausted at startup. Waiting for a scoped catalog refresh.');
+    return [];
+  }
+}

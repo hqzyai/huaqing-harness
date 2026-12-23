@@ -15,7 +15,7 @@ export function gatewayProfile(models, base, preferred, liveCatalog) {
   { id: 'llm-deepseek', disabled: true },
   { id: 'llm-deepseek-account', disabled: true },
   { id: 'credentials', config: { readOnlyEnvironmentRefs: [GATEWAY_KEY_REF] } },
-  { id: 'agent-default-model', config: {
+  liveCatalog && !models.length ? { id: 'agent-default-model', disabled: true } : { id: 'agent-default-model', config: {
     provider: 'agentos',
     model: models.some(model => model.id === preferred) ? preferred : (models[0]?.id ?? ''),
   } },
@@ -25,7 +25,7 @@ export function gatewayProfile(models, base, preferred, liveCatalog) {
   ...(liveCatalog ? [{ insert: [{
     id: 'agentos-live-catalog',
     name: new URL('./live-catalog.mjs', import.meta.url).href,
-    config: { ...liveCatalog, models, base },
+    config: { ...liveCatalog, models, base, preferred },
   }] }] : []),
 ];
 }
