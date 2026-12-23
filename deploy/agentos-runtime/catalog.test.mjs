@@ -12,6 +12,19 @@ test('logical models use the smallest known deployment limit and exclude unscope
   assert.deepEqual(models, [{ id: 'dashscope', name: 'dashscope', maxTokens: 16384, contextWindow: 64000 }]);
 });
 
+test('model display names preserve the request alias and fall back when blank', () => {
+  const models = modelCatalog({ data: [
+    { id: 'listed', mode: 'chat', display_name: ' Listed model ' },
+    { id: 'projected', mode: 'chat' },
+    { id: 'fallback', mode: 'chat', display_name: ' ' },
+  ] }, { data: [
+    { model_name: 'projected', model_info: { agentos_model_group_display_name: 'Projected model' } },
+  ] });
+  assert.deepEqual(models.map(({ id, name }) => [id, name]), [
+    ['listed', 'Listed model'], ['projected', 'Projected model'], ['fallback', 'fallback'],
+  ]);
+});
+
 test('listing limits are honored and unknown outputs use a bounded fallback', () => {
   assert.deepEqual(modelCatalog({ data: [null, { id: 'known', mode: 'chat', max_output_tokens: 32768 },
     { id: 'unknown', mode: 'chat' }, { id: 'unknown', mode: 'chat' }] }, undefined), [

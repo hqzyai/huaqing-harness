@@ -25,7 +25,9 @@ export function modelCatalog(listing, details, fallbackMaxTokens = 4096, visionM
     const refused = entry.supports_vision === false || deployments.some(row => row.supports_vision === false);
     const vision = !refused && (visionModels.includes(entry.id) || entry.supports_vision === true
       || (deployments.length > 0 && deployments.every(row => row.supports_vision === true)));
-    return [{ id: entry.id, name: entry.id, maxTokens: output ?? (entry.id === 'dashscope' ? dashscopeFallback : fallbackMaxTokens),
+    const displayName = [entry.display_name, ...deployments.map(row => row.agentos_model_group_display_name)]
+      .find(value => typeof value === 'string' && value.trim());
+    return [{ id: entry.id, name: displayName?.trim() ?? entry.id, maxTokens: output ?? (entry.id === 'dashscope' ? dashscopeFallback : fallbackMaxTokens),
       ...(vision ? { input: ['text', 'image'] } : {}),
       ...(context === undefined ? {} : { contextWindow: context }) }];
   });
