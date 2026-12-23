@@ -152,26 +152,17 @@ test('a configured chat group fills missing vision metadata but cannot override 
   assert.deepEqual(inputs(), [undefined]);
 });
 
-test('managed dashscope fallback applies only when no output limit is declared', () => {
-  const key = 'AGENTOS_HARNESS_DASHSCOPE_FALLBACK_TOKENS';
-  const previous = process.env[key];
-  const listing = { data: ['dashscope', 'dashscope-alt'].map(id => ({ id, mode: 'chat' })) };
-  const caps = details => modelCatalog(listing, details, 4096).map(row => row.maxTokens);
-  try {
-    delete process.env[key];
-    assert.deepEqual(caps(), [4096, 4096]);
-    process.env[key] = '16384';
-    assert.deepEqual(caps(), [16384, 4096]);
-    for (const cap of [2048, 32768]) {
-      assert.deepEqual(caps({ data: [{ model_name: 'dashscope', model_info: { max_output_tokens: cap } }] }), [cap, 4096]);
-    }
-    for (const invalid of ['0', '1.5', 'x']) {
-      process.env[key] = invalid;
-      assert.throws(() => caps(), /AGENTOS_HARNESS_DASHSCOPE_FALLBACK_TOKENS/);
-    }
-  } finally {
-    if (previous === undefined) delete process.env[key];
-    else process.env[key] = previous;
+test('all aliases share the fallback only when no output cap is known', () => {
+  const listing = { data: ['dashscope', 'renamed', 'another-group'].map(id =>
+    ({ id, mode: 'chat', max_input_tokens: 1000000 })) };
+  const routes = { data: [
+    { model_name: 'renamed', model_info: { max_output_tokens: 32768 } },
+    { model_name: 'another-group', model_info: { max_tokens: 2048 } },
+  ] };
+  for (const fallback of [16384, 8192]) {
+    const caps = details => modelCatalog(listing, details, fallback).map(row => row.maxTokens);
+    assert.deepEqual(caps(undefined), [fallback, fallback, fallback]);
+    assert.deepEqual(caps(routes), [fallback, 32768, 2048]);
   }
 });
 

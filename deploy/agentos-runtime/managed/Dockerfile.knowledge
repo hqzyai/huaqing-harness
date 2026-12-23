@@ -1,4 +1,6 @@
 FROM hqzyai/agentos-runtime-harness:ws01-f72e61d-compact-a4047806-upload-8f0f5189e9
+ENV AGENTOS_HARNESS_MAX_OUTPUT_TOKENS=16384
+RUN --mount=type=bind,source=.,target=/build node /build/install-compaction.mjs
 COPY catalog.mjs live-catalog.mjs addons.mjs seed-plugins.mjs /opt/agentos-harness/
 RUN --mount=type=bind,source=inputs,target=/inputs \
     set -eu; cd /inputs; sha256sum -c addons.sha256; \

@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.3-alpha.4/agentos-output-budget/guide.md
+/:
+  en: acd263f08a029cad
+  zh: 9f062665f74a055d
+/managed-agentos-images-share-one-output-fallback:
+  en: b0ff808103a2362c
+  zh: c78288bcd3d7233c
+/managed-agentos-images-share-one-output-fallback/change:
+  en: 234f3790142a44b5
+  zh: 5f99c52329e1d544
+/managed-agentos-images-share-one-output-fallback/migration:
+  en: 085378135937622d
+  zh: 2a17064160c17f3a

@@ -8,7 +8,7 @@ archive=${2:?absolute path of the dsh-knowledge tarball}
 mkdir "$out"
 mkdir "$out/inputs"
 cp Dockerfile.knowledge "$out/Dockerfile"
-cp ../catalog.mjs ../live-catalog.mjs addons.mjs seed-plugins.mjs "$out/"
+cp ../catalog.mjs ../live-catalog.mjs addons.mjs seed-plugins.mjs install-compaction.mjs "$out/"
 # The pinned host resolves the LLM package under its original scope.
 sed 's|"@hqzyai/dsh-llm"|"@deepseek-ai/dsh-llm"|g' ../../../packages/boot/plugin-manager/lib/index.js > "$out/inputs/manager.js"
 grep -q '"@deepseek-ai/dsh-llm"' "$out/inputs/manager.js"

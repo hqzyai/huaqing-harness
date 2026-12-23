@@ -15,11 +15,14 @@ const home = '/opt/data/harness',
 const url = 'http://127.0.0.1:9119/api/';
 const image = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
 let receivedImage = false;
+let receivedBudget;
+const fallbackRoute = 'renamed-chat-group';
 const server = http.createServer(async (req, res) => {
   if (req.url === '/v1/chat/completions') {
     const parts = [];
     for await (const part of req) parts.push(part);
     const request = JSON.parse(Buffer.concat(parts).toString());
+    if (request.model === fallbackRoute && request.tools?.length) receivedBudget = request.max_tokens;
     if (request.model === 'dashscope' && request.messages.some(message => message.role === 'user'
       && Array.isArray(message.content) && message.content.some(part => part.type === 'image_url'
         && part.image_url.url === 'data:image/png;base64,' + image))) receivedImage = true;
@@ -36,7 +39,7 @@ const server = http.createServer(async (req, res) => {
     JSON.stringify({
       data:
         req.url === '/v1/models'
-          ? [{ id: 'dashscope', max_output_tokens: 8192 }]
+          ? [{ id: 'dashscope', max_output_tokens: 8192 }, { id: fallbackRoute, mode: 'chat', max_input_tokens: 1000000 }]
           : [{ model_name: 'dashscope', model_info: { mode: 'chat', supports_vision: null } }],
     }),
   );
@@ -202,6 +205,16 @@ async function launch(second) {
       } });
       await waitFor(() => receivedImage);
       console.log('PASS dashscope received the PNG after catalog refresh');
+      const { sessionId: fresh } = await rpc('session/create', { request: { agentPreset: 'standard' } });
+      await rpc('session/selectModel', { request: { sessionId: fresh, provider: 'agentos', model: fallbackRoute } });
+      await rpc('session/prompt', { request: {
+        requestId: crypto.randomUUID(), sessionId: fresh, mode: 'queue',
+        content: [{ type: 'text', text: 'Reply OK.' }],
+      } });
+      const result = await rpc('session/wait', { request: { sessionId: fresh, timeoutMs: 30000 } });
+      assert.equal(result.reason, 'idle');
+      assert.equal(receivedBudget, Number(process.env.AGENTOS_HARNESS_MAX_OUTPUT_TOKENS || 16384));
+      console.log('PASS managed output fallback after catalog refresh', receivedBudget);
     }
     if (!second) {
       cp.execFileSync(process.execPath, ['/opt/agentos-harness/drop/sandbox.mjs'], {
