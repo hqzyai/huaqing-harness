@@ -1298,6 +1298,30 @@ it('streams pnpm output, reports the installation phases, and names the installe
   expect(changes).toEqual([{ reason: 'install' }, { reason: 'remove' }])
 })
 
+it('bounds failed install recovery by completion order and expiry', async () => {
+  const { manager } = await fixture('live', false, undefined, { installResultLimit: 1 })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  onTestFinished(() => { vi.useRealTimers() })
+  const first = 'first' as PluginInstallRequestId
+  const second = 'second' as PluginInstallRequestId
+  const result = await manager.installBundle('', { requestId: first })
+  expect(result.application).toBe('failed')
+  expect(await manager.waitForInstall(first)).toEqual(result)
+  const latest = await manager.installBundle('', { requestId: second })
+  expect(await manager.waitForInstall(first)).toBeNull()
+  vi.advanceTimersByTime(599999)
+  expect(await manager.waitForInstall(second)).toEqual(latest)
+  vi.advanceTimersByTime(1)
+  expect(await manager.waitForInstall(second)).toBeNull()
+})
+
+it('allows a profile to disable install recovery after completion', async () => {
+  const { manager } = await fixture('live', false, undefined, { installResultTtlMs: 0 })
+  const requestId = 'unretained' as PluginInstallRequestId
+  await manager.installBundle('', { requestId })
+  expect(await manager.waitForInstall(requestId)).toBeNull()
+})
+
 it('stops a run on request, restores the files, and answers not-running or too-late otherwise', async () => {
   const { ctx, manager, dir, bundle } = await fixture()
   const phases: PluginInstallProgress[] = []
@@ -1323,7 +1347,7 @@ it('stops a run on request, restores the files, and answers not-running or too-l
   expect(readFileSync(join(dir, 'package.json'), 'utf8')).toBe(before)
   const cancelled = await run
   expect(await recoveredCancellation).toEqual(cancelled)
-  expect(await manager.waitForInstall(requestId)).toBeNull()
+  expect(await manager.waitForInstall(requestId)).toEqual(cancelled)
   expect(cancelled).toMatchObject({ application: 'cancelled', changed: false, stage: 'install', packageResult: { exitCode: 1 } })
   expect(cancelled.error).toBeUndefined()
   expect(phases).toEqual([{ requestId, phase: 'installing', attempt: { registry: null, index: 1, total: 2 } }, { requestId, phase: 'cancelling' }])
@@ -1347,6 +1371,8 @@ it('stops a run on request, restores the files, and answers not-running or too-l
   expect(await manager.installBundle('late', { requestId })).toMatchObject({ application: 'applied', bundle: 'late' })
   expect(await tooLate).toEqual({ status: 'too-late' })
   expect(await recoveredApplication).toMatchObject({ application: 'applied', bundle: 'late' })
+  expect(await manager.waitForInstall(requestId)).toEqual(await recoveredApplication)
+  expect(await manager.cancelInstall(requestId)).toEqual({ status: 'not-running' })
   // A request aborted before its turn under the lock never starts pnpm.
   const early = manager.installBundle('never', { requestId })
   const queued = manager.installBundle('after', { requestId: '11111111-1111-4111-8111-111111111111' as PluginInstallRequestId })

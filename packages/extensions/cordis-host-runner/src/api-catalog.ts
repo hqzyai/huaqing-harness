@@ -3640,9 +3640,9 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: '@Remote async waitForInstall(requestId: PluginInstallRequestId): Promise<ChangeResult | null>',
-        description: 'Recover the result of an active installation without cancelling it.',
+        description: 'Recover an active or recently completed installation without cancelling it.',
         parameters: [{ name: 'requestId', description: 'The id supplied when installation started.' }],
-        returns: 'The installation\'s outcome after it settles, or null if no active request has that id. Completed results are not retained; null establishes neither success nor cancellation.',
+        returns: 'The original outcome, or null for an unknown, expired or evicted result.',
       },
       {
         signature: '@Remote async cancelInstall(requestId: PluginInstallRequestId): Promise<PluginInstallCancellation>',

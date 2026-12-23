@@ -3703,6 +3703,10 @@ export interface Config {
   pnpmCommand?: string
   /** Maximum retained package-operation diagnostic bytes. */
   outputBytes?: number
+  /** Milliseconds a settled install remains available for recovery. Zero disables retention. */
+  installResultTtlMs?: number
+  /** Maximum number of completed installations retained by this manager. */
+  installResultLimit?: number
   /** Maximum time to wait for another process's profile package operation. */
   lockWaitMs?: number
   /** Bound on one registry lookup an inspection runs, in milliseconds. */

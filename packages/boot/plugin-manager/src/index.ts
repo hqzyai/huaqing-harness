@@ -60,6 +60,10 @@ export interface Config {
   pnpmCommand?: string
   /** Maximum retained package-operation diagnostic bytes. */
   outputBytes?: number
+  /** Milliseconds a settled install remains available for recovery. Zero disables retention. */
+  installResultTtlMs?: number
+  /** Maximum number of completed installations retained by this manager. */
+  installResultLimit?: number
   /** Maximum time to wait for another process's profile package operation. */
   lockWaitMs?: number
   /** Bound on one registry lookup an inspection runs, in milliseconds. */
@@ -329,6 +333,8 @@ export class PluginManager extends TypertRemoteService {
   static Config: z<Config> = z.object({
     pnpmCommand: z.string().default('pnpm'),
     outputBytes: z.number().step(1).min(1).default(16384),
+    installResultTtlMs: z.natural().min(0).max(MAX_TIMER_DELAY_MS).default(600000),
+    installResultLimit: z.natural().min(1).default(64),
     lockWaitMs: z.number().step(1).min(0).default(120000),
     inspectTimeoutMs: z.number().step(1).min(1000).default(20000),
     githubConnectionTimeoutMs: z.number().step(1).min(1000).default(5000),
@@ -367,6 +373,9 @@ export class PluginManager extends TypertRemoteService {
   private readonly abort = new AbortController()
   /** Installations by request id, from their call until it settles. */
   private readonly installs = new Map<PluginInstallRequestId, InstallControl>()
+  private readonly completed = new Map<PluginInstallRequestId, { result: ChangeResult; expiry: NodeJS.Timeout }>()
+  private readonly installResultTtlMs: number
+  private readonly installResultLimit: number
   private readonly detail: BundleDetailOptions
   /**
    * Display metadata by module specifier and resolution base, for the runtime resolution in {@link metasResolution}.
@@ -396,12 +405,16 @@ export class PluginManager extends TypertRemoteService {
       fallbackRegistries: (config as Required<Config>).fallbackRegistries.map(normalizeRegistry),
     }
     const required = config as Required<Config>
+    this.installResultTtlMs = required.installResultTtlMs
+    this.installResultLimit = required.installResultLimit
     this.detail = {
       profile: this.profile, maxDocumentBytes: required.detailMaxBytes, maxImageBytes: required.detailImageMaxBytes,
       npmFileSources: required.detailNpmFileSources, timeoutMs: required.detailFetchTimeoutMs, lifetime: this.abort.signal,
     }
     ctx.effect(() => async () => {
       this.abort.abort()
+      for (const entry of this.completed.values()) clearTimeout(entry.expiry)
+      this.completed.clear()
       await Promise.allSettled([...this.packageOperations])
     }, 'plugin-manager: package cancellation')
     ctx.effect(() => installPluginReference(
@@ -1047,7 +1060,10 @@ export class PluginManager extends TypertRemoteService {
     const requestId = options?.requestId
     const control: InstallControl = { abort: new AbortController(), phase: 'installing', result: Promise.resolve(null) }
     const stopped = (): boolean => control.abort.signal.aborted || this.abort.signal.aborted
-    if (requestId !== undefined) this.installs.set(requestId, control)
+    if (requestId !== undefined) {
+      this.forgetInstall(requestId)
+      this.installs.set(requestId, control)
+    }
     const announce = (phase: PluginInstallProgress['phase'], attempt?: PluginInstallProgress['attempt']): void => {
       if (requestId !== undefined) this.ownerContext.emit('plugin-manager/install-state', { requestId, phase, ...attempt === undefined ? {} : { attempt } })
     }
@@ -1186,17 +1202,34 @@ export class PluginManager extends TypertRemoteService {
       })
     }, { stage: 'install', target: spec, enabled: options?.enabled !== false }, 'install')
     control.result = result
-    return result.finally(() => { if (requestId !== undefined) this.installs.delete(requestId) })
+    if (requestId === undefined) return result
+    return result.then((outcome) => {
+      if (this.installs.get(requestId) === control && !this.abort.signal.aborted && this.installResultTtlMs > 0) {
+        const oldest = this.completed.keys().next()
+        if (this.completed.size >= this.installResultLimit && !oldest.done) this.forgetInstall(oldest.value)
+        const expiry = setTimeout(() => this.completed.delete(requestId), this.installResultTtlMs).unref()
+        this.completed.set(requestId, { result: outcome, expiry })
+      }
+      return outcome
+    }).finally(() => {
+      if (this.installs.get(requestId) === control) this.installs.delete(requestId)
+    })
   }
 
-  /** Recover the result of an active installation without cancelling it.
+  private forgetInstall(requestId: PluginInstallRequestId): void {
+    const entry = this.completed.get(requestId)
+    if (entry === undefined) return
+    clearTimeout(entry.expiry)
+    this.completed.delete(requestId)
+  }
+
+  /** Recover an active or recently completed installation without cancelling it.
    * @param requestId The id supplied when installation started.
-   * @returns The installation's outcome after it settles, or null if no active request has that id.
-   * Completed results are not retained; null establishes neither success nor cancellation.
+   * @returns The original outcome, or null for an unknown, expired or evicted result.
    */
   @Remote
   async waitForInstall(requestId: PluginInstallRequestId): Promise<ChangeResult | null> {
-    return this.installs.get(requestId)?.result ?? null
+    return this.installs.get(requestId)?.result ?? this.completed.get(requestId)?.result ?? null
   }
 
   /** Stop an installation this manager owns and wait until its files are back.
