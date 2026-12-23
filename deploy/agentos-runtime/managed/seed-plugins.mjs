@@ -79,6 +79,15 @@ async function load() {
     const bundle = pkg.dsh?.bundle;
     const skillDir = join(root, 'skills');
     if (bundle) {
+      if (builtin && key === 'dsh-knowledge') {
+        const profile = join(process.env.DSH_HOME, 'profiles/web/package.json');
+        const selected = existsSync(profile) ? json(profile).dsh?.profile?.bundles ?? [] : [];
+        if (selected.includes(pkg.name)) return;
+        if (selected.includes('@wxg-prc-cpg/dsh-weknora')) {
+          if (!process.env.KNOWLEDGE_API_KEY && !process.env.WEKNORA_API_KEY) return;
+          rows.push({ id: 'weknora', disabled: true });
+        }
+      }
       assertBundlePlatform(bundle.platforms, process.platform);
       for (const path of bundlePatchPaths(root,bundle)) patches.push(local(root,path));
       return;
@@ -149,7 +158,8 @@ async function load() {
     }
   }
   rows.push({id:'skill-filesystem',disabled:false,config:{providerName:'agentos-managed',includeDefaultRoots:false,customSkillDirs:[...skillDirs],watch:true}});
-  if (entries.length) rows.push({insert:entries});
+  entries.push({id:'agentos-drop-install',name:'@agentos/dsh-drop-install'});
+  rows.push({insert:entries});
   const file = join(temp,'managed-assets.json');
   writeFileSync(file,JSON.stringify(rows),{mode:0o600,flag:'wx'});
   process.argv.splice(patchIndex+2,0,...[file,...patches].flatMap(path=>['--patch',path]));

@@ -19,8 +19,6 @@ fs.symlinkSync(process.cwd(),join(modules,pkg.name));
 manifest.dependencies[pkg.name]=pkg.version;
 fs.writeFileSync(app,JSON.stringify(manifest,null,2)+'\n');
 createRequire(app).resolve(pkg.name+'/client');
-const insert='if (entries.length) rows.push({insert:entries});';
-patch('../seed-plugins.mjs',insert,"entries.push({id:'agentos-drop-install',name:'@agentos/dsh-drop-install'});\n  "+insert);
 const accept='if (managed && !managed.accept(response)) return response.writeHead(503).end();';
 patch('../start.mjs',accept,accept+'\n  if (handleDrop(request,response)) return;');
 const proxy='const proxy = http.createServer((request, response) => {';

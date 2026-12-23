@@ -39,6 +39,8 @@ gunzip -c "$runtime_archive" | docker load
 
 新版镜像从同一次本地构建中安装附件和会话客户端，以及[文件上传](../../packages/client/file-upload/README.zh.md)的客户端与服务端。离线测试将单次请求限制为 25 MiB，验证镜像内的客户端把 25 MiB 加 1 字节的文件分成四片发送，并核对服务端返回的凭证、字节数和 SHA-256 摘要。托管版 `dashscope` 模型组缺少图片能力元数据时，默认允许发送图片。
 
+在已校验的分片上传镜像上增加知识库插件时，先构建 Harness 和 `@hqzyai/dsh-knowledge`，再执行 `bash deploy/agentos-runtime/managed/stage-knowledge.sh "$context" "$archive"`。两个参数均为绝对路径，分别指定不存在的目录和匹配 `managed/knowledge.sha256` 的插件包。用 `docker build --network=none --pull=false --platform linux/amd64 -t "$tag" "$context"` 构建，并在下方隔离测试命令中将最后一个参数改为 `knowledge`。配置中心为单个 runtime 设置 `KNOWLEDGE_BASE_URL` 和密钥引用 `KNOWLEDGE_API_KEY`，可用 `KNOWLEDGE_BASE_IDS` 指定逗号分隔的默认知识库。未提供凭据时不注册工具。请勿将凭据写入构建目录。
+
 ```sh
 pnpm run build:artifacts
 managed=deploy/agentos-runtime/managed

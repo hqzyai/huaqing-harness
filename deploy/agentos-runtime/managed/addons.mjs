@@ -1,4 +1,4 @@
-/** Install the two reviewed bundles without npm lifecycle scripts or a second Cordis runtime. */
+/** Install reviewed bundles without npm lifecycle scripts or a second Cordis runtime. */
 import { appendFileSync, copyFileSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
@@ -11,7 +11,7 @@ const modules = '/opt/dsh/node_modules';
 const root = join(import.meta.dirname, '.agentos');
 for (const line of readFileSync('/inputs/addons.sha256', 'utf8').trim().split('\n')) {
   const [digest, archive] = line.split('  ');
-  const key = /^hqzyai-(dsh-ai-(?:observability|recognition))-[0-9.]+\.tgz$/.exec(archive)?.[1];
+  const key = /^hqzyai-(dsh-ai-(?:observability|recognition)|dsh-knowledge)-[0-9.]+\.tgz$/.exec(archive)?.[1];
   assert(key, 'unexpected bundle');
   const dist = join('plugins', key);
   const installed = join(root, 'installed', key);
@@ -40,7 +40,7 @@ for (const line of readFileSync('/inputs/addons.sha256', 'utf8').trim().split('\
   app.dependencies[manifest.name] = manifest.version;
   const resolve = createRequire(appFile).resolve;
   resolve(manifest.name);
-  resolve(manifest.name + '/client');
+  if (key !== 'dsh-knowledge') resolve(manifest.name + '/client');
   appendFileSync(join(root, 'SHA256SUMS'), digest + '  ' + dist + '/' + archive + '\n');
 }
 writeFileSync(appFile, JSON.stringify(app, null, 2) + '\n');

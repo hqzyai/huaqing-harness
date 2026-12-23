@@ -5,7 +5,8 @@ const fs = require('node:fs');
 const http = require('node:http');
 const { once } = require('node:events');
 const { setTimeout: delay } = require('node:timers/promises');
-const extra = process.argv[2] === 'current';
+const knowledge = process.argv[2] === 'knowledge';
+const extra = knowledge || process.argv[2] === 'current';
 const home = '/opt/data/harness',
   root = home + '/workspace/.agentos';
 const url = 'http://127.0.0.1:9119/api/';
@@ -156,11 +157,19 @@ async function launch(second) {
     console.log(matches.map((p) => [p.entryId, p.fiberPhase]));
     const active = (id) => inv.some((p) => p.entryId === 'include:' + id && p.fiberPhase === 'active');
     assert(!inv.some((p) => p.fiberPhase === 'failed'));
+    if (knowledge) {
+      assert(active('dsh-knowledge'));
+      const requestId = crypto.randomUUID();
+      const outcome = await rpc('pluginManager/installBundle', { spec: '', options: { requestId } });
+      assert.equal(outcome.application, 'failed');
+      assert.deepEqual(await rpc('pluginManager/waitForInstall', { requestId }), outcome);
+      console.log('PASS settled install recovery');
+    }
     assert(active('agentos-drop-install') && active('agentos-reply-language'));
     for (const id of ['hqzyai-ai-observability', 'agentos_ocr', 'agentos_asr']) assert.equal(active(id), extra, id);
     for (const name of ['agentos-inbox', 'agentos-employee-shell', 'artifacts'])
       assert(inv.some((p) => p.moduleName === '@hqzyai/dsh-client-ui-' + name && p.fiberPhase === 'active'));
-    assert.equal(fs.readdirSync(root + '/plugins').length, (extra ? 6 : 4) + Number(second));
+    assert.equal(fs.readdirSync(root + '/plugins').length, (extra ? 6 : 4) + Number(knowledge) + Number(second));
     assert(fs.readFileSync(home + '/AGENTS.md', 'utf8').includes('默认使用简体中文'));
     cp.execFileSync('sha256sum', ['-c', '/opt/agentos-harness/.agentos/SHA256SUMS'], {
       cwd: root,
