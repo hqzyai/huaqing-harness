@@ -5,6 +5,9 @@ const fs = require('node:fs');
 const http = require('node:http');
 const { once } = require('node:events');
 const { setTimeout: delay } = require('node:timers/promises');
+const legacy = process.argv[3];
+const artifactPath = 'plugins/dsh-client-ui-artifacts/hqzyai-dsh-client-ui-artifacts-0.2.3-alpha.4.tgz';
+const legacyHash = '57b662bb284a338dc537739f1540bed252ae0aa34f80393259c349dc84e53ca0';
 const knowledge = process.argv[2] === 'knowledge';
 const extra = knowledge || process.argv[2] === 'current';
 const home = '/opt/data/harness',
@@ -171,7 +174,17 @@ async function launch(second) {
       assert(inv.some((p) => p.moduleName === '@hqzyai/dsh-client-ui-' + name && p.fiberPhase === 'active'));
     assert.equal(fs.readdirSync(root + '/plugins').length, (extra ? 6 : 4) + Number(knowledge) + Number(second));
     assert(fs.readFileSync(home + '/AGENTS.md', 'utf8').includes('默认使用简体中文'));
-    cp.execFileSync('sha256sum', ['-c', '/opt/agentos-harness/.agentos/SHA256SUMS'], {
+    const manifest = fs.readFileSync('/opt/agentos-harness/.agentos/SHA256SUMS', 'utf8');
+    const expected = legacy ? manifest.replace(/^\w{64}  (.+)$/gm, (line, path) =>
+      path === artifactPath ? legacyHash + '  ' + path : line) : manifest;
+    if (legacy) {
+      assert(expected.includes(legacyHash + '  ' + artifactPath));
+      assert(Array.isArray((await rpc('artifacts/list', { request: { limit: 1 } })).items));
+      assert(!active('ui-artifacts'));
+      console.log('PASS legacy artifact archive retained and managed preview active');
+    }
+    cp.execFileSync('sha256sum', ['-c', '-'], {
+      input: expected,
       cwd: root,
       uid: 1000,
       gid: 1000,
@@ -213,6 +226,14 @@ async function launch(second) {
 }
 (async () => {
   assert(!fs.existsSync(home + '/workspace'), 'refusing an existing workspace');
+  if (legacy) {
+    const data = fs.readFileSync(legacy);
+    assert.equal(require('node:crypto').createHash('sha256').update(data).digest('hex'), legacyHash);
+    const dest = root + '/' + artifactPath;
+    fs.mkdirSync(require('node:path').dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, data, { flag: 'wx' });
+    cp.execFileSync('chown', ['-R', '1000:1000', home]);
+  }
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   try {

@@ -45,6 +45,8 @@ The reference image restores Simplified Chinese replies, startup discovery under
 
 The current image installs the attachment and conversation clients and both [file upload](../../packages/client/file-upload/README.md) bundles from the same local build. The offline test limits each request to 25 MiB and verifies that the bundled client sends a 25 MiB + 1 byte file in four parts. It checks the Host receipt, byte count and SHA-256 digest. Its managed `dashscope` group accepts images when gateway vision metadata is missing.
 
+When a volume retains the original managed artifacts archive, the runtime matches its filename and SHA-256, loads the bundled right-pane preview, and preserves the archive. Custom packages still load from the volume. To test the upgrade and restart, pass the path inside the container to the original archive after `knowledge` in the isolated smoke test below.
+
 To add knowledge tools to the verified upload image, build Harness and `@hqzyai/dsh-knowledge`, then run `bash deploy/agentos-runtime/managed/stage-knowledge.sh "$context" "$archive"` with absolute paths to a new directory and the archive matching `managed/knowledge.sha256`. Build with `docker build --network=none --pull=false --platform linux/amd64 -t "$tag" "$context"` and pass `knowledge` as the last argument to the isolated smoke test below. Set `KNOWLEDGE_BASE_URL` and a `KNOWLEDGE_API_KEY` secret reference on the individual runtime. Optionally supply comma-separated defaults in `KNOWLEDGE_BASE_IDS`. Without credentials, the plugin registers no tools. Keep credentials outside the build context.
 
 ```sh

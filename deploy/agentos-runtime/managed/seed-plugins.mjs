@@ -1,4 +1,5 @@
 // Executed by the unprivileged Web child after its private data volume is mounted.
+import { createHash } from 'node:crypto';
 import { copyFileSync, constants, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, readlinkSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
@@ -19,6 +20,15 @@ if (process.env.DSH_HOME) {
 
 
 const image = join(import.meta.dirname, '.agentos');
+// Use the image's right-pane preview for the original managed archive without rewriting the volume.
+function matchesBundle(item, filename, path) {
+  const data = readFileSync(path);
+  if (data.equals(readFileSync(join(image, 'plugins', item, filename)))) return true;
+  return item === 'dsh-client-ui-artifacts' &&
+    filename === 'hqzyai-dsh-client-ui-artifacts-0.2.3-alpha.4.tgz' &&
+    createHash('sha256').update(data).digest('hex') ===
+      '57b662bb284a338dc537739f1540bed252ae0aa34f80393259c349dc84e53ca0';
+}
 const directory = path => {
   try { mkdirSync(path, { mode: 0o700 }); }
   catch (error) { if (error.code !== 'EEXIST') throw error; }
@@ -148,7 +158,7 @@ async function load() {
     const files=names(dir).filter(file=>!/^README(?:\.md)?$|^LICENSE(?:\.txt)?$/i.test(file));
     if (files.some(file=>['package.json','cordis.patch.yml','plugin.json','index.mjs','index.js'].includes(file))) {
       install(dir,item);
-    } else if (existsSync(bundled) && files.length===1 && existsSync(join(image,"plugins",item,files[0])) && readFileSync(local(dir,files[0])).equals(readFileSync(join(image,"plugins",item,files[0])))) {
+    } else if (existsSync(bundled) && files.length===1 && existsSync(join(image,"plugins",item,files[0])) && matchesBundle(item, files[0], local(dir,files[0]))) {
       install(bundled,item,true);
     } else {
       const archives=files.filter(file=>/\.(tgz|zip)$/.test(file));
