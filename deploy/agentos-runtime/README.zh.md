@@ -67,7 +67,7 @@ BFF 提供运行时事件地址和实例凭证时，托管运行时会向 AgentO
 
 每个实例有独立的 `/opt/data`，配置与会话存放于 `/opt/data/harness`，目录选择器从 `/opt/data/harness/workspace` 开始。容器中的 Web 子进程以 UID/GID 1000 运行。
 
-BFF 为每个实例传入 `OPENAI_API_KEY`、`OPENAI_BASE_URL` 和 `AGENTOS_HARNESS_PUBLIC_URL`，不在镜像中保存密钥。模型列表按该虚拟密钥从网关发现；默认选择列表首项，也可通过 `AGENTOS_HARNESS_MODEL` 指定列表内模型。
+BFF 为每个实例传入 `OPENAI_API_KEY`、`OPENAI_BASE_URL` 和 `AGENTOS_HARNESS_PUBLIC_URL`，不在镜像中保存密钥。模型列表按该虚拟密钥从网关发现。选择器优先显示 AgentOS 的展示名称，缺失时显示调用名称。模型请求使用调用名称。默认选择列表首项，也可通过 `AGENTOS_HARNESS_MODEL` 指定列表内模型。
 
 BFF 传入 `AGENTOS_AGENT_INSTANCE_ID` 和以对应实例 `/web/` 路径结尾的 `AGENTOS_HARNESS_PUBLIC_URL` 时，Runtime 启用[员工个人中心](../../packages/client/ui-agentos-employee-shell/README.zh.md)。从员工工作台打开**左下角员工菜单 → 个人与设置**。浏览器携带工作台 Cookie 请求该路径下同源的 `api/agentos/me`。部署 Runtime 镜像时须配套提供该路由的 BFF 版本。
 
