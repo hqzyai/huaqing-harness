@@ -12,5 +12,5 @@ export async function signOutEmployee(): Promise<void> {
     method: 'POST', mode: 'same-origin', credentials: 'same-origin', cache: 'no-store', redirect: 'error',
   })
   if (!response.ok || !acknowledgement.safeParse(await response.json()).success) throw new Error('Employee sign-out failed')
-  window.location.replace(new URL('/app/client/login', base.origin).href)
+  window.location.replace(new URL('/app/login', base.origin).href)
 }
