@@ -28,6 +28,7 @@ import {
 import type { McpOAuthCredentials, McpOAuthGrant } from './oauth-credentials.ts'
 import type { McpStatusCell } from './status.ts'
 import type { McpCloseResult } from './types.ts'
+import { notificationFetch } from './notification-stream.ts'
 import { McpGeneration } from './generation.ts'
 import { McpTemplateBinding } from './credentials.ts'
 import { MissingTemplateValue } from './templates.ts'
@@ -450,7 +451,14 @@ export function startConnection(
       const auth = oauth !== undefined && next.grant !== undefined
         ? oauth.transport(next.grant, record.wire.lifetime.signal, (url, init) => record.wire.run(() => globalThis.fetch(url, init)))
         : undefined
-      await record.wire.connect(resolved, remaining(), auth?.fetch, auth === undefined ? undefined : {
+      const streamFetch = resolved.transport === 'streamable-http'
+        ? notificationFetch(
+          auth?.fetch ?? ((url, init) => globalThis.fetch(url, init)), policy, record.wire.lifetime.signal,
+          () => { ctx.logger.warn(`${label}: notification stream unavailable, retrying; tools may be stale`) },
+          () => { void refreshTools() },
+        )
+        : undefined
+      await record.wire.connect(resolved, remaining(), streamFetch, auth === undefined ? undefined : {
         ...auth.authProvider,
         token: async () => binding.remember(await auth.authProvider.token()),
       })
