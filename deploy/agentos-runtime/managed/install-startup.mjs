@@ -1,4 +1,4 @@
-/** Install the managed Linux credential lock protocol only on a reviewed atomic writer. */
+/** Install managed startup policies on reviewed runtime inputs. */
 import { createHash } from 'node:crypto';
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -16,6 +16,22 @@ function patch(file, edits, digest) {
   writeFileSync(file, source);
   execFileSync(process.execPath, ['--check', file]);
 }
+
+// JSON retains null across profile serialization and subsequent live catalog refreshes.
+patch('start.mjs', [
+  ['Number(process.env.AGENTOS_HARNESS_MAX_OUTPUT_TOKENS || 4096)',
+    'process.env.AGENTOS_HARNESS_MAX_OUTPUT_TOKENS ? Number(process.env.AGENTOS_HARNESS_MAX_OUTPUT_TOKENS) : null'],
+]);
+
+// pi-ai fills missing request limits from its internal model descriptor. Keep its
+// normal context clamp on explicit calls, including compaction and tool requests.
+const completions = globSync('/opt/dsh/node_modules/.pnpm/@earendil-works+pi-ai@*/node_modules/@earendil-works/pi-ai/dist/api/openai-completions.js');
+if (completions.length !== 1) throw new Error('Expected one pi-ai OpenAI completions implementation');
+patch(completions[0], [
+  ['        ...buildBaseOptions(model, context, options, options?.apiKey),',
+    `        ...buildBaseOptions(model, context, options, options?.apiKey),
+        ...(model.provider === "agentos" && options?.maxTokens === undefined ? { maxTokens: undefined } : {}),`],
+], 'd97595cbf75b86bce52b2c11d345b0440b0b09c0a103d78e85c1ab107c3f3759');
 
 const files = globSync('/opt/dsh/node_modules/.pnpm/@deepseek-ai+dsh-atomic-write@*/node_modules/@deepseek-ai/dsh-atomic-write/lib/index.js');
 if (files.length !== 1 || execFileSync('getconf', ['CLK_TCK'], {encoding:'utf8'}).trim() !== '100') {

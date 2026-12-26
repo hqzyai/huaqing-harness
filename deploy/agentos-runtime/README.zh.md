@@ -122,6 +122,6 @@ docker run --rm --network none --cpus 2 --memory 3g \
 
 ## 模型限制
 
-runtime 将实例可见的 `/v1/models` 与 `/model/info` 中的容量元数据合并；同一逻辑模型取已知线路输出上限的最小值。网关未声明输出上限时，托管镜像为所有对话模型统一使用 `AGENTOS_HARNESS_MAX_OUTPUT_TOKENS`，默认 16384，可设置为正整数。独立运行时默认 4096。上下文窗口和输出上限分别配置。托管版的四个 Web 预设为压缩额外预留 4096 个 token，摘要上限为 16384。详见[迁移指南](../../docs/upgrade-guide/v0.2.3-alpha.4/agentos-output-budget/guide.zh.md)和[压缩门槛计算](../../docs/postmortem/0005-managed-dashscope-compaction.zh.md)。内部模型 TLS 信任由网关部署负责，应通过 Ansible 配置模型 CA，不能关闭证书验证。
+runtime 将实例可见的 `/v1/models` 与 `/model/info` 中的容量元数据合并；同一逻辑模型取已知线路输出上限的最小值。网关未声明输出上限时，托管对话请求默认省略 `max_tokens` 和 `max_completion_tokens`，由网关或模型决定输出上限。如需指定备用上限，将 `AGENTOS_HARNESS_MAX_OUTPUT_TOKENS` 设为正整数。独立运行时默认 4096。上下文窗口和输出上限分别配置。托管版的四个 Web 预设为压缩额外预留 4096 个 token，摘要上限为 16384。详见[迁移指南](../../docs/upgrade-guide/v0.2.3-alpha.4/agentos-output-budget/guide.zh.md)和[压缩门槛计算](../../docs/postmortem/0005-managed-dashscope-compaction.zh.md)。内部模型 TLS 信任由网关部署负责，应通过 Ansible 配置模型 CA，不能关闭证书验证。
 
 AgentOS 配置停用 DeepSeek 账号界面和会话日志上传，保留默认插件列表。

@@ -16,7 +16,7 @@ RUN --mount=type=cache,id=hq-runtime-pnpm,target=/root/.local/share/pnpm/store \
     npm_config_prefer_offline=true node deploy/agentos-runtime/package.mjs /out
 
 FROM toolchain AS runtime
-ENV NARB_DISABLE_NATIVE_CACHE=1 DSH_HOME=/opt/data/harness AGENTOS_HARNESS_VISION_MODELS=dashscope AGENTOS_HARNESS_MAX_OUTPUT_TOKENS=16384
+ENV NARB_DISABLE_NATIVE_CACHE=1 DSH_HOME=/opt/data/harness AGENTOS_HARNESS_VISION_MODELS=dashscope
 WORKDIR /opt/agentos-harness
 COPY --from=build /out /opt/dsh
 COPY agentos/deploy/managed_assets.py /opt/agentos-assets.py

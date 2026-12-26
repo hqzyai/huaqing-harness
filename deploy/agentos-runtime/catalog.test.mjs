@@ -166,6 +166,18 @@ test('all aliases share the fallback only when no output cap is known', () => {
   }
 });
 
+test('managed gateway policy keeps context separate and honors explicit caps', () => {
+  const listing = { data: [{ id: 'group', mode: 'chat', max_input_tokens: 1000000 }] };
+  const [uncapped] = modelCatalog(listing, undefined, null);
+  assert.deepEqual(uncapped, { id: 'group', name: 'group', contextWindow: 1000000 });
+  const routes = { data: [32768, 8192].map(max_output_tokens =>
+    ({ model_name: 'group', model_info: { max_output_tokens } })) };
+  assert.equal(modelCatalog(listing, routes, null)[0].maxTokens, 8192);
+  assert.equal(modelCatalog(listing, routes, 16384)[0].maxTokens, 8192);
+  assert.equal(modelCatalog(listing, undefined, 16384)[0].maxTokens, 16384);
+  assert.throws(() => modelCatalog(listing, undefined, NaN), /positive integer/);
+});
+
 test('cold discovery never invents models or exposes a rejected key on quota exhaustion', async () => {
   for (const status of [402, 429]) {
     await assert.rejects(discoverModels('http://gateway/v1', 'fixture-key', 4096, async () =>

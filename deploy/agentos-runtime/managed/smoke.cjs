@@ -20,7 +20,15 @@ const url = 'http://127.0.0.1:9119/api/';
 const image = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
 let searchAdvertised = false;
 let receivedImage = false;
-let receivedBudget;
+let advertisedLimit;
+const budgets = new Map();
+function checkBudget(model, expected) {
+  const actual = budgets.get(model);
+  assert(actual, 'no chat request received for ' + model);
+  assert.deepEqual(actual, expected === undefined ? {} : { max_tokens: expected }, model);
+  budgets.delete(model);
+  console.log('PASS gateway request', model, actual);
+}
 const knowledgeEnabled = knowledge && !optedOut;
 let knowledgeAdvertised;
 const fallbackRoute = 'renamed-chat-group';
@@ -30,17 +38,24 @@ const server = http.createServer(async (req, res) => {
     for await (const part of req) parts.push(part);
     const request = JSON.parse(Buffer.concat(parts).toString());
     if (request.tools?.some(tool => tool.function.name === 'session_search')) searchAdvertised = true;
+    if (request.tools?.length) {
+      budgets.set(request.model, Object.fromEntries(Object.entries(request).filter(([key]) =>
+        ['max_tokens', 'max_completion_tokens', 'max_output_tokens'].includes(key))));
+    }
     if (request.model === fallbackRoute && request.tools?.length) {
-      receivedBudget = request.max_tokens;
       knowledgeAdvertised = request.tools.some(tool => tool.function.name.endsWith('_list_knowledge_bases'));
     }
     if (request.model === 'dashscope' && request.messages.some(message => message.role === 'user'
       && Array.isArray(message.content) && message.content.some(part => part.type === 'image_url'
         && part.image_url.url === 'data:image/png;base64,' + image))) receivedImage = true;
+    const truncated = request.model === fallbackRoute && request.tools?.length && advertisedLimit === 16384;
     res.writeHead(200, { 'content-type': 'text/event-stream' });
     res.write('data: ' + JSON.stringify({
       id: 'smoke', model: request.model, object: 'chat.completion.chunk', created: 1,
-      choices: [{ index: 0, delta: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }],
+      choices: [{ index: 0, delta: truncated ? { role: 'assistant', reasoning_content: 'Thinking' }
+        : { role: 'assistant', content: 'OK' }, finish_reason: truncated ? 'length' : 'stop' }],
+      usage: truncated ? { prompt_tokens: 115328, completion_tokens: 16384, total_tokens: 131712,
+        completion_tokens_details: { reasoning_tokens: 16384 } } : undefined,
     }) + '\n\n');
     res.end('data: [DONE]\n\n');
     return;
@@ -50,7 +65,8 @@ const server = http.createServer(async (req, res) => {
     JSON.stringify({
       data:
         req.url === '/v1/models'
-          ? [{ id: 'dashscope', max_output_tokens: 8192 }, { id: fallbackRoute, mode: 'chat', max_input_tokens: 1000000 }]
+          ? [{ id: 'dashscope', max_output_tokens: 8192 }, { id: fallbackRoute, mode: 'chat',
+            max_input_tokens: 1000000, max_output_tokens: advertisedLimit }]
           : [{ model_name: 'dashscope', model_info: { mode: 'chat', supports_vision: null } }],
     }),
   );
@@ -154,6 +170,7 @@ async function launch(second) {
     env.KNOWLEDGE_API_KEY = 'local-knowledge';
     env.KNOWLEDGE_BASE_URL = 'http://127.0.0.1:' + server.address().port;
   }
+  if (clean && second) env.AGENTOS_HARNESS_MAX_OUTPUT_TOKENS = '24576';
   const child = cp.spawn(process.execPath, ['/opt/agentos-harness/start.mjs'], {
     env,
     stdio: ['ignore', 'inherit', 'inherit'],
@@ -211,17 +228,41 @@ async function launch(second) {
       assert.equal((await fetch('http://127.0.0.1:9119/')).status, 200);
       assert(Array.isArray((await rpc('artifacts/list', { request: { limit: 1 } })).items));
       await require('/npm-smoke.cjs')({ rpc, active, home, list, second, checkUpload, async prompt(sessionId) {
-        await rpc('models/catalog', { force: true });
-        await rpc('session/selectModel', { request: { sessionId, provider: 'agentos', model: fallbackRoute } });
-        await rpc('session/prompt', { request: {
-          requestId: crypto.randomUUID(), sessionId, mode: 'queue', content: [{ type: 'text', text: 'Reply OK.' }],
-        } });
-        const result = await rpc('session/wait', { request: { sessionId, timeoutMs: 30000 } });
-        assert.equal(result.reason, 'idle');
-        assert.equal(receivedBudget, 16384);
+        let selectedModel;
+        async function sendChat(model, text, expected, reason = 'completed') {
+          await rpc('models/catalog', { force: true });
+          if (model !== selectedModel) {
+            await rpc('session/selectModel', { request: { sessionId, provider: 'agentos', model } });
+            selectedModel = model;
+          }
+          await rpc('session/prompt', { request: {
+            requestId: crypto.randomUUID(), sessionId, mode: 'queue', content: [{ type: 'text', text }],
+          } });
+          assert.equal((await rpc('session/wait', { request: { sessionId, timeoutMs: 30000 } })).reason, 'idle');
+          checkBudget(model, expected);
+          const { records } = await rpc('session/events', { request: { address: { kind: 'session', sessionId } } });
+          assert.equal(records.findLast(r => r.event.type === 'turn/end').event.data.reason.kind, reason);
+          const response = records.findLast(r => r.event.type === 'assistant/message').event.data;
+          if (reason === 'completed') {
+            assert(response.message.content.some(block => block.type === 'text' && block.text === 'OK'));
+          } else {
+            assert.equal(response.usage.outputTokens, 16384);
+            assert.equal(response.usage.reasoningTokens, 16384);
+            assert.deepEqual(response.message.content.map(block => block.type), ['reasoning']);
+          }
+        }
+        await sendChat(fallbackRoute, 'Reply OK.', second ? 24576 : undefined);
         assert.equal(knowledgeAdvertised, second);
         assert(searchAdvertised);
-        console.log('PASS Web, artifacts, chat, output 16384 and knowledge tools', knowledgeAdvertised);
+        if (!second) {
+          advertisedLimit = 16384;
+          await sendChat(fallbackRoute, 'Review the test document.', 16384, 'max-tokens');
+          advertisedLimit = undefined;
+          await sendChat(fallbackRoute, '继续', undefined);
+          console.log('PASS reasoning exhaustion and same-session continuation with gateway defaults');
+        }
+        await sendChat('dashscope', 'Reply OK.', 8192);
+        console.log('PASS Web, artifacts, chat and knowledge tools', knowledgeAdvertised);
       } });
       return;
     }
@@ -263,12 +304,12 @@ async function launch(second) {
       const result = await rpc('session/wait', { request: { sessionId: fresh, timeoutMs: 30000 } });
       assert.equal(result.reason, 'idle');
       assert.equal(searchAdvertised, searchEnabled);
-      assert.equal(receivedBudget, Number(process.env.AGENTOS_HARNESS_MAX_OUTPUT_TOKENS || 16384));
+      checkBudget('dashscope', 8192);
+      checkBudget(fallbackRoute, undefined);
       if (knowledge) {
         assert.equal(knowledgeAdvertised, knowledgeEnabled);
         console.log('PASS knowledge tools', existing ? 'upgrade' : 'fresh', knowledgeAdvertised);
       }
-      console.log('PASS managed output fallback after catalog refresh', receivedBudget);
     }
     if (!second) {
       assert.equal((await send('preview', 'SKILL.md', 'invalid')).error, 'INVALID');

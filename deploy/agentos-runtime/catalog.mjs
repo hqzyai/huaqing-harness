@@ -1,6 +1,6 @@
-/** Normalize scoped gateway metadata into per-model context and output limits. */
+/** A null fallback delegates undeclared output limits to the managed gateway. */
 export function modelCatalog(listing, details, fallbackMaxTokens = 4096, visionModels = []) {
-  if (!Number.isSafeInteger(fallbackMaxTokens) || fallbackMaxTokens < 1) {
+  if (fallbackMaxTokens !== null && (!Number.isSafeInteger(fallbackMaxTokens) || fallbackMaxTokens < 1)) {
     throw new Error('AGENTOS_HARNESS_MAX_OUTPUT_TOKENS must be a positive integer');
   }
   const positive = value => Number.isSafeInteger(value) && value > 0;
@@ -23,7 +23,9 @@ export function modelCatalog(listing, details, fallbackMaxTokens = 4096, visionM
       || (deployments.length > 0 && deployments.every(row => row.supports_vision === true)));
     const displayName = [entry.display_name, ...deployments.map(row => row.agentos_model_group_display_name)]
       .find(value => typeof value === 'string' && value.trim());
-    return [{ id: entry.id, name: displayName?.trim() ?? entry.id, maxTokens: output ?? fallbackMaxTokens,
+    const maxTokens = output ?? fallbackMaxTokens;
+    return [{ id: entry.id, name: displayName?.trim() ?? entry.id,
+      ...(maxTokens === null ? {} : { maxTokens }),
       ...(vision ? { input: ['text', 'image'] } : {}),
       ...(context === undefined ? {} : { contextWindow: context }) }];
   });

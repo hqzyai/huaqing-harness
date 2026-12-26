@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.3-alpha.4/agentos-output-budget/guide.md
 /:
-  en: acd263f08a029cad
-  zh: 9f062665f74a055d
-/managed-agentos-images-share-one-output-fallback:
-  en: b0ff808103a2362c
-  zh: c78288bcd3d7233c
-/managed-agentos-images-share-one-output-fallback/change:
-  en: 234f3790142a44b5
-  zh: 5f99c52329e1d544
-/managed-agentos-images-share-one-output-fallback/migration:
-  en: 085378135937622d
-  zh: 2a17064160c17f3a
+  en: 9086bcc2b580d3dd
+  zh: 334c5c8e0dcd71c1
+/managed-agentos-chat-output-limits:
+  en: b6aeff8ba749dd80
+  zh: d8033a8b94eda65c
+/managed-agentos-chat-output-limits/change:
+  en: a468fb973600d56b
+  zh: 34d2a17a4e2cdd25
+/managed-agentos-chat-output-limits/migration:
+  en: e489f882e5fd0bb3
+  zh: 1b81ba22a2e6c450
