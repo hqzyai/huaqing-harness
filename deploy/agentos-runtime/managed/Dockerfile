@@ -15,39 +15,62 @@ RUN test -n "$SOURCE_COMMIT" && DSH_CLIENT_COMMIT_HASH="$SOURCE_COMMIT" pnpm exe
 RUN --mount=type=cache,id=hq-runtime-pnpm,target=/root/.local/share/pnpm/store \
     npm_config_prefer_offline=true node deploy/agentos-runtime/package.mjs /out
 
-FROM toolchain AS managed
-ENV DSH_HOME=/opt/data/harness AGENTOS_HARNESS_VISION_MODELS=dashscope AGENTOS_HARNESS_MAX_OUTPUT_TOKENS=16384
+FROM toolchain AS runtime
+ENV NARB_DISABLE_NATIVE_CACHE=1 DSH_HOME=/opt/data/harness AGENTOS_HARNESS_VISION_MODELS=dashscope AGENTOS_HARNESS_MAX_OUTPUT_TOKENS=16384
 WORKDIR /opt/agentos-harness
 COPY --from=build /out /opt/dsh
 COPY agentos/deploy/managed_assets.py /opt/agentos-assets.py
-COPY agentos/deploy/harness-runtime/*.mjs ./
+COPY agentos/deploy/harness-runtime/experts.py /opt/harness-runtime/experts.py
+COPY agentos/deploy/harness-runtime/*.mjs agentos/deploy/harness-runtime/skill_install.py ./
 COPY src/deploy/agentos-runtime/start.mjs src/deploy/agentos-runtime/profile.mjs src/deploy/agentos-runtime/catalog.mjs src/deploy/agentos-runtime/live-catalog.mjs src/deploy/agentos-runtime/reply-language.mjs src/deploy/agentos-runtime/session-registration.mjs ./
-COPY src/deploy/agentos-runtime/managed/credential-owner.mjs src/deploy/agentos-runtime/managed/seed-plugins.mjs src/deploy/agentos-runtime/managed/extract.py src/deploy/agentos-runtime/managed/addons.mjs ./
-COPY src/deploy/agentos-runtime/managed/drop/ ./drop/
-COPY src/native/system/packages/entry/src/main.c ./drop/landlock.c
+COPY recipe/credential-owner.mjs ./
+COPY src/native/system/packages/entry/src/main.c /tmp/landlock.c
 RUN --network=none --mount=type=bind,source=inputs,target=/inputs \
-    --mount=type=bind,source=src/deploy/agentos-runtime/managed,target=/recipe \
-    set -eu; cd /inputs; sha256sum -c /recipe/core.sha256 /recipe/addons.sha256 /recipe/knowledge.sha256; \
-    install -m 755 agentos-config /usr/local/bin/agentos-config; \
+    --mount=type=bind,source=recipe,target=/recipe \
+    set -eu; cd /inputs; grep '  agentos-config$' /recipe/core.sha256 | sha256sum -c -; \
+    install -m 755 agentos-config /usr/local/bin/agentos-config; cd /opt/agentos-harness; \
+    git apply --whitespace=error /recipe/recognition-relay.patch; node --check managed.mjs; \
+    test -x /usr/bin/openssl; chmod 644 *.mjs skill_install.py /opt/harness-runtime/experts.py /opt/agentos-assets.py; \
+    node install.mjs; node /recipe/install-compaction.mjs; node /recipe/install-startup.mjs; \
+    cc -O2 -std=c11 -Wall -Wextra -Werror -static /tmp/landlock.c -o /tmp/landlock-run; \
+    install -Dm755 /tmp/landlock-run "$(node /recipe/drop/sandbox.mjs path)"; rm /tmp/landlock-run /tmp/landlock.c
+RUN --network=none --mount=type=bind,from=build,source=/src,target=/src \
+    --mount=type=bind,source=recipe,target=/recipe node /recipe/verify-runtime.mjs
+WORKDIR /opt/data
+ENTRYPOINT ["/usr/bin/tini", "--", "node", "/opt/agentos-harness/start.mjs"]
+ARG SOURCE_COMMIT
+ARG RUNTIME_COMMIT
+ARG RECIPE_SHA
+LABEL com.hqzyai.dsh.recipe.sha256=$RECIPE_SHA \
+      org.opencontainers.image.revision=$SOURCE_COMMIT \
+      com.hqzyai.agentos.harness-runtime.revision=$RUNTIME_COMMIT
+
+FROM runtime AS managed
+ARG CORE_LOCK=core.sha256
+WORKDIR /opt/agentos-harness
+COPY recipe/clean/seed-profile.mjs ./
+COPY recipe/seed-plugins.mjs recipe/extract.py recipe/addons.mjs ./
+COPY recipe/drop/ ./drop/
+RUN --network=none --mount=type=bind,source=inputs,target=/inputs \
+    --mount=type=bind,source=recipe,target=/recipe \
+    set -eu; cd /inputs; sha256sum -c "/recipe/$CORE_LOCK" /recipe/addons.sha256 /recipe/knowledge.sha256; \
     cd /opt/agentos-harness; tar xzf /inputs/core.tgz; \
     rm -r .agentos/installed/dsh-client-ui-agentos-inbox .agentos/installed/dsh-client-ui-agentos-employee-shell .agentos/installed/dsh-client-ui-artifacts; \
     node addons.mjs; chmod -R a+rX .agentos; cd .agentos; sha256sum -c SHA256SUMS; \
     cd installed/dsh-pdf-reader; mkdir -p desktop/runtime/bin; \
     ln -s /usr/bin/python3 desktop/runtime/bin/python3; \
     PYTHONPATH=src:desktop/runtime/site-packages python3 -B -c 'import dsh_pdf_reader.desktop, pypdfium2'
-RUN --network=none --mount=type=bind,source=src/deploy/agentos-runtime/managed,target=/recipe \
-    set -eu; git apply --whitespace=error /recipe/recognition-relay.patch; node --check managed.mjs; \
-    chmod 644 *.mjs extract.py drop/*; chmod 755 drop; node install.mjs; node /recipe/install-compaction.mjs; node /recipe/install-startup.mjs; \
-    cd drop; node configure.mjs; node --check ../start.mjs; node --check ../seed-plugins.mjs; \
-    cc -O2 -std=c11 -Wall -Wextra -Werror -static landlock.c -o landlock-run; \
-    install -Dm755 landlock-run "$(node sandbox.mjs path)"; rm landlock-run
-RUN --network=none --mount=type=bind,from=build,source=/src,target=/src \
-    node /src/deploy/agentos-runtime/managed/verify-runtime.mjs
+RUN --network=none set -eu; chmod 644 *.mjs extract.py drop/*; chmod 755 drop; \
+    cd drop; node configure.mjs; node --check ../start.mjs; node --check ../seed-plugins.mjs
 WORKDIR /opt/data
-ENTRYPOINT ["/usr/bin/tini", "--", "node", "/opt/agentos-harness/start.mjs"]
-ARG SOURCE_COMMIT
-ARG RUNTIME_COMMIT
-LABEL org.opencontainers.image.revision=$SOURCE_COMMIT \
-      com.hqzyai.agentos.harness-runtime.revision=$RUNTIME_COMMIT \
+LABEL com.hqzyai.dsh.flavor="managed" \
       com.hqzyai.dsh.plugins="dc794703904d33fceb7737842e77d2002dc44723" \
       com.hqzyai.dsh.knowledge="9ff74a2718bc765ef49efea7305b8c2fbb2e94987dce2c3526ab05ee5e6b56fc"
+
+FROM runtime AS clean
+COPY recipe/clean/seed-profile.mjs /opt/agentos-harness/seed-profile.mjs
+RUN --network=none set -eu; cd /opt/agentos-harness; chmod 644 seed-profile.mjs; node --check seed-profile.mjs; \
+    test "$(grep -Fc 'const args = [process.env.AGENTOS_HARNESS_CLI' start.mjs)" = 1; \
+    sed -i "s|const args = \[process.env.AGENTOS_HARNESS_CLI|const args = ['--import','/opt/agentos-harness/seed-profile.mjs',process.env.AGENTOS_HARNESS_CLI|" start.mjs; \
+    node --check start.mjs; test -n "$RECIPE_SHA"; test ! -e .agentos; test ! -e drop
+LABEL com.hqzyai.dsh.flavor="clean"

@@ -11,12 +11,30 @@ const root = 'http://127.0.0.1:9119/';
 const sha = value => createHash('sha256').update(value).digest('hex');
 const home = '/opt/data/harness';
 const skill = 'central-test';
-const { archive, snapshot } = JSON.parse(process.env.ROLLOUT_FIXTURE);
+const { archive, target } = JSON.parse(process.env.ROLLOUT_FIXTURE);
 delete process.env.ROLLOUT_FIXTURE;
 const asset = Buffer.from(archive, 'base64');
-const { downloads, ...manifest } = snapshot;
-const { generation } = manifest;
-const assetRoot = '/run/agentos-assets/' + generation;
+const identity = { org_id:'org', instance_id:'test', profile_id:'test-profile', volume:'test-volume', runtime:'dsh' };
+const assetRoot = '/opt/data/.agents';
+assert.equal(target.sha256, sha(asset));
+
+async function command(action, options = {}) {
+  const request = { action, identity, key: skill, expires_at: Date.now()/1000 + 90, ...options };
+  const sealed = execFileSync('openssl', ['cms','-encrypt','-binary','-outform','DER','-aes-128-cbc',
+    '/run/agentos-config/skill-request.pem'], {input: JSON.stringify(request)});
+  const { stdout } = await require('node:util').promisify(require('node:child_process').execFile)(
+    'python3', ['-IB', '/opt/agentos-harness/skill_install.py', 'command', sealed.toString('base64')]);
+  return JSON.parse(stdout);
+}
+
+async function prepare() {
+  const current = await command('inspect');
+  return command('prepare', {
+    operation_id: crypto.randomUUID().replaceAll('-', ''), deadline: Date.now()/1000 + 90,
+    expected: current.evidence, active: current.active, target, confirm_delete: current.state !== 'missing',
+  });
+}
+
 const workspace = home + '/workspace/.agentos';
 const pluginDir = workspace + '/plugins/fixture-kit';
 const model = { started: Promise.withResolvers(), release: Promise.withResolvers() };
@@ -32,20 +50,18 @@ async function verifySkills(sessionId) {
     assert.deepEqual(skills.filter(s => s.name === name).map(s => s.path), [location + '/SKILL.md'], name);
   }
   assert.equal(skills.find(s => s.name === skill).description, 'Synthetic central skill');
-  assert.deepEqual(manifest.entries, [{
-    kind: 'skill', key: skill, version: '1.2.3', enabled: true, size: asset.length, sha256: sha(asset),
-  }]);
-  assert.deepEqual(JSON.parse(fs.readFileSync(assetRoot + '/manifest.json')), manifest);
-  assert.deepEqual(fs.readFileSync(assetRoot + '/objects/' + sha(asset)), asset);
-  assert.match(fs.readFileSync(dir + '/SKILL.md', 'utf8'), /Rollout fixture\./);
-  assert.equal(fs.readFileSync(dir + '/references/guide.txt', 'utf8'), '分发附件\n');
-  assert.deepEqual(fs.readFileSync(dir + '/assets/icon.bin'), Buffer.from(Array.from({length:256}, (_, i) => i)));
-  assert.equal(fs.readFileSync('/run/agentos-assets/current', 'utf8'), generation);
-  // The parent publishes the receipt only after the child checks the winning provider and content.
-  for (let i = 0; i < 100 && !fs.existsSync('/run/agentos-assets/receipt.json'); i++) await wait(100);
-  const receipt = JSON.parse(execFileSync('python3', ['-I', '/opt/agentos-assets.py', 'receipt']));
-  assert.deepEqual(receipt, {generation, ok:true});
-  console.log('PASS BFF rollout 1.2.3, default, employee and plugin skills', dir, JSON.stringify(receipt));
+  const proof = await command('receipt');
+  assert.equal(proof.active, true);
+  assert.equal(proof.version, target.version);
+  assert.equal(proof.path, dir + '/SKILL.md');
+  const read = file => execFileSync('cat', [dir + '/' + file], {uid:1000, gid:1000});
+  assert.match(read('SKILL.md').toString(), /Rollout fixture\./);
+  assert.equal(read('references/guide.txt').toString(), '分发附件\n');
+  assert.deepEqual(read('assets/icon.bin'), Buffer.from(Array.from({length:256}, (_, i) => i)));
+  for (const path of ['/opt/data/.agent', home+'/.agentos/releases','/run/agentos-assets/current']) {
+    assert(!fs.existsSync(path), path);
+  }
+  console.log('PASS BFF single Skill 1.2.3, body, attachments, receipt, default, employee and plugin skills', dir);
 }
 
 function control(path) {
@@ -62,7 +78,7 @@ function control(path) {
   });
 }
 
-async function drains(sessionId) {
+async function drains(sessionId, url) {
   const [modulePath] = fs.globSync('/opt/dsh/node_modules/.pnpm/ws@*/node_modules/ws');
   const WebSocket = require(modulePath);
   const pages = ['', '?client=web'].map(query => new WebSocket('ws://127.0.0.1:9119/api/remote.mux' + query));
@@ -87,6 +103,10 @@ async function drains(sessionId) {
       assert.equal(drain(), 0);
       await resume();
     }
+    const cancelled = await prepare();
+    assert(cancelled.ticket);
+    assert((await command('release', {ticket:cancelled.ticket})).released);
+    await ping();
     console.log('PASS ordinary drain protected, 2 idle pages x 3 asset drains, 503 and resume with pong');
     await rpc('session/prompt', {request: {requestId:crypto.randomUUID(), sessionId, mode:'queue',
       content: [{type:'text', text:'rollout-busy-probe'}]}});
@@ -94,6 +114,7 @@ async function drains(sessionId) {
       const timeout = AbortSignal.timeout(20000);
       await Promise.race([gate.started.promise, once(timeout, 'abort').then(() => assert.fail('No ' + name))]);
       assert.equal(drain(), 3);
+      assert.equal((await prepare()).wait_reason, 'dsh_busy');
       await ping();
       gate.release.resolve();
       console.log('PASS busy', name, 'rejected asset drain and preserved both connections');
@@ -110,6 +131,12 @@ async function drains(sessionId) {
     }
     await resume();
     assert.equal(await control('/drain'), false);
+    const {ticket} = await prepare();
+    assert(ticket);
+    const applied = await command('apply-asset', {ticket, target, url});
+    assert.deepEqual(applied.receipt.ticket, ticket);
+    await ping();
+    await verifySkills(sessionId);
     console.log('PASS drain retry after turn/end without closing either page');
   } finally {
     model.release.resolve();
@@ -217,10 +244,9 @@ async function run() {
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
   const base='http://127.0.0.1:'+server.address().port;
-  downloads[sha(asset)] = base + '/asset';
   const child=spawn(process.execPath,['/opt/agentos-harness/start.mjs'],{env:{
     ...process.env, OPENAI_API_KEY:'synthetic', OPENAI_BASE_URL:base+'/v1',
-    AGENTOS_AGENT_INSTANCE_ID:'test', AGENT_PROFILE_ID:'test-profile', AGENTOS_ASSET_SNAPSHOT:JSON.stringify(snapshot),
+    AGENTOS_AGENT_INSTANCE_ID:'test', AGENT_PROFILE_ID:'test-profile', AGENTOS_SKILL_IDENTITY:JSON.stringify(identity),
     KNOWLEDGE_BASE_URL:base, KNOWLEDGE_API_KEY:'test-kb',
     AGENTOS_HARNESS_PUBLIC_URL:root+'api/agent-instances/test/web/',
   },stdio:['ignore','inherit','inherit']});
@@ -232,6 +258,12 @@ async function run() {
       await wait(250);
     }
     const page=await fetch(root);assert.equal(page.status,200);assert.match(await page.text(),/Huaqing Harness/);
+    assert.equal(page.headers.get('set-cookie'), null);
+    const unauth = await fetch('http://127.0.0.1:3080/api/session/list', {
+      method:'POST', headers:{'content-type':'application/json'}, body:'{}', redirect:'manual',
+    });
+    assert([401,403].includes(unauth.status), 'missing internal auth rejection: '+unauth.status);
+    console.log('PASS loopback cookie exchange, direct unauthorized request rejected');
     const plugins=await rpc('pluginManager/listPlugins');
     assert(plugins.some(p=>p.entryId==='include:dsh-knowledge'&&p.fiberPhase==='active'));
     assert(!plugins.some(p=>p.fiberPhase==='failed'));
@@ -244,7 +276,6 @@ async function run() {
       const {records}=await rpc('session/events',{request:{address:{kind:'session',sessionId}}});
       return {end:records.findLast(r=>r.event.type==='turn/end').event.data.reason,answer:JSON.stringify(records.findLast(r=>r.event.type==='assistant/message')?.event.data)};
     }
-    await verifySkills(sessionId);
     const blocked=await rpc('models/catalog',{force:true});
     assert.deepEqual(blocked.groups,[]);
     assert.match(blocked.failures[0].message,/额度/);
@@ -256,7 +287,7 @@ async function run() {
     assert.equal(restored.groups[0].models[0].id,'chat-test');
     assert.match((await prompt('retry')).answer,/recovered/);
     console.log('PASS quota boot, blocked inference and same-session recovery');
-    await drains(sessionId);
+    await drains(sessionId, base+'/asset');
   } finally {
     if(child.exitCode===null)child.kill('SIGTERM');
     const timer=setTimeout(()=>child.kill('SIGKILL'),5000);

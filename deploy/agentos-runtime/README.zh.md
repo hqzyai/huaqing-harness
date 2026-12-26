@@ -34,23 +34,29 @@ gunzip -c "$runtime_archive" | docker load
 
 托管镜像使用 `hqzyai/agentos-agent-harness:<12位十六进制摘要>-amd64`。标签取 Docker 镜像 ID 前 12 位，完整 Harness 提交记录在 `org.opencontainers.image.revision`。标签冲突时构建停止。
 
-在包含远端最新提交的干净 `feat/xasp-custom` 工作树中运行。准备脚本导出 HEAD 和固定版本的 AgentOS Runtime 源码。请为 AgentOS 仓库、私有输入目录和待创建的构建目录指定绝对路径。按 `managed/{core,addons,knowledge}.sha256` 将包含 PDF 和界面插件的 `core.tgz`、Linux/amd64 的 `agentos-config` 可执行文件、识别、观测和知识库插件包放入私有输入目录。脚本只复制清单内的文件。请将密钥保存在构建目录之外。
+在包含远端最新提交的干净 `feat/xasp-custom` 工作树中运行。脚本导出 HEAD 和固定版本的 AgentOS 运行时源码。请为 AgentOS 仓库、私有输入目录和待创建的构建目录指定绝对路径。默认构建干净版，需提供 Linux/amd64 的 `agentos-config` 可执行文件及清单指定的识别和知识库插件包。只有可执行文件随镜像发布。离线验收只读挂载两个测试包，并从临时 npm 源安装插件。请将密钥保存在构建目录之外。
 
 ```sh
 bash deploy/agentos-runtime/managed/build.sh "$agentos" "$inputs" "$context"
-tag=$(bash "$context/src/deploy/agentos-runtime/managed/build-image.sh" "$context") || exit 1
+tag=$(bash "$context/recipe/build-image.sh" "$context") || exit 1
 docker image inspect --format '{{.Id}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$tag"
 ```
 
+保留 `--clean` 参数也会构建默认版本。如需预装外部插件，将第一条命令替换为 `bash deploy/agentos-runtime/managed/build.sh --with-plugins "$agentos" "$inputs" "$context"`。预装版需提供 `managed/{core,addons,knowledge}.sha256` 列出的全部文件，包括 `core.tgz` 和观测插件包。
+
+带有 `com.hqzyai.dsh.flavor=clean` 标签的镜像保留员工界面、收件箱、产物预览、会话搜索和 AgentOS 技能分发。请通过 Web 插件管理器或 AgentOS 批量执行命令安装兼容的 npm 包，包括语音识别和观测插件。批量升级时填写包名及精确版本，命令先检查目标版本再卸载当前包。请在新会话中核对生效版本。干净版跳过原工作区的插件、技能目录和拖包安装器。已有 Web 配置中的 npm 包和历史分发缓存仍在数据卷中。验证全新安装时请使用空卷。
+
 异机构建时，执行第二条命令前将整个构建目录传至 Docker 主机。BuildKit 使用 Node 24.22.3 与 pnpm 11.28.5 编译 Host 和 Web。可选的 `NODE_IMAGE` 必须提供干净的 Bookworm 工具链。构建时将镜像中工作区的 JavaScript 与编译结果逐项比对，单独核对托管凭据锁适配，并执行聊天界面的 OCR 回执判断。无正文的成功回执隐藏，错误和识别正文保留。
 
-构建脚本按 `managed/runtime-revision` 中的提交导出适配层和测试，并写入镜像标签 `com.hqzyai.agentos.harness-runtime.revision`。Docker 主机需提前准备同版本的 BFF 镜像 `hqzyai/agentos-server:xasp-<提交>`，也可设置 `BFF_IMAGE` 指向提交标签一致的本地镜像。断网验收使用该镜像中的 Skill 打包逻辑和内存存储。在本目录运行 `bash managed/accept.sh "$tag" "$context/agentos/checks"` 可复验。
+构建脚本按 `managed/runtime-revision` 中的提交导出适配层和测试，并写入镜像标签 `com.hqzyai.agentos.harness-runtime.revision`。预装版的 Docker 主机需提前准备同版本的 BFF 镜像 `hqzyai/agentos-server:xasp-<提交>`，也可设置 `BFF_IMAGE` 指向提交标签一致的本地镜像。断网验收使用该镜像中的 Skill 打包逻辑和内存存储。在本目录运行 `bash managed/accept.sh "$tag" "$context/agentos/checks"` 可复验。
 
-资产分发通过 `/drain/assets` 在任务间隙排空，允许空闲对话页保持连接。正在执行的对话轮次、后台任务和模型请求仍会阻止分发。取消后用 `/resume` 恢复。普通 `/drain` 仍等待对话页断开。独立的 `agentos-rollout` 提供方从本代目录加载全部指定技能后，启动器才会写入回执。
+资产分发通过 `/drain/assets` 在任务间隙排空，允许空闲对话页保持连接。正在执行的对话轮次、后台任务和模型请求仍会阻止分发。取消后用 `/resume` 恢复。普通 `/drain` 仍等待对话页断开。通过 `AGENTOS_SKILL_IDENTITY` 启用单份技能安装。原生加载器从 `/opt/data/.agents/skills/<技能名>/SKILL.md` 加载核准的技能。更新先删除旧目录，删除操作仅针对指定受管技能。运行时拒绝旧技能快照，不保留历史，不迁移或回滚。
 
-最终镜像通过隔离启动、配置迁移、沙箱、安装、[分片上传](../../packages/client/file-upload/README.zh.md)、模型和额度检查后才打标签。托管 Web 加载简体中文回复指令、平台技能和工作区的 `.agentos/skills/` 与 `.agentos/plugins/`。员工界面、消息和产物预览直接使用 Web 配置内的本次编译结果，原有分发包保留在数据卷中。
+本地调试构建脚本时，将 `--local-recipe` 放在所有选项之前。应用源码仍取自 HEAD，镜像通过 `com.hqzyai.dsh.recipe.sha256` 记录实际构建脚本的摘要。本地模式也接受 `core-local.sha256` 锁定的私有归档，可使用 AgentOS 仓库的 BFF 虚拟环境运行固定提交中的 BFF 源码，生成离线测试包。在 Apple 芯片的 Mac 上，`LOCAL_MAC_ACCEPT=1` 会单独报告 LinuxKit 的 Landlock 探测失败（125）。正式发布前需在支持 Landlock 的 Linux 内核上完成严格验收。
 
-托管代理将预装 ASR 和专用 OCR 工具的 multipart 请求转发给实例网关。镜像离线验收使用本地模拟服务核对文件字节、模型名、返回文本和错误状态。部署后，上传一段内容已知的 WAV 录音并要求转写，对照录音检查 `agentos_asr` 的工具结果和对话回复。
+最终镜像通过隔离启动、配置迁移、沙箱、安装、[分片上传](../../packages/client/file-upload/README.zh.md)、模型和额度检查后才打标签。两种镜像均加载简体中文回复指令和平台技能。仅预装版还加载工作区的 `.agentos/skills/` 与 `.agentos/plugins/`。员工界面、消息和产物预览直接使用 Web 配置内的本次编译结果，原有分发包保留在数据卷中。
+
+托管代理将已安装的 ASR 和专用 OCR 工具的 multipart 请求转发给实例网关。镜像离线验收使用本地模拟服务核对文件字节、模型名、返回文本和错误状态。部署后，上传一段内容已知的 WAV 录音并要求转写，对照录音检查 `agentos_asr` 的工具结果和对话回复。
 
 升级时 Web 配置从 `@deepseek-ai/dsh-web-app` 迁移至 `@hqzyai/dsh-web-app`。托管版首次初始化时启用[会话搜索](../../packages/experimental/session-search/README.zh.md)，之后保留用户关闭插件的选择。升级前备份数据卷与实例配置，回滚旧镜像时一并恢复旧配置。
 

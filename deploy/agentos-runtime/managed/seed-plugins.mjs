@@ -1,23 +1,11 @@
 // Executed by the unprivileged Web child after its private data volume is mounted.
 import { createHash } from 'node:crypto';
-import { copyFileSync, constants, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, readlinkSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, constants, existsSync, lstatSync, readdirSync, readFileSync, realpathSync, readlinkSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
-import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
-// A new account has no user preferences yet. Never overwrite its instructions.
-if (process.env.DSH_HOME) {
-  const rule = [
-    '# 默认回复语言',
-    '默认使用简体中文回复。英文提问、代码或英文上下文本身不代表用户要求英文输出。',
-    'Respond in Simplified Chinese (zh-CN) for every reply, including progress and final answers, even if the question is written in English. Only change the output language on explicit request or for a translation. Preserve technical names, paths and code.',
-    '',
-  ].join('\n');
-  try { writeFileSync(join(process.env.DSH_HOME, 'AGENTS.md'), rule, { flag: 'wx', mode: 0o600 }); }
-  catch (err) { if (err.code !== 'EEXIST') throw err; }
-}
-
+import { boot, directory } from './seed-profile.mjs';
 
 const image = join(import.meta.dirname, '.agentos');
 // Use the image's right-pane preview for the original managed archive without rewriting the volume.
@@ -29,12 +17,6 @@ function matchesBundle(item, filename, path) {
     createHash('sha256').update(data).digest('hex') ===
       '57b662bb284a338dc537739f1540bed252ae0aa34f80393259c349dc84e53ca0';
 }
-const directory = path => {
-  try { mkdirSync(path, { mode: 0o700 }); }
-  catch (error) { if (error.code !== 'EEXIST') throw error; }
-  if (!lstatSync(path).isDirectory()) throw Error('Expected a managed directory: ' + path);
-  return path;
-};
 const names = path => readdirSync(path).filter(name => !name.startsWith('.') && name !== 'node_modules').sort();
 function initialize(source, dest) {
   for (const file of names(source)) {
@@ -56,44 +38,8 @@ initialize(join(image, 'skills'), skills);
 initialize(join(image, 'plugins'), plugins);
 if (process.env.AGENTOS_AGENT_INSTANCE_ID && process.env.AGENTOS_HARNESS_PUBLIC_URL) await load();
 
-// Apply the image default once per Web profile. A later user opt-out survives restarts.
-async function seedSessionSearch(boot, resolvePackage) {
-  const dir = directory(join(directory(join(process.env.DSH_HOME, 'profiles')), 'web'));
-  const file = join(dir, 'package.json');
-  const marker = join(dir, '.agentos-session-search-v1');
-  const bundle = '@deepseek-ai/dsh-experimental-session-search';
-  const existing = lstatSync(file, { throwIfNoEntry: false });
-  if (existing && !existing.isFile()) throw Error('Expected a regular Web profile manifest');
-  const first = !existing || !existsSync(marker);
-  if (!existing) {
-    const { PROFILE_TEMPLATES } = await resolvePackage('@deepseek-ai/dsh-official-bundles');
-    boot.initProfile(dir, PROFILE_TEMPLATES.web.bundles);
-  }
-  const manifest = boot.readProfileManifest('dsh', dir);
-  const bundles = manifest.dsh?.profile?.bundles;
-  if (!Array.isArray(bundles)) throw Error('Expected Web profile bundles');
-  const { writeFileAtomic } = await resolvePackage('@deepseek-ai/dsh-atomic-write');
-  // Older managed volumes may already have the search marker and a user opt-out.
-  const legacy = bundles.indexOf('@deepseek-ai/dsh-web-app');
-  const web = '@hqzyai/dsh-web-app';
-  if (legacy !== -1) {
-    if (bundles.includes(web)) bundles.splice(legacy, 1);
-    else bundles[legacy] = web;
-  }
-  const enableSearch = first && !bundles.includes(bundle);
-  if (enableSearch) bundles.push(bundle);
-  if (legacy !== -1 || enableSearch) {
-    await writeFileAtomic(file, JSON.stringify(manifest, null, 2) + '\n', { mode: existing ? existing.mode & 0o777 : 0o600 });
-  }
-  if (first) await writeFileAtomic(marker, bundle + '\n', { mode: 0o600 });
-}
-
 async function load() {
-  const { resolve: locate } = createRequire('/opt/dsh/package.json');
-  const resolvePackage = name => import(pathToFileURL(locate(name)).href);
-  const boot = await resolvePackage('@deepseek-ai/dsh-app-boot');
   const { assertBundlePlatform, evaluatePluginCompatibility, bundlePatchPaths } = boot;
-  await seedSessionSearch(boot, resolvePackage);
   const patchIndex = process.argv.indexOf('--patch');
   if (patchIndex < 0) throw Error('Missing Web profile patch');
   const temp = dirname(process.argv[patchIndex+1]);

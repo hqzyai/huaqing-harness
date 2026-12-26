@@ -9,15 +9,26 @@ else
   ctx=$(cd "$1" && pwd)
   revision=$(cat "$ctx/revision")
   [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
-  managed="$ctx/src/deploy/agentos-runtime/managed"
-  (cd "$ctx" && sha256sum -c runtime.sha256 >&2)
+  managed="$ctx/recipe"
+  (cd "$ctx" && shasum -a 256 -c runtime.sha256 recipe.sha256 >&2)
   runtime=$(cat "$managed/runtime-revision")
   [[ "$runtime" =~ ^[0-9a-f]{40}$ ]]
-  id=$(docker build --quiet --platform linux/amd64 \
+  flavor=$(cat "$ctx/flavor")
+  [[ $flavor == clean || $flavor == managed ]]
+  recipe=$(shasum -a 256 "$ctx/recipe.sha256" | cut -d' ' -f1)
+  core=core.sha256
+  if [[ $flavor == managed ]]; then
+    core=$(cat "$ctx/core-lock")
+    [[ $core == core.sha256 || $core == core-local.sha256 ]]
+  fi
+  docker build --progress=plain --iidfile "$ctx/image-id" --platform linux/amd64 --target "$flavor" --build-arg "RECIPE_SHA=$recipe" --build-arg "CORE_LOCK=$core" \
     --build-arg "NODE_IMAGE=${NODE_IMAGE:-node:24.22.3-bookworm}" \
-    --build-arg "RUNTIME_COMMIT=$runtime" --build-arg "SOURCE_COMMIT=$revision" -f "$managed/Dockerfile" "$ctx")
+    --build-arg "RUNTIME_COMMIT=$runtime" --build-arg "SOURCE_COMMIT=$revision" -f "$managed/Dockerfile" "$ctx" >&2
+  id=$(cat "$ctx/image-id")
   test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$id")" = "$revision"
-  echo "Built $id from Harness $revision and AgentOS $runtime" >&2
+  test "$(docker image inspect --format '{{index .Config.Labels "com.hqzyai.dsh.recipe.sha256"}}' "$id")" = "$recipe"
+  test "$(docker image inspect --format '{{index .Config.Labels "com.hqzyai.dsh.flavor"}}' "$id")" = "$flavor"
+  echo "Built $id ($flavor) from Harness $revision and AgentOS $runtime" >&2
   bash "$managed/accept.sh" "$id" "$ctx/agentos/checks" >&2
 fi
 id=$(docker image inspect --format '{{.Id}} {{.Os}}/{{.Architecture}}' "$id")

@@ -1,4 +1,4 @@
-/** Exercise the installed recognition plugin and the image's authenticated relay, offline. */
+/** Exercise the bundled or test-supplied recognition plugin and the image's authenticated relay, offline. */
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const http = require('node:http');
@@ -6,7 +6,13 @@ const http = require('node:http');
 (async () => {
   const root = '/opt/agentos-harness/';
   const { manage } = await import(root + 'managed.mjs');
-  const { applyRecognition } = await import(root + '.agentos/installed/dsh-ai-recognition/src/host/host.mjs');
+  const clean = process.argv[2] === 'clean';
+  if (clean) {
+    assert(!require('node:fs').existsSync(root + '.agentos'));
+    require('node:child_process').execFileSync('tar', ['xzf', '/recognition.tgz', '-C', '/tmp']);
+  }
+  const plugin = clean ? '/tmp/package/' : root + '.agentos/installed/dsh-ai-recognition/';
+  const { applyRecognition } = await import(plugin + 'src/host/host.mjs');
   const bytes = Buffer.from([0, 255, 13, 10, 98, 128]);
   const received = [];
   const chat = JSON.stringify({ model: 'fixture', stream: true, messages: [{ role: 'user', content: '你好' }] });
@@ -104,7 +110,7 @@ const http = require('node:http');
       ['/v1/ocr', 'ocr', 'application/pdf', 'input.pdf'],
       ['/v1/audio/transcriptions', 'limited', 'audio/wav', 'input.wav'],
     ]);
-    console.log('PASS installed ASR and PNG/PDF OCR via managed relay, multipart boundary, names, bytes, text, 429 and route guards');
+    console.log('PASS', clean ? 'fixture' : 'installed', 'ASR and PNG/PDF OCR via managed relay, multipart boundary, names, bytes, text, 429 and route guards');
   } finally {
     finish.resolve();
     relay.close();

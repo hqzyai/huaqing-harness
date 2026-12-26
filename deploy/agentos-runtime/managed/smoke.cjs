@@ -11,6 +11,7 @@ const optedOut = process.argv[4] === 'opt-out';
 const existing = optedOut || process.argv[4] === 'upgrade';
 const artifactPath = 'plugins/dsh-client-ui-artifacts/hqzyai-dsh-client-ui-artifacts-0.2.3-alpha.4.tgz';
 const legacyHash = '57b662bb284a338dc537739f1540bed252ae0aa34f80393259c349dc84e53ca0';
+const clean = process.argv[2] === 'clean';
 const knowledge = process.argv[2] === 'knowledge';
 const extra = knowledge || process.argv[2] === 'current';
 const home = '/opt/data/harness',
@@ -57,7 +58,7 @@ const server = http.createServer(async (req, res) => {
 async function rpc(method, args = {}) {
   const res = await fetch(url + method, {
     method: 'POST',
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(clean ? 90000 : 10000),
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ type: 'client-request', rpcId: crypto.randomUUID(), method, payload: { args } }),
   });
@@ -76,7 +77,7 @@ async function send(action, filename, body, ticket) {
     method: 'POST',
     headers,
     body,
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(clean ? 90000 : 10000),
   });
   return res.json();
 }
@@ -149,7 +150,7 @@ async function launch(second) {
     AGENTOS_AGENT_INSTANCE_ID: 'smoke',
     AGENTOS_HARNESS_PUBLIC_URL: 'http://127.0.0.1:9119/api/agent-instances/smoke/web/',
   };
-  if (knowledgeEnabled) {
+  if (knowledgeEnabled || clean) {
     env.KNOWLEDGE_API_KEY = 'local-knowledge';
     env.KNOWLEDGE_BASE_URL = 'http://127.0.0.1:' + server.address().port;
   }
@@ -200,12 +201,31 @@ async function launch(second) {
       assert.deepEqual(await rpc('pluginManager/waitForInstall', { requestId }), outcome);
       console.log('PASS settled install recovery');
     }
-    assert(active('agentos-drop-install') && active('agentos-reply-language'));
+    assert.equal(active('agentos-drop-install'), !clean);
+    assert(active('agentos-reply-language'));
     for (const id of ['hqzyai-ai-observability', 'agentos_ocr', 'agentos_asr']) assert.equal(active(id), extra, id);
     for (const name of ['agentos-inbox', 'agentos-employee-shell', 'artifacts'])
       assert.equal(inv.filter((p) => p.moduleName === '@hqzyai/dsh-client-ui-' + name && p.fiberPhase === 'active').length, 1, name);
-    assert.equal(fs.readdirSync(root + '/plugins').length, (extra ? 6 : 4) + Number(knowledge) + Number(second));
     assert(fs.readFileSync(home + '/AGENTS.md', 'utf8').includes('默认使用简体中文'));
+    if (clean) {
+      assert.equal((await fetch('http://127.0.0.1:9119/')).status, 200);
+      assert(Array.isArray((await rpc('artifacts/list', { request: { limit: 1 } })).items));
+      await require('/npm-smoke.cjs')({ rpc, active, home, list, second, checkUpload, async prompt(sessionId) {
+        await rpc('models/catalog', { force: true });
+        await rpc('session/selectModel', { request: { sessionId, provider: 'agentos', model: fallbackRoute } });
+        await rpc('session/prompt', { request: {
+          requestId: crypto.randomUUID(), sessionId, mode: 'queue', content: [{ type: 'text', text: 'Reply OK.' }],
+        } });
+        const result = await rpc('session/wait', { request: { sessionId, timeoutMs: 30000 } });
+        assert.equal(result.reason, 'idle');
+        assert.equal(receivedBudget, 16384);
+        assert.equal(knowledgeAdvertised, second);
+        assert(searchAdvertised);
+        console.log('PASS Web, artifacts, chat, output 16384 and knowledge tools', knowledgeAdvertised);
+      } });
+      return;
+    }
+    assert.equal(fs.readdirSync(root + '/plugins').length, (extra ? 6 : 4) + Number(knowledge) + Number(second));
     const manifest = fs.readFileSync('/opt/agentos-harness/.agentos/SHA256SUMS', 'utf8');
     const expected = legacy ? manifest.replace(/^\w{64}  (.+)$/gm, (line, path) =>
       path === artifactPath ? legacyHash + '  ' + path : line) : manifest;
@@ -251,16 +271,12 @@ async function launch(second) {
       console.log('PASS managed output fallback after catalog refresh', receivedBudget);
     }
     if (!second) {
-      cp.execFileSync(process.execPath, ['/opt/agentos-harness/drop/sandbox.mjs'], {
-        uid: 1000,
-        gid: 1000,
-        stdio: 'inherit',
-      });
       assert.equal((await send('preview', 'SKILL.md', 'invalid')).error, 'INVALID');
       await install('SKILL.md', '---\nname: sample-check\ndescription: Example\n---\nExample.\n');
       await install('sample.mjs', 'export function apply() {}\n');
     } else assert(active('managed-sample'));
     await waitFor(() => has('sample-check'));
+    if (knowledge && !existing) await require('/npm-smoke.cjs').verifyManaged(rpc, active, second);
     if (existing && !optedOut && !second) {
       const change = await rpc('pluginManager/setBundleEnabled', {name:search, enabled:false});
       assert.notEqual(change.application, 'failed');
