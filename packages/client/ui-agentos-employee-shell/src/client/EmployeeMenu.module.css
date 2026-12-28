@@ -5,7 +5,6 @@
 .trigger[data-wide='false'] { justify-content: center; padding-inline: 0; }
 .avatar { flex: none; display: grid; place-items: center; height: 30px; width: 30px; border-radius: 50%; color: var(--dsw-alias-link); background: var(--dsw-alias-card-tile-fill); font-weight: 500; }
 .identity { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.identity strong, .identity small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.identity strong { font-size: 13px; font-weight: 500; }
-.identity small, .error { color: var(--dsw-alias-label-secondary); font-size: 12px; }
-.error { color: var(--dsw-alias-state-error-primary); }
+.identity strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; }
+.department { max-inline-size: 14em; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.error { color: var(--dsw-alias-state-error-primary); font-size: 12px; }

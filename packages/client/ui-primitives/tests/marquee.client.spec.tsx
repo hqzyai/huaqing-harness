@@ -2,13 +2,13 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useRef } from 'react'
-import { MarqueeText, useHoverMarquee } from '../src/client/Marquee.tsx'
+import { type HoverMarqueeOptions, MarqueeText, useHoverMarquee } from '../src/client/Marquee.tsx'
 
 afterEach(cleanup)
 
-function Row({ text, hold }: { readonly text: string; readonly hold?: boolean }) {
+function Row({ text, ...options }: { readonly text: string } & HoverMarqueeOptions) {
   const ref = useRef<HTMLSpanElement>(null)
-  const marquee = useHoverMarquee(ref, { hold })
+  const marquee = useHoverMarquee(ref, options)
   return (
     <div role="row" {...marquee}>
       <MarqueeText ref={ref} className="cell" data-cell="">{text}</MarqueeText>
@@ -63,6 +63,19 @@ describe('useHoverMarquee', () => {
       expect(text.hasAttribute('data-marquee')).toBe(expected)
       fireEvent.pointerLeave(row)
     }
+  })
+
+  it('can reveal a narrow suffix without moving text that fits', () => {
+    render(<Row text="Department I" revealSmallOverflow />)
+    const row = screen.getByRole('row')
+    const { text } = parts()
+    geometry(text, 180, 180)
+    fireEvent.pointerEnter(row)
+    expect(text.hasAttribute('data-marquee')).toBe(false)
+    fireEvent.pointerLeave(row)
+    geometry(text, 184, 180)
+    fireEvent.pointerEnter(row)
+    expect(marquee(text)).toEqual(['', '4px', '133ms'])
   })
 
   it('marquees while held, with or without the pointer, and rests when neither remains', () => {

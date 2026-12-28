@@ -213,12 +213,38 @@ it.skipIf(webSnapshotMode() === 'record')('opens the employee account menu and s
   await page.route('**/app/login', route => route.fulfill({ contentType: 'text/html', body: '<title>Employee login</title>' }))
   await page.goto(scaffold.authenticatedUrl)
   const account = page.getByRole('button', { name: 'Employee menu · Test employee', exact: true })
-  await account.getByText('Operations team', { exact: true }).waitFor()
-  await account.click()
+  const department = account.getByText('Operations team', { exact: true })
+  await department.waitFor()
+  const refresh = Promise.withResolvers<undefined>()
+  const endpoint = new URL('api/agentos/me', scaffold.baseUrl)
+  await page.route(endpoint.href, async (route) => {
+    await refresh.promise
+    await route.fulfill({ json: { ...personalCenter, budget: {
+      ...personalCenter.budget, used_budget: 10, remaining_budget: 30, usage_ratio: 0.25,
+    } } })
+  }, { times: 1 })
   const menu = page.getByRole('menu')
-  await menu.getByRole('menuitem', { name: /Monthly usage.*7.50.*40.00/u }).waitFor()
-  const expected = fileURLToPath(new URL('./expected/agentos-employee-menu.expected.md', import.meta.url))
-  await compareOrRefreshGolden(expected, await menu.ariaSnapshot(), webSnapshotMode())
+  try {
+    await Promise.all([page.waitForRequest(endpoint.href), department.click()])
+    await menu.waitFor()
+    const screenshots = process.env.DSH_EMPLOYEE_UI_SCREENSHOTS
+    if (screenshots !== undefined) await page.screenshot({ path: join(screenshots, 'employee-menu-refresh.png') })
+    expect(await department.isVisible()).toBe(true)
+    expect(await menu.getByRole('menuitem', { name: /Monthly usage.*7.50.*40.00/u }).isVisible()).toBe(true)
+    const expected = fileURLToPath(new URL('./expected/agentos-employee-menu.expected.md', import.meta.url))
+    await compareOrRefreshGolden(expected, await menu.ariaSnapshot(), webSnapshotMode())
+  } finally {
+    refresh.resolve(undefined)
+  }
+  await menu.getByRole('menuitem', { name: /Monthly usage.*10.00.*40.00/u }).waitFor()
+  await page.keyboard.press('Escape')
+  await menu.waitFor({ state: 'hidden' })
+  await expect.poll(() => account.evaluate(button => button === document.activeElement)).toBe(true)
+  await account.press('Enter')
+  await menu.waitFor()
+  await page.getByText('Hello, Test employee', { exact: true }).click()
+  await menu.waitFor({ state: 'hidden' })
+  await account.click()
   await menu.getByRole('menuitem', { name: /Keyboard shortcuts/u }).click()
   await page.getByRole('dialog').waitFor()
   await page.keyboard.press('Escape')
@@ -234,3 +260,39 @@ it.skipIf(webSnapshotMode() === 'record')('opens the employee account menu and s
   await page.waitForURL('**/app/login')
   expect(attempts).toBe(2)
 }, 90_000)
+
+it.skipIf(webSnapshotMode() === 'record')('reveals the end of a long sidebar department on hover and keyboard focus', async () => {
+  const scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, publicMount: { prefix: MOUNT } })
+  onTestFinished(() => scaffold.close())
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await newEnglishPage(browser)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  let name = 'Example organization · Engineering and operations team'
+  await page.route('**/web/api/agentos/me', route => route.fulfill({ json: {
+    ...personalCenter, department: { ...personalCenter.department, name },
+  } }))
+  await page.goto(scaffold.authenticatedUrl)
+  const account = page.getByRole('button', { name: 'Employee menu · Test employee', exact: true })
+  const bounds = () => account.getByText(name, { exact: true }).evaluate((element) => {
+    const text = document.createRange()
+    text.selectNodeContents(element)
+    const { left, right } = text.getBoundingClientRect()
+    return { left, right, size: parseFloat(getComputedStyle(element).fontSize) }
+  })
+  const start = await bounds()
+  const end = start.left + 14 * start.size
+  const tailOffset = async () => Math.abs((await bounds()).right - end)
+  expect(start.right).toBeGreaterThan(end)
+  await account.hover()
+  await expect.poll(tailOffset).toBeLessThan(1)
+  await page.mouse.move(500, 200)
+  await expect.poll(async () => (await bounds()).left).toBe(start.left)
+  await page.keyboard.press('Tab')
+  await account.focus()
+  await expect.poll(tailOffset).toBeLessThan(1)
+  name = 'Example organization · Product engineering'
+  await account.press('Enter')
+  await page.getByRole('menu').waitFor()
+  await expect.poll(tailOffset).toBeLessThan(1)
+}, 60_000)

@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, expect, it, vi } from 'vitest'
 import { ComposerBudgetNotice } from '../src/client/BudgetNotice.tsx'
 import { EmployeeCenter, type EmployeeCenterProps } from '../src/client/EmployeeCenter.tsx'
+import { EmployeeMenu } from '../src/client/EmployeeMenu.tsx'
 import { en, zh } from '../src/client/locales.ts'
 import type { EmployeeProfile, EmployeeProfileResult } from '../src/client/personal-center.ts'
 
@@ -32,6 +33,56 @@ function renderCenter(load: EmployeeCenterProps['load'], language = 'en-US') {
   return render(<EmployeeCenter load={load}
     useLanguage={select => select(language)} t={key => messages[key] ?? key} />)
 }
+
+function employeeMenu(load: EmployeeCenterProps['load']) {
+  const messages: Readonly<Record<string, string>> = en
+  return <EmployeeMenu load={load} wide openSettings={vi.fn()}
+    openShortcuts={vi.fn()} signOut={vi.fn()} useLanguage={select => select('en-US')}
+    useShortcut={select => select(undefined)} t={key => messages[key] ?? key} />
+}
+
+it('keeps the first profile read when opening the menu before it completes', async () => {
+  const first = Promise.withResolvers<EmployeeProfileResult>()
+  const load = vi.fn<EmployeeCenterProps['load']>().mockReturnValue(first.promise)
+  render(employeeMenu(load))
+  fireEvent.click(screen.getByRole('button', { name: en.menu }))
+  expect(load).toHaveBeenCalledOnce()
+  await act(async () => { first.resolve(ready) })
+  expect(screen.getByText('Finance')).toBeTruthy()
+  expect(screen.getByRole('menu')).toBeTruthy()
+})
+
+it.each(['expired', 'unavailable'] as const)('retains identity during refresh and drops it on %s', async (status) => {
+  const refresh = Promise.withResolvers<EmployeeProfileResult>()
+  const load = vi.fn<EmployeeCenterProps['load']>().mockResolvedValueOnce(ready).mockReturnValueOnce(refresh.promise)
+  render(employeeMenu(load))
+  fireEvent.click(await screen.findByText('Finance'))
+  expect(screen.getByText('Lin Chen')).toBeTruthy()
+  expect(screen.getByText(en.usage)).toBeTruthy()
+  await act(async () => { refresh.resolve({ status }) })
+  expect(screen.getByRole('button', { name: en.menu }).getAttribute('aria-expanded')).toBe('true')
+  expect(screen.queryByText('Finance')).toBeNull()
+  expect(screen.queryByText(en.usage)).toBeNull()
+  expect(screen.queryByText(en.retry) !== null).toBe(status === 'unavailable')
+})
+
+it('clears employee details when the page hides or the profile source changes', async () => {
+  const refresh = Promise.withResolvers<EmployeeProfileResult>()
+  const load = vi.fn<EmployeeCenterProps['load']>().mockResolvedValueOnce(ready)
+    .mockReturnValueOnce(refresh.promise).mockResolvedValueOnce(ready)
+  const view = render(employeeMenu(load))
+  fireEvent.click(await screen.findByText('Finance'))
+  act(() => { window.dispatchEvent(new Event('pagehide')) })
+  expect(screen.queryByText('Finance')).toBeNull()
+  await act(async () => { refresh.resolve(ready) })
+  expect(screen.queryByText('Lin Chen')).toBeNull()
+  act(() => { window.dispatchEvent(new Event('pageshow')) })
+  expect(await screen.findByText('Finance')).toBeTruthy()
+  const next = Promise.withResolvers<EmployeeProfileResult>()
+  view.rerender(employeeMenu(() => next.promise))
+  expect(screen.queryByText('Finance')).toBeNull()
+  await act(async () => { next.resolve({ status: 'expired' }) })
+})
 
 it('shows the returned identity and monetary budget', async () => {
   renderCenter(vi.fn().mockResolvedValue(ready))

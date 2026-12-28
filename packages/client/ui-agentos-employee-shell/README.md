@@ -24,7 +24,7 @@ The New Session home greets you by your Dashboard display name when it is availa
 
 The AgentOS Runtime enables these contributions for its employee Dashboard mount. Open the workspace from the AgentOS employee portal to establish the Dashboard session. If the session expires, reopen the workspace from the same portal. Retry temporary failures from the section. In the composer warning, select **View usage** to open Personal center and see the current monthly budget. This action is available when the browser has access to Settings.
 
-The sidebar shows the signed-in employee’s display name and department. Open their menu to refresh monthly usage, open Personal center or the keyboard shortcut reference, or sign out through AgentOS. A successful sign-out returns the employee to the A-side login page.
+The sidebar shows the signed-in employee’s display name and department. The department line fits up to 14 full-width characters. Hover over the employee button, focus it with the keyboard, or open the menu to reveal the end of a longer name. Opening the employee menu refreshes monthly usage. The name, department, and last reported usage stay visible until the request completes. The menu also opens Personal center and the keyboard shortcut reference and lets you sign out through AgentOS. A successful sign-out returns the employee to the A-side login page.
 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation

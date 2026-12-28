@@ -7,8 +7,7 @@ import type { HTMLAttributes, PointerEvent, RefObject } from 'react'
 import clsx from 'clsx'
 import css from './Marquee.module.css'
 
-/* Overflow this small hides no meaningful tail; travelling for it reads as an
-   accidental jitter, so the text stays put. */
+/* Avoid tiny movements on rows where the last few pixels can stay clipped. */
 const MIN_REVEAL_PX = 8
 
 /* Travel speed: slow enough to read the text as it passes. */
@@ -26,6 +25,8 @@ export interface HoverMarquee {
 export interface HoverMarqueeOptions {
   /** Marquee the text while true, with or without the pointer on the row, such as while the row's menu is open. */
   readonly hold?: boolean | undefined
+  /** Reveal even a narrow suffix that would otherwise remain behind the ellipsis. */
+  readonly revealSmallOverflow?: boolean | undefined
 }
 
 /**
@@ -33,11 +34,12 @@ export interface HoverMarqueeOptions {
  * overflows its cell, and hand the stylesheet that distance and the time it
  * takes at the constant speed.
  * @param text - the clipping text element.
+ * @param revealSmallOverflow - whether to include overflows of 8px or less.
  */
-function travel(text: HTMLElement): void {
+function travel(text: HTMLElement, revealSmallOverflow: boolean): void {
   if (text.dataset.marquee !== undefined) return
   const range = text.scrollWidth - text.clientWidth
-  if (range <= MIN_REVEAL_PX) return
+  if (range <= (revealSmallOverflow ? 0 : MIN_REVEAL_PX)) return
   text.style.setProperty('--dsh-marquee-range', `${range}px`)
   text.style.setProperty('--dsh-marquee-duration', `${Math.round(range / PX_PER_MS)}ms`)
   text.dataset.marquee = ''
@@ -57,24 +59,27 @@ function rest(text: HTMLElement): void {
 /**
  * Marquee one-line text wider than its cell while the pointer is on its row:
  * the text travels at 30px/s until its far edge is in view, then rests there
- * under the pointer. Overflow of at most 8px stays put. Leaving returns the
+ * under the pointer. By default, overflow up to 8px stays put. Leaving returns the
  * text to the start in one step, because the resting ellipsis and the narrowed
  * cell would otherwise meet the text while it travelled back. The stylesheet
  * animates the travel and its fades, so the script only measures the overflow
  * once per entry; reduced motion shows the far edge at once.
  * @param text - ref to the clipping text element, a {@link MarqueeText}.
- * @param options - whether the marquee is held without the pointer.
+ * @param options - whether to hold the marquee or reveal small overflows.
  * @returns stable pointer enter and leave handlers for the row.
  */
-export function useHoverMarquee(text: RefObject<HTMLElement | null>, { hold = false }: HoverMarqueeOptions = {}): HoverMarquee {
+export function useHoverMarquee(
+  text: RefObject<HTMLElement | null>,
+  { hold = false, revealSmallOverflow = false }: HoverMarqueeOptions = {},
+): HoverMarquee {
   const hovered = useRef(false)
   const held = useRef(hold)
   const sync = useCallback((): void => {
     const element = text.current
     if (element === null) return
-    if (hovered.current || held.current) travel(element)
+    if (hovered.current || held.current) travel(element, revealSmallOverflow)
     else rest(element)
-  }, [text])
+  }, [text, revealSmallOverflow])
   useEffect(() => {
     held.current = hold
     sync()
