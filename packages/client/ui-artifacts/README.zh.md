@@ -24,7 +24,7 @@ kind: "package-reference"
 
 [AgentOS Runtime](../../../deploy/agentos-runtime/README.zh.md)在具有独立 Session 存储的员工实例上启用此插件。standard 和 PTC 预设通过[交付工具](../../deliverables/tool-present/README.zh.md)封存实例工作区内的文件。浏览器以 Runtime owner 身份连接。
 
-在会话回复下方，每个已封存文件的交付卡片上都有下载按钮。重新打开会话后，点击按钮仍会下载该轮发布的版本。
+在会话回复下方，每个已封存文件的交付卡片上都有下载按钮。重新打开会话后，点击按钮仍会下载该轮发布的版本。将鼠标悬停在下载按钮上，浏览器会提示要下载的文件名。下载失败时，可在原卡片上点击**重试**。
 
 可用纯文本预览不超过 1 MiB 的文本、Markdown、CSV、TSV、日志和 JSON 文件。不超过 16 MiB 的封存 PDF、PNG、JPEG、GIF 和 WebP 文件可预览。PDF 按页显示。相同大小限制内的 DOC、DOCX、XLS、XLSX、PPT 和 PPTX 文件由 Office Kit 转成 PDF 预览。
 

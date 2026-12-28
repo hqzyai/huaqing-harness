@@ -24,7 +24,7 @@ Open **Artifacts** to search by filename or source conversation title, filter by
 
 The [AgentOS Runtime](../../../deploy/agentos-runtime/README.md) enables this plugin for an identified employee instance with private Session storage. Its standard and PTC presets seal files in the instance workspace through the [present tool](../../deliverables/tool-present/README.md). The browser connects as the Runtime owner.
 
-Each sealed file also has a download button on its delivery card below the conversation reply. The card downloads the version published in that turn, including after the conversation is reopened.
+Each sealed file also has a download button on its delivery card below the conversation reply. The card downloads the version published in that turn, including after the conversation is reopened. Hover over the download button for the browser’s file-specific hint. If the download fails, select **Retry** on the same card.
 
 Preview plain text, Markdown, CSV, TSV, log, and JSON files up to 1 MiB. Sealed PDF, PNG, JPEG, GIF, and WebP files up to 16 MiB can be previewed. PDFs render page by page. Office Kit converts DOC, DOCX, XLS, XLSX, PPT, and PPTX files within the same limit to PDF for preview.
 

@@ -1,7 +1,7 @@
 /** Download the sealed version from its conversation card. */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type {} from '@hqzyai/dsh-client-ui-deliverables/client'
-import { Button, IconDownloadOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, IconDownloadOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ArtifactPanelInjected } from './ArtifactListPage.tsx'
 import type { namespace } from './locales.ts'
@@ -37,10 +37,8 @@ export function DeliveryDownload({
   if (!publication) return null
   const failed = status === 'failed'
   const label = t('downloadNamed', { name: publication.name })
-  return <Tooltip label={failed ? t('downloadFailed') : label} side="top" portal>
-    <Button size="sm" aria-label={label} disabled={status === 'pending'} onClick={handleDownload}
-      icon={<IconDownloadOutlineRegular size={16} />}>
-      {failed && <span role="alert">{t('retry')}</span>}
-    </Button>
-  </Tooltip>
+  return <Button size="sm" aria-label={label} title={failed ? t('downloadFailed') : label}
+    disabled={status === 'pending'} onClick={handleDownload} icon={<IconDownloadOutlineRegular size={16} />}>
+    {failed && <span role="alert">{t('retry')}</span>}
+  </Button>
 }

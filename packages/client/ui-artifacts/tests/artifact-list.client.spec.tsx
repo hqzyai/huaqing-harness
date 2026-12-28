@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { ArtifactListCursor, ArtifactListItem, ArtifactListPage } from '@hqzyai/dsh-client-ui-artifacts/types'
 import { ArtifactPanel, type ArtifactPanelProps } from '../src/client/ArtifactListPage.tsx'
+import { DeliveryDownload } from '../src/client/DeliveryDownload.tsx'
 import { en } from '../src/client/locales.ts'
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
@@ -32,6 +33,30 @@ const t: ArtifactPanelProps['t'] = (key, args) => {
     return typeof value === 'string' ? value : ''
   })
 }
+
+it('keeps the file card clear on hover and focus, including after a failed download', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  const { name, bytes, receipt: { sessionId, eventSeq, fileIndex } } = workbook
+  const download = vi.fn<ArtifactPanelProps['download']>()
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValue(undefined)
+  render(<DeliveryDownload sessionId={sessionId} publication={{ name, bytes, eventSeq, fileIndex }} download={download} t={t} />)
+  const label = `Download ${name}`
+  const button = screen.getByRole('button', { name: label })
+  fireEvent.pointerOver(button, { pointerType: 'mouse' })
+  fireEvent.focus(button)
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  expect(button.title).toBe(label)
+  fireEvent.click(button)
+  expect((await screen.findByRole('alert')).textContent).toBe(en.retry)
+  expect(button.title).toBe(en.downloadFailed)
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  await act(async () => { fireEvent.click(button) })
+  expect(download).toHaveBeenCalledTimes(2)
+  expect(download).toHaveBeenLastCalledWith({ name, bytes, receipt: workbook.receipt }, expect.any(AbortSignal))
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(button.title).toBe(label)
+})
 
 function panel(
   readPage: ArtifactPanelProps['readPage'],
