@@ -16,6 +16,11 @@ RUN --mount=type=cache,id=hq-runtime-pnpm,target=/root/.local/share/pnpm/store \
     npm_config_prefer_offline=true node deploy/agentos-runtime/package.mjs /out
 
 FROM toolchain AS runtime
+# Office Kit resolves fonts on the conversion host before embedding them in PDFs.
+RUN --network=none --mount=type=bind,source=inputs,target=/inputs \
+    --mount=type=bind,source=recipe/fonts.sha256,target=/fonts.sha256 \
+    set -eu; cd /inputs; sha256sum -c /fonts.sha256; \
+    read -r hash fonts < /fonts.sha256; dpkg -i "./$fonts"; fc-cache -f
 # WS01 knowledge TLS: only the public CA belongs in the Node runtime.
 COPY --chmod=0644 recipe/kxy-weknora-19383.crt /usr/local/share/ca-certificates/kxy-weknora-19383.crt
 ENV NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/kxy-weknora-19383.crt

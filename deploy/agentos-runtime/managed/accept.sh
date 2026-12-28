@@ -19,6 +19,7 @@ run_isolated() {
   echo "Running $source $*"
   isolated "$id" - "$@" < "$source"
 }
+isolated --user 1000:1000 -e HOME=/tmp "$id" - < office-smoke.cjs
 isolated --user 1000:1000 "$id" -e '
   const assert = require("node:assert/strict");
   const { X509Certificate } = require("node:crypto");

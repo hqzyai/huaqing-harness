@@ -40,6 +40,8 @@ gunzip -c "$runtime_archive" | docker load
 
 Managed images use `hqzyai/agentos-agent-harness:<12 hex digits>-amd64`. The tag uses the first 12 digits of the Docker image ID. Inspect `org.opencontainers.image.revision` for the full Harness commit. The build rejects tag collisions.
 
+Both managed profiles install Debian 12’s `fonts-noto-cjk` for Chinese Office previews. The build checks the package against [the pinned SHA-256](managed/fonts.sha256). To avoid fetching it from `deb.debian.org`, put the named package in the private input directory. Font substitution can change line breaks and page counts.
+
 Run from a clean `feat/xasp-custom` checkout that includes the latest remote tip. The script archives HEAD and the pinned AgentOS runtime sources. Use absolute paths for the AgentOS checkout, private inputs and a new staging directory. The default clean build takes the Linux/amd64 `agentos-config` executable and the pinned recognition and knowledge archives. Only the executable ships. Offline checks mount both archives read-only and install a plugin from a temporary npm registry. Keep secrets outside the build context.
 
 ```sh

@@ -34,6 +34,8 @@ gunzip -c "$runtime_archive" | docker load
 
 托管镜像使用 `hqzyai/agentos-agent-harness:<12位十六进制摘要>-amd64`。标签取 Docker 镜像 ID 前 12 位，完整 Harness 提交记录在 `org.opencontainers.image.revision`。标签冲突时构建停止。
 
+两种托管镜像都安装 Debian 12 的 `fonts-noto-cjk`，供 Office 转换时嵌入中文字体。构建脚本按[固定的 SHA-256](managed/fonts.sha256) 校验字体包。将清单中的同名文件放到私有输入目录即可跳过从 `deb.debian.org` 下载。字体替代可能改变换行和分页。
+
 在包含远端最新提交的干净 `feat/xasp-custom` 工作树中运行。脚本导出 HEAD 和固定版本的 AgentOS 运行时源码。请为 AgentOS 仓库、私有输入目录和待创建的构建目录指定绝对路径。默认构建干净版，需提供 Linux/amd64 的 `agentos-config` 可执行文件及清单指定的识别和知识库插件包。只有可执行文件随镜像发布。离线验收只读挂载两个测试包，并从临时 npm 源安装插件。请将密钥保存在构建目录之外。
 
 ```sh

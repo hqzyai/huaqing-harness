@@ -102,6 +102,16 @@ else
     (cd "$ctx/inputs" && shasum -a 256 -c "$lock")
   done
 fi
+# Use the same verified Debian font package for clean and preinstalled profiles.
+read -r _ fonts < "$managed/fonts.sha256"
+[[ "$fonts" =~ ^fonts-noto-cjk_[a-z0-9.+-]+_all[.]deb$ ]]
+if [[ -f "$inputs/$fonts" ]]; then
+  cp "$inputs/$fonts" "$ctx/inputs/"
+else
+  curl --proto '=https' --fail --show-error --silent --retry 3 --max-time 300 \
+    "https://deb.debian.org/debian/pool/main/f/fonts-noto-cjk/$fonts" -o "$ctx/inputs/$fonts"
+fi
+(cd "$ctx/inputs" && shasum -a 256 -c "$managed/fonts.sha256")
 printf '%s\n' "$flavor" > "$ctx/flavor"
 chmod -R a+rX "$ctx/src" "$ctx/agentos" "$ctx/recipe"
 printf '%s\n' "$revision" > "$ctx/revision"
