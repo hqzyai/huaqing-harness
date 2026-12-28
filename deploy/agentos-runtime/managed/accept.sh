@@ -19,6 +19,19 @@ run_isolated() {
   echo "Running $source $*"
   isolated "$id" - "$@" < "$source"
 }
+isolated --user 1000:1000 "$id" -e '
+  const assert = require("node:assert/strict");
+  const { X509Certificate } = require("node:crypto");
+  const { getCACertificates } = require("node:tls");
+  assert.notEqual(process.env.NODE_TLS_REJECT_UNAUTHORIZED, "0");
+  const extra = getCACertificates("extra");
+  assert.equal(extra.length, 1);
+  const ca = new X509Certificate(extra[0]);
+  assert.equal(ca.ca, true);
+  assert.equal(ca.fingerprint256.replaceAll(":", "").toLowerCase(), "aeb235cb80d3305656703e20ac6c76ba8e1f7eeb3025c7c9a4722f1ca0c40fc0");
+  assert(getCACertificates("default").includes(extra[0]));
+  assert(ca.validFromDate <= new Date() && ca.validToDate.getTime() > Date.now() + 30 * 86400000);
+'
 isolated -w /opt/agentos-harness "$id" -e '
   const fs = require("node:fs"), assert = require("node:assert/strict");
   assert.equal(process.env.NARB_DISABLE_NATIVE_CACHE, "1");

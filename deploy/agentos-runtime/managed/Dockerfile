@@ -16,6 +16,12 @@ RUN --mount=type=cache,id=hq-runtime-pnpm,target=/root/.local/share/pnpm/store \
     npm_config_prefer_offline=true node deploy/agentos-runtime/package.mjs /out
 
 FROM toolchain AS runtime
+# WS01 knowledge TLS: only the public CA belongs in the Node runtime.
+COPY --chmod=0644 recipe/kxy-weknora-19383.crt /usr/local/share/ca-certificates/kxy-weknora-19383.crt
+ENV NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/kxy-weknora-19383.crt
+RUN --network=none echo "c404862c4e0062abe48e0c2a177e33cac54fdaa4524e5eb4a4307b0e4e8dd5e5  $NODE_EXTRA_CA_CERTS" | sha256sum -c - && \
+    openssl x509 -in "$NODE_EXTRA_CA_CERTS" -checkend 2592000 -noout && \
+    openssl verify -CAfile "$NODE_EXTRA_CA_CERTS" "$NODE_EXTRA_CA_CERTS"
 ENV NARB_DISABLE_NATIVE_CACHE=1 DSH_HOME=/opt/data/harness AGENTOS_HARNESS_VISION_MODELS=dashscope
 WORKDIR /opt/agentos-harness
 COPY --from=build /out /opt/dsh
