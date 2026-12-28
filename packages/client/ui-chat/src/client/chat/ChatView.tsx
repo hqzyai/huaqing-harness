@@ -8,7 +8,7 @@ import type {
 import type { InboxState } from '@deepseek-ai/dsh-agent/types'
 import type { PendingSubmission } from '@deepseek-ai/dsh-api-session-controller/client'
 import {
-  Button, FenceCodeBlock, IconChevronDownOutlineRegular, MarkdownDelegateProvider, Modal,
+  Tooltip, Button, FenceCodeBlock, IconChevronDownOutlineRegular, MarkdownDelegateProvider, Modal,
   type MarkdownDelegateFenceInfo, type MarkdownMenuTarget,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { isAtOrOutside } from '../contract/group-tree.ts'
@@ -313,14 +313,16 @@ export function ChatView({
       </div>
       {!scroll.followingTail && (
         <div className={css.toBottomSlot}>
-          <button
-            type="button"
-            className={css.toBottom}
-            aria-label={t('chat.toBottom')}
-            onClick={scroll.returnToBottom}
-          >
-            <IconChevronDownOutlineRegular size={16} />
-          </button>
+          <Tooltip label={t('chat.toBottom')} side="top" delayMs={500} portal>
+            <button
+              type="button"
+              className={css.toBottom}
+              aria-label={t('chat.toBottom')}
+              onClick={scroll.returnToBottom}
+            >
+              <IconChevronDownOutlineRegular size={16} />
+            </button>
+          </Tooltip>
         </div>
       )}
       {fileOpenError !== null && (

@@ -27,7 +27,7 @@
  * chevron, and each row whose value that selection carries shows one in place
  * of its check mark.
  */
-import { MenuGroup, MenuSurface, observeStickyMenuGroups } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Tooltip, MenuGroup, MenuSurface, observeStickyMenuGroups } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
   useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
   type ChangeEvent, type CSSProperties, type KeyboardEvent, type FocusEvent,
@@ -606,18 +606,20 @@ export function ModelSelect(
                   onChange={updateQuery}
                 />
                 {query !== '' && (
-                  <button
-                    type="button"
-                    className={css.searchClear}
-                    aria-label={t('search.clear')}
-                    disabled={busy}
-                    onClick={() => {
-                      changeQuery('')
-                      searchRef.current?.focus()
-                    }}
-                  >
-                    <IconCloseFillRegular />
-                  </button>
+                  <Tooltip label={t('search.clear')} side="bottom" delayMs={500} portal>
+                    <button
+                      type="button"
+                      className={css.searchClear}
+                      aria-label={t('search.clear')}
+                      disabled={busy}
+                      onClick={() => {
+                        changeQuery('')
+                        searchRef.current?.focus()
+                      }}
+                    >
+                      <IconCloseFillRegular />
+                    </button>
+                  </Tooltip>
                 )}
               </div>}
               {state.status === 'loading' && (

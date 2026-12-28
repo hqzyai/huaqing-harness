@@ -1,4 +1,5 @@
 /** Menu search input with a leading magnifier and an optional clear button. */
+import { Tooltip } from './Tooltip.tsx'
 import type { ComponentPropsWithoutRef, Ref } from 'react'
 import clsx from 'clsx'
 import { IconCloseFillRegular, IconSearchOutlineRegular } from './icons/index.tsx'
@@ -25,12 +26,14 @@ export function SearchField({ inputRef, rootRef, className, placeholder, value, 
       <input {...input} ref={inputRef} className={css.input} type="text" placeholder={placeholder} value={value}
         onChange={(event) => { onChange(event.currentTarget.value) }} />
       {clearLabel !== undefined && (
-        <button type="button" className={css.clear} aria-label={clearLabel} onClick={(event) => {
-          event.stopPropagation()
-          onClear()
-        }}>
-          <IconCloseFillRegular />
-        </button>
+        <Tooltip label={clearLabel} side="bottom" delayMs={500} portal>
+          <button type="button" className={css.clear} aria-label={clearLabel} onClick={(event) => {
+            event.stopPropagation()
+            onClear()
+          }}>
+            <IconCloseFillRegular />
+          </button>
+        </Tooltip>
       )}
     </div>
   )

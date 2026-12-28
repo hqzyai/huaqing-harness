@@ -3,7 +3,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  IconClockOutlineRegular,
+  Tooltip, IconClockOutlineRegular,
   IconTrashOutlineRegular,
   useDismissOnOutsidePointer,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
@@ -108,25 +108,27 @@ function SessionScheduleCatalog({
     triggerRef.current?.focus()
   }
   const trigger = (
-    <button
-      ref={triggerRef}
-      style={{ anchorName }}
-      type="button"
-      className={css.trigger}
-      data-schedule-reminder-entry=""
-      aria-expanded={expandable ? open : undefined}
-      aria-label={triggerLabel}
-      onClick={() => {
-        if (expandable) {
-          toggleCatalog()
-          return
-        }
-        setNow(Date.now())
-        openTask(soleTask.id)
-      }}
-    >
-      <IconClockOutlineRegular size={16} />
-    </button>
+    <Tooltip label={triggerLabel} side="bottom" delayMs={500} portal disabled={expandable && open}>
+      <button
+        ref={triggerRef}
+        style={{ anchorName }}
+        type="button"
+        className={css.trigger}
+        data-schedule-reminder-entry=""
+        aria-expanded={expandable ? open : undefined}
+        aria-label={triggerLabel}
+        onClick={() => {
+          if (expandable) {
+            toggleCatalog()
+            return
+          }
+          setNow(Date.now())
+          openTask(soleTask.id)
+        }}
+      >
+        <IconClockOutlineRegular size={16} />
+      </button>
+    </Tooltip>
   )
   const catalog = open
     ? createPortal((

@@ -346,15 +346,17 @@ function CatalogRows({
             {!canExpand
               ? reserveDisclosure && <span className={css.disclosureSpace} />
               : (
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  className={`${css.disclosure} ${isExpanded ? css.disclosureOpen : ''}`}
-                  aria-label={t(isExpanded ? 'branch.collapse' : 'branch.expand', { label: primaryLabel })}
-                  onClick={toggle}
-                >
-                  <IconChevronRightOutlineRegular />
-                </button>
+                <Tooltip label={t(isExpanded ? 'branch.collapse' : 'branch.expand', { label: primaryLabel })} side="bottom" delayMs={500} portal>
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    className={`${css.disclosure} ${isExpanded ? css.disclosureOpen : ''}`}
+                    aria-label={t(isExpanded ? 'branch.collapse' : 'branch.expand', { label: primaryLabel })}
+                    onClick={toggle}
+                  >
+                    <IconChevronRightOutlineRegular />
+                  </button>
+                </Tooltip>
               )}
             <div className={css.clickarea}>
               <span className={css.rowActivitySlot}>

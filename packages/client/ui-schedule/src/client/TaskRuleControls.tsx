@@ -2,7 +2,7 @@
 import { useCallback, type CSSProperties, type ReactNode } from 'react'
 import clsx from 'clsx'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, Pill } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Tooltip, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, Pill } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './TaskManagerPage.module.css'
 
 type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7
@@ -115,24 +115,28 @@ export function RuleStepper({ id, min, max, value, disabled, increaseLabel, decr
       }}
     />
     <span className={css.ruleIntervalArrows}>
-      <button
-        type="button"
-        className={css.ruleIntervalArrow}
-        aria-label={increaseLabel}
-        disabled={disabled || value >= max}
-        onClick={() => { onChange(clamp(value + 1)) }}
-      >
-        <IconChevronUpOutlineRegular size={9} />
-      </button>
-      <button
-        type="button"
-        className={css.ruleIntervalArrow}
-        aria-label={decreaseLabel}
-        disabled={disabled || value <= min}
-        onClick={() => { onChange(clamp(value - 1)) }}
-      >
-        <IconChevronDownOutlineRegular size={9} />
-      </button>
+      <Tooltip label={increaseLabel} side="bottom" delayMs={500} portal>
+        <button
+          type="button"
+          className={css.ruleIntervalArrow}
+          aria-label={increaseLabel}
+          disabled={disabled || value >= max}
+          onClick={() => { onChange(clamp(value + 1)) }}
+        >
+          <IconChevronUpOutlineRegular size={9} />
+        </button>
+      </Tooltip>
+      <Tooltip label={decreaseLabel} side="bottom" delayMs={500} portal>
+        <button
+          type="button"
+          className={css.ruleIntervalArrow}
+          aria-label={decreaseLabel}
+          disabled={disabled || value <= min}
+          onClick={() => { onChange(clamp(value - 1)) }}
+        >
+          <IconChevronDownOutlineRegular size={9} />
+        </button>
+      </Tooltip>
     </span>
   </span>
 }

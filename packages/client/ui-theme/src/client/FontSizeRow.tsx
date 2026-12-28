@@ -7,7 +7,7 @@
  * click echo.
  */
 import {
-  IconChevronDownOutlineRegular, IconChevronUpOutlineRegular,
+  Tooltip, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { FONT_SIZE_SPECS, type FontRole } from '../theme-settings.ts'
@@ -59,24 +59,28 @@ export function FontSizeRow({ t, role, setFontSize, useStore, expander }: FontSi
         <div className={css.stepper}>
           <span className={css.value}>{fontSize}</span>
           <span className={css.arrows}>
-            <button
-              type="button"
-              className={css.arrow}
-              aria-label={t(`fontSize.${role}.increase`)}
-              disabled={fontSize >= max}
-              onClick={() => { setFontSize(fontSize + 1) }}
-            >
-              <IconChevronUpOutlineRegular size={9} />
-            </button>
-            <button
-              type="button"
-              className={css.arrow}
-              aria-label={t(`fontSize.${role}.decrease`)}
-              disabled={fontSize <= min}
-              onClick={() => { setFontSize(fontSize - 1) }}
-            >
-              <IconChevronDownOutlineRegular size={9} />
-            </button>
+            <Tooltip label={t(`fontSize.${role}.increase`)} side="bottom" delayMs={500} portal>
+              <button
+                type="button"
+                className={css.arrow}
+                aria-label={t(`fontSize.${role}.increase`)}
+                disabled={fontSize >= max}
+                onClick={() => { setFontSize(fontSize + 1) }}
+              >
+                <IconChevronUpOutlineRegular size={9} />
+              </button>
+            </Tooltip>
+            <Tooltip label={t(`fontSize.${role}.decrease`)} side="bottom" delayMs={500} portal>
+              <button
+                type="button"
+                className={css.arrow}
+                aria-label={t(`fontSize.${role}.decrease`)}
+                disabled={fontSize <= min}
+                onClick={() => { setFontSize(fontSize - 1) }}
+              >
+                <IconChevronDownOutlineRegular size={9} />
+              </button>
+            </Tooltip>
           </span>
         </div>
         <span className={css.unit}>{t('fontSize.unit')}</span>

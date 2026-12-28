@@ -2,7 +2,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { Button, IconCloseOutlineRegular, IconListPenOutlineRegular, MarkdownText, Modal, SegmentedTabs, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Tooltip, Button, IconCloseOutlineRegular, IconListPenOutlineRegular, MarkdownText, Modal, SegmentedTabs, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { AgentPresetSettingsKey } from './locales.ts'
 import css from './PresetGuideDialog.module.css'
 
@@ -114,9 +114,11 @@ export function PresetGuideDialog({ guide, initialPage, t, onClose }: {
         <div className={css.guideHeader}>
           <div className={css.guideTitleRow}>
             <h2 className={css.guideTitle}>{t(guide.name)}</h2>
-            <Button variant="ghost" className={css.guideClose} aria-label={t('close')} onClick={onClose}>
-              <IconCloseOutlineRegular size={18} />
-            </Button>
+            <Tooltip label={t('close')} side="bottom" delayMs={500} focusDelayMs={500} portal>
+              <Button variant="ghost" className={css.guideClose} aria-label={t('close')} onClick={onClose}>
+                <IconCloseOutlineRegular size={18} />
+              </Button>
+            </Tooltip>
           </div>
           <p className={css.guideIntro}>{t(guide.intro)}</p>
         </div>

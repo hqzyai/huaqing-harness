@@ -320,10 +320,12 @@ export function TaskManagerPage(props: TaskManagerPageProps) {
                     onClick={onNewTask}>{t('new.action')}</Button>
                   <Menu open={createMenuOpen} onClose={closeCreateMenu} align="end" portal autoFocus
                     listClassName={css.createMenu}
-                    anchor={<Button ref={createTriggerRef} variant="primary" size="sm" className={css.createMore} aria-label={t('host.createMethod')}
-                      aria-haspopup="menu" aria-expanded={createMenuOpen} onClick={toggleCreateMenu}>
-                      <IconChevronDownOutlineRegular size={12} />
-                    </Button>}>
+                    anchor={<Tooltip label={t('host.createMethod')} side="bottom" delayMs={500} portal disabled={createMenuOpen}>
+                      <Button ref={createTriggerRef} variant="primary" size="sm" className={css.createMore} aria-label={t('host.createMethod')}
+                        aria-haspopup="menu" aria-expanded={createMenuOpen} onClick={toggleCreateMenu}>
+                        <IconChevronDownOutlineRegular size={12} />
+                      </Button>
+                    </Tooltip>}>
                     <MenuItemButton icon={<ReferenceIconRegular kind="session" size={14} />}
                       onSelect={createFromChat}>{t('host.chatCreate')}</MenuItemButton>
                     <MenuItemButton icon={<IconEditOutlineRegular size={14} />}
@@ -359,9 +361,11 @@ export function TaskManagerPage(props: TaskManagerPageProps) {
                   value={search}
                   onChange={searchChanged}
                 />
-                {search !== '' && <Button size="sm" className={css.searchClear} aria-label={t('search.clear')} onClick={clearSearch}>
-                  <IconCloseOutlineRegular />
-                </Button>}
+                {search !== '' && <Tooltip label={t('search.clear')} side="bottom" delayMs={500} portal>
+                  <Button size="sm" className={css.searchClear} aria-label={t('search.clear')} onClick={clearSearch}>
+                    <IconCloseOutlineRegular />
+                  </Button>
+                </Tooltip>}
               </div>
               {statusFilter !== 'active' && endedCount > 0 && <Menu
                 open={clearMenu}

@@ -1,6 +1,6 @@
 /** Account authorization dialog; errors allow retry after cancelling any active attempt. */
 import { useCallback, useEffect, useState } from 'react'
-import { Button, IconCloseOutlineRegular, IconLoadingOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Tooltip, Button, IconCloseOutlineRegular, IconLoadingOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { AccountSnapshot } from './AccountSection.tsx'
 import type { SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
 import type { AccountKey } from './locales.ts'
@@ -65,9 +65,11 @@ export function SignInDialog({ account, colorScheme, start, cancel, close, useAp
     <div className={css.content}>
       <div className={css.header}>
         <h2 className={css.title}>{title}</h2>
-        <button type="button" className={css.close} aria-label={t('close')} onClick={dismiss}>
-          <IconCloseOutlineRegular size={14} />
-        </button>
+        <Tooltip label={t('close')} side="bottom" delayMs={500} focusDelayMs={500} portal>
+          <button type="button" className={css.close} aria-label={t('close')} onClick={dismiss}>
+            <IconCloseOutlineRegular size={14} />
+          </button>
+        </Tooltip>
       </div>
       {waiting ? <p className={css.description}>
         {t('browserPrompt')}<button type="button" className={css.link} disabled={!authorizeUrl}

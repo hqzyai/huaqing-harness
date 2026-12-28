@@ -391,10 +391,12 @@ function TaskDetailView(props: TaskDetailProps): ReactNode {
             </Button></span>
           </Tooltip>
           <Menu open={menuOpen} onClose={closeActionMenu} align="end" portal autoFocus
-            anchor={<Button ref={moreRef} size="sm" className={css.detailIconButton} aria-label={t('detail.more')}
-              aria-haspopup="menu" aria-expanded={menuOpen} onClick={toggleActionMenu}>
-              <IconEllipsisOutlineRegular />
-            </Button>}>
+            anchor={<Tooltip label={t('detail.more')} side="bottom" delayMs={500} portal disabled={menuOpen}>
+              <Button ref={moreRef} size="sm" className={css.detailIconButton} aria-label={t('detail.more')}
+                aria-haspopup="menu" aria-expanded={menuOpen} onClick={toggleActionMenu}>
+                <IconEllipsisOutlineRegular />
+              </Button>
+            </Tooltip>}>
             <MenuItemButton disabled={runHeld || deliveryFloor}
               disabledReason={deliveryFloor && !runHeld
                 ? t('host.runAfterInterval', { time: formatAvailableAt(floorEndsAt, t('time.locale'), now) }) : undefined}
@@ -404,9 +406,11 @@ function TaskDetailView(props: TaskDetailProps): ReactNode {
               {t('delete.action')}
             </MenuItemButton>
           </Menu></>}
-          {onClose !== undefined && <Button size="sm" className={css.detailIconButton} aria-label={t(task === undefined ? 'host.closeCreate' : 'detail.close')}
-            disabled={nativeHold} aria-disabled={actionHold || undefined}
-            onClick={requestClose}><IconCloseOutlineRegular /></Button>}
+          {onClose !== undefined && <Tooltip label={t(task === undefined ? 'host.closeCreate' : 'detail.close')} side="bottom" delayMs={500} portal>
+            <Button size="sm" className={css.detailIconButton} aria-label={t(task === undefined ? 'host.closeCreate' : 'detail.close')}
+              disabled={nativeHold} aria-disabled={actionHold || undefined}
+              onClick={requestClose}><IconCloseOutlineRegular /></Button>
+          </Tooltip>}
         </div>
       </div>
       <div ref={scrollRef} className={clsx(css.detailScroll, tab === 'records' && css.detailRecords)} role={task === undefined ? undefined : 'tabpanel'}

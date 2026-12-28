@@ -47,10 +47,9 @@ export function ContextMenuButton({ target, label, size, opener, useOpener, useR
       toggle(id, target, { x: rect.left, y: rect.bottom })
     },
   }
-  if (size !== 'sm') {
-    return <button {...attributes} className={size === 'row' ? css.row : undefined} type="button"><IconEllipsisOutlineRegular /></button>
-  }
-  return <Tooltip label={label} side="bottom" align="end" portal>
-    <Button {...attributes} size="sm" className={css.toolbar} icon={<IconEllipsisOutlineRegular />} />
+  return <Tooltip label={label} side="bottom" align="end" portal delayMs={size === 'sm' ? 0 : 500} disabled={expanded}>
+    {size === 'sm'
+      ? <Button {...attributes} size="sm" className={css.toolbar} icon={<IconEllipsisOutlineRegular />} />
+      : <button {...attributes} className={size === 'row' ? css.row : undefined} type="button"><IconEllipsisOutlineRegular /></button>}
   </Tooltip>
 }

@@ -43,6 +43,7 @@ function navIcon(id: string) {
 
 type PanelProps = {
   rows: readonly SettingsSectionRow[]
+  closeLabel: string
   renderSlot: SettingsRootComponentProps['renderSlot']
   renderFactorySlot: SettingsRootComponentProps['renderFactorySlot']
   activeId: string | undefined
@@ -56,7 +57,7 @@ type PanelProps = {
  * document-level Escape (mounted only while open, so the listener lifetime is
  * the panel's).
  */
-function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect, onClose }: PanelProps) {
+function SettingsPanel({ rows, closeLabel, renderSlot, renderFactorySlot, activeId, onSelect, onClose }: PanelProps) {
   // Entries can unmount underneath the requested id, so the render-time
   // projection falls back to the first row when the id is gone.
   const active = rows.find(r => r.id === activeId)?.id ?? rows[0]?.id
@@ -101,10 +102,12 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
         </nav>
         <div className={css.header}>
           <div className={css.actions}>{renderSlot('settings.action', {})}</div>
-          <button type="button" className={css.close} onClick={onClose}>
-            <IconCloseOutlineRegular size={14} />
-            <span className={css.hiddenLabel}>{renderSlot('settings.close', {})}</span>
-          </button>
+          <Tooltip label={closeLabel} side="bottom" delayMs={500} focusDelayMs={500} portal>
+            <button type="button" className={css.close} onClick={onClose}>
+              <IconCloseOutlineRegular size={14} />
+              <span className={css.hiddenLabel}>{renderSlot('settings.close', {})}</span>
+            </button>
+          </Tooltip>
         </div>
         <div className={css.options}>
           {active !== undefined && renderFactorySlot('settings.section.view', { id: active, close: onClose })}
@@ -263,6 +266,7 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
       {open && (
         <Portal>
           <SettingsPanel
+            closeLabel={t('close')}
             rows={rows}
             renderSlot={renderSlot}
             renderFactorySlot={renderFactorySlot}

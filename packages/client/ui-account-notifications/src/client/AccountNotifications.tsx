@@ -1,6 +1,6 @@
 /** Notification extension rendered in the sidebar row above the account menu. */
 import { useCallback, useEffect, useRef, type CSSProperties, type MouseEvent } from 'react'
-import { Button, IconCloseOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Tooltip, Button, IconCloseOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings-account/client'
 import type { AccountNotificationId } from '@deepseek-ai/dsh-deepseek-account/types'
@@ -185,6 +185,8 @@ function NoticeCard({ notice, depth, closeLabel, onShown, onCtaClicked, onDismis
           onDismiss={onDismiss} />
       })}
     </div>}
-    <button type="button" tabIndex={foreground ? undefined : -1} className={css.close} aria-label={closeLabel} onClick={(event) => { dismissNotice(event.currentTarget.parentElement as HTMLElement, () => { onDismiss(notice.id) }) }}><IconCloseOutlineRegular size={10} /></button>
+    <Tooltip label={closeLabel} side="bottom" delayMs={500} portal>
+      <button type="button" tabIndex={foreground ? undefined : -1} className={css.close} aria-label={closeLabel} onClick={(event) => { dismissNotice(event.currentTarget.parentElement as HTMLElement, () => { onDismiss(notice.id) }) }}><IconCloseOutlineRegular size={10} /></button>
+    </Tooltip>
   </aside>
 }

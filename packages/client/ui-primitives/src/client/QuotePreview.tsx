@@ -1,5 +1,6 @@
 /** Shared compact presentation for draft and sent text quotes. */
 
+import { Tooltip } from './Tooltip.tsx'
 import type { JSX, MouseEvent as ReactMouseEvent } from 'react'
 import { IconCloseOutlineRegular } from './icons/index.tsx'
 import { HoverCard } from './HoverCard.tsx'
@@ -72,17 +73,19 @@ export function QuotePreview({ text, summary, removal }: QuotePreviewProps): JSX
           </span>
         )
         : (
-          <button
-            type="button"
-            className={css.remove}
-            aria-label={removal.label}
-            onPointerDown={(event) => { event.preventDefault(); event.stopPropagation() }}
-            onKeyDown={(event) => { event.stopPropagation() }}
-            onClick={remove}
-          >
-            <QuoteMarkIcon className={css.quoteMark} />
-            <IconCloseOutlineRegular size={12} className={css.closeMark} />
-          </button>
+          <Tooltip label={removal.label} side="top" delayMs={500} portal>
+            <button
+              type="button"
+              className={css.remove}
+              aria-label={removal.label}
+              onPointerDown={(event) => { event.preventDefault(); event.stopPropagation() }}
+              onKeyDown={(event) => { event.stopPropagation() }}
+              onClick={remove}
+            >
+              <QuoteMarkIcon className={css.quoteMark} />
+              <IconCloseOutlineRegular size={12} className={css.closeMark} />
+            </button>
+          </Tooltip>
         )}
       <span className={css.source} data-quote-preview-text="">
         {summary === undefined ? text : (

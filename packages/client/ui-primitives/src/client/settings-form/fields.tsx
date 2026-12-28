@@ -6,6 +6,7 @@
  * single point where a draft becomes a document mutation.
  */
 
+import { Tooltip } from '../Tooltip.tsx'
 import { useState, type ReactNode } from 'react'
 import { IconInfoOutlineRegular } from '../icons/index.tsx'
 import { Tag } from '../Tag.tsx'
@@ -68,11 +69,13 @@ export function SettingsValueField(props: Omit<SettingsFieldProps, 'hint'> & {
           <label className={css.label} htmlFor={props.id}>{props.label}</label>
           {props.help !== undefined
             ? (
-              <button type="button" className={css.helpButton}
-                aria-label={props.help.label} aria-expanded={helpOpen} aria-controls={helpId}
-                onClick={() => { setHelpOpen(!helpOpen) }}>
-                <IconInfoOutlineRegular size={12} />
-              </button>
+              <Tooltip label={props.help.label} side="bottom" delayMs={500} portal disabled={helpOpen}>
+                <button type="button" className={css.helpButton}
+                  aria-label={props.help.label} aria-expanded={helpOpen} aria-controls={helpId}
+                  onClick={() => { setHelpOpen(!helpOpen) }}>
+                  <IconInfoOutlineRegular size={12} />
+                </button>
+              </Tooltip>
             )
             : null}
         </div>

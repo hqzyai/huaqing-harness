@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { ReactNode } from 'react'
 import clsx from 'clsx'
 import {
-  IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular, IconCloseFillRegular,
+  Tooltip, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular, IconCloseFillRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './AttachmentRail.module.css'
 
@@ -153,14 +153,16 @@ export function AttachmentRail<T extends AttachmentRailItem>({ items, labels, re
   return (
     <div className={css.root}>
       {edges.left && (
-        <button
-          type="button"
-          className={clsx(css.arrow, css.arrowLeft)}
-          aria-label={labels.scrollLeft}
-          onClick={() => { page(-1) }}
-        >
-          <IconChevronLeftOutlineRegular />
-        </button>
+        <Tooltip label={labels.scrollLeft} side="top" delayMs={500} portal>
+          <button
+            type="button"
+            className={clsx(css.arrow, css.arrowLeft)}
+            aria-label={labels.scrollLeft}
+            onClick={() => { page(-1) }}
+          >
+            <IconChevronLeftOutlineRegular />
+          </button>
+        </Tooltip>
       )}
       <div
         ref={railRef}
@@ -174,14 +176,16 @@ export function AttachmentRail<T extends AttachmentRailItem>({ items, labels, re
         ))}
       </div>
       {edges.right && (
-        <button
-          type="button"
-          className={clsx(css.arrow, css.arrowRight)}
-          aria-label={labels.scrollRight}
-          onClick={() => { page(1) }}
-        >
-          <IconChevronRightOutlineRegular />
-        </button>
+        <Tooltip label={labels.scrollRight} side="top" delayMs={500} portal>
+          <button
+            type="button"
+            className={clsx(css.arrow, css.arrowRight)}
+            aria-label={labels.scrollRight}
+            onClick={() => { page(1) }}
+          >
+            <IconChevronRightOutlineRegular />
+          </button>
+        </Tooltip>
       )}
     </div>
   )

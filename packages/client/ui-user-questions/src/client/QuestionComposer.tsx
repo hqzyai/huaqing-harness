@@ -755,21 +755,25 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }: Questi
 
             <footer className={css.footer}>
               <div className={css.pager}>
-                <button
-                  type="button" className={css.iconButton} aria-label={t('nav.prev')}
-                  disabled={index === 0 || busy !== null}
-                  onClick={() => { replaceProgress(index - 1, drafts); setError(null) }}
-                >
-                  <IconChevronLeftOutlineRegular />
-                </button>
+                <Tooltip label={t('nav.prev')} side="top" delayMs={500} portal>
+                  <button
+                    type="button" className={css.iconButton} aria-label={t('nav.prev')}
+                    disabled={index === 0 || busy !== null}
+                    onClick={() => { replaceProgress(index - 1, drafts); setError(null) }}
+                  >
+                    <IconChevronLeftOutlineRegular />
+                  </button>
+                </Tooltip>
                 <span className={css.progress}>{index + 1} / {questions.length}</span>
-                <button
-                  type="button" className={css.iconButton} aria-label={t('nav.next')}
-                  disabled={index === questions.length - 1 || busy !== null}
-                  onClick={() => { replaceProgress(index + 1, drafts); setError(null) }}
-                >
-                  <IconChevronRightOutlineRegular />
-                </button>
+                <Tooltip label={t('nav.next')} side="top" delayMs={500} portal>
+                  <button
+                    type="button" className={css.iconButton} aria-label={t('nav.next')}
+                    disabled={index === questions.length - 1 || busy !== null}
+                    onClick={() => { replaceProgress(index + 1, drafts); setError(null) }}
+                  >
+                    <IconChevronRightOutlineRegular />
+                  </button>
+                </Tooltip>
               </div>
               <div className={css.feedback} role="status">
                 {error === null ? null : 'key' in error ? t(error.key) : error.text}

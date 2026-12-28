@@ -168,9 +168,11 @@ export function ShortcutReference({
     }}>
       <header className={css.header}>
         <h2 className={css.title}>{t('title')}</h2>
-        <button type="button" className={css.close} aria-label={t('close')} disabled={busy} onClick={closeReference}>
-          <IconCloseOutlineRegular size={14} />
-        </button>
+        <Tooltip label={t('close')} side="bottom" delayMs={500} portal>
+          <button type="button" className={css.close} aria-label={t('close')} disabled={busy} onClick={closeReference}>
+            <IconCloseOutlineRegular size={14} />
+          </button>
+        </Tooltip>
       </header>
       <div className={css.searchRow}>
         <div className={css.searchField} role="search" aria-label={t('search')}>
@@ -180,8 +182,10 @@ export function ShortcutReference({
           </svg>
           <input ref={search} data-modal-autofocus className={css.search} type="search" aria-label={t('search')}
             placeholder={t('search')} value={query} onChange={(event) => { actions.search(event.target.value) }} />
-          {query !== '' && <button type="button" className={css.clearSearch} aria-label={t('clear-search')}
-            onClick={() => { actions.search(''); search.current?.focus() }}><IconCloseOutlineRegular size={10} /></button>}
+          {query !== '' && <Tooltip label={t('clear-search')} side="bottom" delayMs={500} portal>
+            <button type="button" className={css.clearSearch} aria-label={t('clear-search')}
+              onClick={() => { actions.search(''); search.current?.focus() }}><IconCloseOutlineRegular size={10} /></button>
+          </Tooltip>}
         </div>
       </div>
       <div className={css.list} aria-busy={config.status === 'loading'}>

@@ -100,12 +100,14 @@ function AddPluginMenu({ t, disabled, openInstall, renderSlot }: {
       </Tooltip>
       <Menu open={open} onClose={onDismiss} align="end" portal autoFocus listClassName={css.addMenu}
         anchor={(
-          <Button variant="primary" size="sm" className={css.addMore}
-            disabled={disabled} aria-label={t('chooseAddMethod')} aria-haspopup="menu" aria-expanded={open}
-            onClick={toggleMenu}
-            onKeyDown={openMenuOnArrowDown}>
-            <IconChevronDownOutlineRegular size={12} aria-hidden="true" />
-          </Button>
+          <Tooltip label={t('chooseAddMethod')} side="bottom" delayMs={500} portal disabled={open}>
+            <Button variant="primary" size="sm" className={css.addMore}
+              disabled={disabled} aria-label={t('chooseAddMethod')} aria-haspopup="menu" aria-expanded={open}
+              onClick={toggleMenu}
+              onKeyDown={openMenuOnArrowDown}>
+              <IconChevronDownOutlineRegular size={12} aria-hidden="true" />
+            </Button>
+          </Tooltip>
         )}>
         <MenuItemButton icon={<IconDownloadOutlineRegular size={14} />} onSelect={addPlugin}>
           <span className={css.addMenuItem}>
@@ -1482,14 +1484,16 @@ function InstallDialog({
                 <span>{t(install.confirmed !== undefined ? 'cancel' : pending ? 'installCancelAndEdit' : 'installEdit')}</span>
               </button>
             )}
-          <button
-            type="button"
-            className={css.wizardClose}
-            aria-label={t(cancellable ? 'installCloseCancels' : 'close')}
-            onClick={onClose}
-          >
-            <IconCloseOutlineMedium size={14} />
-          </button>
+          <Tooltip label={t(cancellable ? 'installCloseCancels' : 'close')} side="bottom" delayMs={500} portal>
+            <button
+              type="button"
+              className={css.wizardClose}
+              aria-label={t(cancellable ? 'installCloseCancels' : 'close')}
+              onClick={onClose}
+            >
+              <IconCloseOutlineMedium size={14} />
+            </button>
+          </Tooltip>
         </div>
         <div className={css.wizardScroll}>
           <div className={css.wizardHero}>
@@ -1806,9 +1810,11 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
     <section className={css.page} data-plugin-panel aria-busy={state.status === 'loading' || refreshing}>
       {showsMoreList ? (
         <header className={css.moreHead} data-window-drag>
-          <Button size="sm" className={css.moreBack} aria-label={t('backToList')} onClick={backToList}>
-            <IconChevronLeftOutlineMedium size={20} aria-hidden="true" />
-          </Button>
+          <Tooltip label={t('backToList')} side="bottom" delayMs={500} portal>
+            <Button size="sm" className={css.moreBack} aria-label={t('backToList')} onClick={backToList}>
+              <IconChevronLeftOutlineMedium size={20} aria-hidden="true" />
+            </Button>
+          </Tooltip>
           <h1 className={css.pageTitle}>{t('moreTitle')}</h1>
         </header>
       ) : null}

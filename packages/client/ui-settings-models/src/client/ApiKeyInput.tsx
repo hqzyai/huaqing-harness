@@ -117,19 +117,21 @@ export function ApiKeyInput({ value, saved, invalid = false, t, ...props }: ApiK
           props.onChange?.(event)
         }}
       />
-      {!canReveal ? null : <button
-        type="button"
-        className={styles['keyToggle']}
-        aria-label={t(revealed ? 'keyHide' : 'keyReveal')}
-        aria-pressed={revealed}
-        // Safari gives a clicked button no focus, so the input would report focus leaving the field.
-        onMouseDown={(event) => { event.preventDefault() }}
-        onClick={() => { setRevealedValue(revealed ? undefined : value) }}
-      >
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.3} strokeLinecap="round" aria-hidden="true">
-          <path d={revealed ? EYE_OFF_PATH : EYE_PATH} />
-        </svg>
-      </button>}
+      {!canReveal ? null : <Tooltip key="reveal" label={t(revealed ? 'keyHide' : 'keyReveal')} side="bottom" delayMs={500} portal>
+        <button
+          type="button"
+          className={styles['keyToggle']}
+          aria-label={t(revealed ? 'keyHide' : 'keyReveal')}
+          aria-pressed={revealed}
+          // Safari gives a clicked button no focus, so the input would report focus leaving the field.
+          onMouseDown={(event) => { event.preventDefault() }}
+          onClick={() => { setRevealedValue(revealed ? undefined : value) }}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.3} strokeLinecap="round" aria-hidden="true">
+            <path d={revealed ? EYE_OFF_PATH : EYE_PATH} />
+          </svg>
+        </button>
+      </Tooltip>}
     </div>
   )
 }

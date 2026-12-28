@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode, RefObject } from 'react'
 import clsx from 'clsx'
 import {
-  IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular,
+  Tooltip, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { PickerPopover } from './PickerPopover.tsx'
@@ -182,19 +182,23 @@ export function DatePicker({ open, anchorRef, anchorName, value, onPick, onClose
     onClose={onClose}
   >
     <div className={css.head}>
-      <button
-        type="button"
-        className={css.nav}
-        aria-label={t('timing.prevMonth')}
-        onClick={() => { setView(current => shiftMonth(current, -1)) }}
-      ><IconChevronLeftOutlineRegular /></button>
+      <Tooltip label={t('timing.prevMonth')} side="bottom" delayMs={500} portal>
+        <button
+          type="button"
+          className={css.nav}
+          aria-label={t('timing.prevMonth')}
+          onClick={() => { setView(current => shiftMonth(current, -1)) }}
+        ><IconChevronLeftOutlineRegular /></button>
+      </Tooltip>
       <span className={css.title} aria-live="polite">{monthTitle}</span>
-      <button
-        type="button"
-        className={css.nav}
-        aria-label={t('timing.nextMonth')}
-        onClick={() => { setView(current => shiftMonth(current, 1)) }}
-      ><IconChevronRightOutlineRegular /></button>
+      <Tooltip label={t('timing.nextMonth')} side="bottom" delayMs={500} portal>
+        <button
+          type="button"
+          className={css.nav}
+          aria-label={t('timing.nextMonth')}
+          onClick={() => { setView(current => shiftMonth(current, 1)) }}
+        ><IconChevronRightOutlineRegular /></button>
+      </Tooltip>
     </div>
     <div className={css.grid} role="grid" aria-label={monthTitle}>
       <div role="row" className={css.week}>

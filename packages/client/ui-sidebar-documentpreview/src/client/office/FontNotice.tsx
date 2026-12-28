@@ -56,7 +56,9 @@ export function FontNotice({ fonts, t, Portal }: FontNoticeProps): ReactNode {
       }}>
       <div className={css.panelHeader}>
         <h3 id={`${id}-title`}>{t('missingFontsTitle')}</h3>
-        <Button size="sm" aria-label={t('closeDetails')} onClick={closeDetails} icon={<IconCloseOutlineRegular />} />
+        <Tooltip label={t('closeDetails')} side="bottom" delayMs={500} portal>
+          <Button size="sm" aria-label={t('closeDetails')} onClick={closeDetails} icon={<IconCloseOutlineRegular />} />
+        </Tooltip>
       </div>
       <p id={`${id}-description`} className={css.description}>{t('missingFontsDescription')}</p>
       <p className={css.count}>{t('missingFontsCount', { count: fonts.length })}</p>

@@ -147,17 +147,19 @@ export function OpenTargetButton(props: OpenTargetButtonProps): ReactNode {
               {icon}{(props.prominent) && (revealDefault ? t('path.reveal') : t('path.open'))}
             </button>
           </Tooltip>
-          {hasMenu && <button
-            type="button" className={css.chevron} disabled={disabled}
-            aria-haspopup="menu" aria-expanded={menuOpen && !disabled} aria-label={t('path.more')}
-            data-open-path-more={kind === 'file' && !props.prominent ? '' : undefined}
-            onClick={() => {
-              if (!menuOpen) props.refresh?.()
-              setMenuOpen(value => !value)
-            }}
-          >
-            <IconChevronDownOutlineRegular size={props.prominent ? 14 : 10} />
-          </button>}
+          {hasMenu && <Tooltip label={t('path.more')} side="bottom" delayMs={500} portal disabled={menuOpen && !disabled}>
+            <button
+              type="button" className={css.chevron} disabled={disabled}
+              aria-haspopup="menu" aria-expanded={menuOpen && !disabled} aria-label={t('path.more')}
+              data-open-path-more={kind === 'file' && !props.prominent ? '' : undefined}
+              onClick={() => {
+                if (!menuOpen) props.refresh?.()
+                setMenuOpen(value => !value)
+              }}
+            >
+              <IconChevronDownOutlineRegular size={props.prominent ? 14 : 10} />
+            </button>
+          </Tooltip>}
         </div>
       )}
     />

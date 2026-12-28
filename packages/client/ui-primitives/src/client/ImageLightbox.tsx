@@ -1,3 +1,4 @@
+import { Tooltip } from './Tooltip.tsx'
 import type { HTMLAttributes } from 'react'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
@@ -63,9 +64,11 @@ export function ImageLightbox({ src, alt, labels, onClose, contextMenuProps }: {
       <div className={css.stage}>
         <div className={css.mask} aria-hidden="true" onMouseDown={onClose} />
         <img className={css.image} src={src} alt={alt} {...contextMenuProps} />
-        <button ref={closeRef} type="button" className={css.close} aria-label={labels.close} onClick={onClose}>
-          <IconCloseOutlineRegular size={16} />
-        </button>
+        <Tooltip label={labels.close} side="bottom" delayMs={500} portal>
+          <button ref={closeRef} type="button" className={css.close} aria-label={labels.close} onClick={onClose}>
+            <IconCloseOutlineRegular size={16} />
+          </button>
+        </Tooltip>
       </div>
     </div>,
     document.body,

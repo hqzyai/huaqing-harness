@@ -59,7 +59,7 @@ it('shows late registered kinds without preparing actions and withdraws them wit
   expect(source.getSnapshot()).toEqual([])
 })
 
-it('shows the label tooltip on the compact toolbar button but not on row or container-styled buttons', async () => {
+it('shows the localized label on hover and keyboard focus for every ellipsis button', async () => {
   const runtime = await SlotTestRuntime.create()
   onTestFinished(() => runtime.dispose())
   runtime.ctx.provide('shortcuts', { catalog: createSnapshotStore([]) } as never)
@@ -74,14 +74,20 @@ it('shows the label tooltip on the compact toolbar button but not on row or cont
     id: 'header', target: 'header', order: 0, resolve: () => [],
   })) } })
   const view = runtime.renderRoot()
-  for (const name of ['Row menu', 'Panel row menu']) {
-    const row = view.getByRole('button', { name })
-    fireEvent.pointerEnter(row)
-    fireEvent.focus(row)
+  vi.useFakeTimers()
+  for (const name of ['Row menu', 'Panel row menu', 'Header menu']) {
+    const button = view.getByRole('button', { name })
+    fireEvent.pointerEnter(button)
+    act(() => { vi.advanceTimersByTime(500) })
+    expect(view.getByRole('tooltip').textContent).toBe(name)
+    fireEvent.pointerLeave(button)
+    expect(view.queryByRole('tooltip')).toBeNull()
+    fireEvent.keyDown(document, { key: 'Tab' })
+    fireEvent.focus(button)
+    expect(view.getByRole('tooltip').textContent).toBe(name)
+    fireEvent.blur(button)
     expect(view.queryByRole('tooltip')).toBeNull()
   }
-  fireEvent.focus(view.getByRole('button', { name: 'Header menu' }))
-  expect(view.getByRole('tooltip').textContent).toBe('Header menu')
 })
 
 it('toggles moved buttons by target identity, replaces other targets, and preserves right-click distance rules', async () => {

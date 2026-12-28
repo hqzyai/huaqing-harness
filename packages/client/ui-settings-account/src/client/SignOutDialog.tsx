@@ -1,6 +1,6 @@
 /** Account sign-out confirmation with the current task impact. */
 import { useCallback, useState } from 'react'
-import { Button, IconCloseOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Tooltip, Button, IconCloseOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { AccountKey } from './locales.ts'
 import css from './SignInDialog.module.css'
 
@@ -26,9 +26,11 @@ export function SignOutDialog({ running, signOut, close, t }: {
     <div className={css.content}>
       <div className={css.header}>
         <h2 className={css.title}>{t('signOut')}</h2>
-        <button type="button" className={css.close} aria-label={t('close')} disabled={busy} onClick={dismiss}>
-          <IconCloseOutlineRegular size={14} />
-        </button>
+        <Tooltip label={t('close')} side="bottom" delayMs={500} focusDelayMs={500} portal>
+          <button type="button" className={css.close} aria-label={t('close')} disabled={busy} onClick={dismiss}>
+            <IconCloseOutlineRegular size={14} />
+          </button>
+        </Tooltip>
       </div>
       <p className={css.description}>{t(running === 'unknown' ? 'signOutUnknownDescription' : running ? 'signOutRunningDescription' : 'signOutDescription')}</p>
       {failed && <p className={css.description} role="alert">{t('failed')}</p>}
