@@ -40,6 +40,8 @@ export interface StartSessionOptions extends DraftInitializationOptions {
 
 /** Workspace archive and directory operations consumed by Client UI domains. */
 export interface UiWorkspace {
+  /** Retained main Session, including while browsing a panel. */
+  readonly currentSessionId?: SessionId | undefined
   /**
    * Select a Session and show its Conversation as one UI navigation action.
    * A directly linked archived Session leaves the current panel open and shows the archive notice.
@@ -228,6 +230,10 @@ class UiWorkspaceService extends Service implements UiWorkspace {
         stopRecentViews()
       }
     }, 'ui-workspace: Workspace navigation policy')
+  }
+
+  get currentSessionId(): SessionId | undefined {
+    return this.mainReference?.sessionId
   }
 
   connectWorkspace(workspaceId: WorkspaceId, options: Pick<StartSessionOptions, 'agentPreset'> = {}): Promise<SessionId> {
@@ -435,7 +441,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   startSession(workspaceId?: WorkspaceId, options?: StartSessionOptions): void {
     const { agentPreset, ...draft } = options ?? {}
     const draftOptions = options === undefined ? undefined : draft
-    const initializeDraft = draftOptions !== undefined && (draftOptions.prompt !== undefined
+    const initializeDraft = draftOptions !== undefined && (draftOptions.prompt !== undefined || draftOptions.skillPreset !== undefined
       || (draftOptions.whenDraftExists ?? (draftOptions.clearPreviousDraft === true ? 'replace' : 'keep')) === 'replace')
     const workspace = this.workspaces.list.getSnapshot()
     const sessions = this.sessions.list.getSnapshot()

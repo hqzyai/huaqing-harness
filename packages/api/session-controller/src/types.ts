@@ -138,6 +138,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'session/projections-unavailable': Record<string, never>
     'session/writer-held': { readonly sessionId: SessionId }
     'session/agent-busy': { readonly reason: string }
+    'session/required-skills-unavailable': Record<string, never>
     'session/invalid-time-zone': { readonly value: string }
     'session/workspace-attach-failed': { readonly sessionId: SessionId; readonly workspaceId: string }
     'agent-preset/conflict': {
@@ -169,6 +170,8 @@ export interface SkillListRequest {
 
 /** One skill available to the Session's human-facing composer. */
 export interface SkillEntry {
+  /** True only for verified built-in skills. */
+  readonly builtIn?: true
   /** Absolute SKILL.md path when supplied by a filesystem provider. */
   readonly path?: string
   /** Kebab-case identifier referenced as `/name`. */
@@ -273,6 +276,8 @@ export interface SessionPromptRequest {
   readonly mode: 'queue' | 'steer'
   /** Non-whitespace text or attachments; an empty array continues an eligible failed idle Session. */
   readonly content: readonly PromptContentPart[]
+  /** All required built-in skills for this prompt, in invocation order. */
+  readonly requiredSkills?: readonly string[]
   readonly clientTimeZone?: string
 }
 
@@ -327,7 +332,7 @@ declare module '@hqzyai/dsh-llm' {
      * caller that submitted the prompt. `principal` is written only for a
      * caller other than the owner, so an absent `principal` means the owner.
      */
-    'user-rpc': { kind: 'user'; rpcId: SessionRequestId; clientTimeZone?: string; principal?: Principal }
+    'user-rpc': { kind: 'user'; requiredSkills?: readonly string[]; rpcId: SessionRequestId; clientTimeZone?: string; principal?: Principal }
     /** Empty retry user message with browser prompt correlation and caller metadata. */
     'retry-rpc': { kind: 'retry'; rpcId: SessionRequestId; clientTimeZone?: string; principal?: Principal }
   }

@@ -27,6 +27,8 @@ Desktop analytics follows the [product collection policy](../../client/product-a
 <a id="use-this-package"></a>
 ## Use this package
 
+The Session skill catalog reports `builtIn: true` for verified entries. A prompt can supply distinct `requiredSkills` alongside its content. Admission checks every name against that Session's user-invocable built-ins and records the selection on the user message source. An unavailable dependency returns `session/required-skills-unavailable` before queuing.
+
 Fork keeps the inclusive `atSeq` request field and the default completed-turn cut. The command forks the observation's Session data at the cut with `data.fork()` and hands the child data to `ctx.agents.createFromData()` in `create` mode. The child log holds the parent events through the cut, then the child's marker and repair events. Storage shares the parent prefix through the cut, or through a cold observation's `persistedEventCount` when that is smaller, so cold-read repairs stay in the child's suffix. A sharing backend drains the parent writer before referencing it; a parent whose stored history is shorter than the cut creates no child. See the [fork upgrade guide](../../../docs/upgrade-guide/v0.2.2-rc.3/session-fork-source/guide.md) for the creation parameters.
 
 Prompt retries use the request identity in the first committed inbox insertion, including after the message is claimed or removed. Admission checks again after asynchronous attachment preparation, so concurrent retries accept one input. Acceptance acknowledges insertion, not execution or completion.

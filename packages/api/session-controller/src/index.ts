@@ -295,11 +295,26 @@ export class SessionController extends TypertRemoteService {
         { value: request.clientTimeZone },
       )
     }
+    const required = request.requiredSkills
+    if (required !== undefined) {
+      if (request.content.length === 0 || required.length === 0 || new Set(required).size !== required.length) {
+        throw new RemoteError('gateway/bad-request', 'Invalid required skill selection', {})
+      }
+      const service = this.ctx.get('sessionSkillCatalog')
+      if (!service) throw new RemoteError('gateway/internal', 'Skill catalog unavailable', {})
+      const catalog = await service.list({ sessionId: request.sessionId }, signal)
+      const available = new Set(catalog.skills.filter(skill => skill.builtIn === true).map(skill => skill.name))
+      if (required.some(name => !available.has(name))) {
+        throw new RemoteError('session/required-skills-unavailable', 'Required skills unavailable', {})
+      }
+      signal.throwIfAborted()
+    }
     // The caller is recorded only when it is not the owner, so owner messages keep their exact source.
     const principal = principalOf(this.ctx.invocation)
     const source: MessageSource = {
       kind: request.content.length === 0 ? 'retry' : 'user',
       rpcId: request.requestId,
+      ...required === undefined ? {} : { requiredSkills: required },
       ...(clientTimeZone === undefined ? {} : { clientTimeZone }),
       ...(principal === undefined ? {} : { principal }),
     }

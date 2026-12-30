@@ -25,6 +25,8 @@ Agents can use local skills from the repository, a custom directory, or the user
 <a id="use-this-package"></a>
 ## Use this package
 
+For user agents and approved AgentOS rollouts, a directory matching the skill name can declare `metadata.extensions: com.hqzyai.agentos` in `SKILL.md`. Only the boolean `builtIn: true` in its `com.hqzyai.agentos/metadata.json` marks it as built in. Missing or invalid metadata leaves ordinary use available.
+
 Mount the plugin to make local skills available to agents. It scans the project, custom, and user skill roots below, parses each skill's frontmatter into a catalog entry, and loads the body on demand; it also watches the roots so new, renamed, or deleted skills reach the next catalog without a restart.
 
 ### When to choose it

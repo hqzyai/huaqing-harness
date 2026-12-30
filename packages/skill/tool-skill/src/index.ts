@@ -201,7 +201,18 @@ export function apply(ctx: Context, config: Config = {}): void {
   ): Promise<PreStepDecision> => {
     const decision = await next()
     if (decision.kind === 'reject') return decision
-    const names = invokedSkillNames(messages).filter(name => !excludedSkills.has(name))
+    const required = new Set<string>()
+    for (const { source } of messages) {
+      if (source.kind !== 'user' || !('requiredSkills' in source) || !Array.isArray(source.requiredSkills)) continue
+      for (const name of source.requiredSkills) {
+        if (typeof name !== 'string' || !isSkillName(name) || excludedSkills.has(name)) {
+          throw new SkillError('A required skill is unavailable', 'SKILL_NOT_FOUND')
+        }
+        required.add(name)
+      }
+    }
+    const explicit = invokedSkillNames(messages).filter(name => !excludedSkills.has(name))
+    const names = [...new Set([...required, ...explicit])]
     if (names.length === 0) return decision
     signal.throwIfAborted()
     const lookup = await lookupFor(agent, signal)
@@ -213,6 +224,10 @@ export function apply(ctx: Context, config: Config = {}): void {
       // gesture was never a claim this boundary recognizes. The check sits
       // on the loaded definition — the single lookup that produces what is
       // actually injected.
+      if (required.has(name) && (!skill?.builtIn || !isUserInvocable(skill))) {
+        ctx.logger.warn(`required built-in skill unavailable: ${name}`)
+        throw new SkillError('A required skill is unavailable', 'SKILL_NOT_FOUND')
+      }
       if (skill === undefined || !isUserInvocable(skill)) continue
       const source: SkillInvocationSource = { kind: 'skill-invocation', name, form: 'instructions' }
       injections.push(createUserMessage({

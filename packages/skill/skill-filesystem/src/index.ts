@@ -13,7 +13,7 @@
 
 import { access, lstat, readdir, readFile, realpath, stat } from 'node:fs/promises'
 import { unwatchFile, watchFile, type Stats } from 'node:fs'
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import type { EnvironmentRegistry } from '@deepseek-ai/dsh-environment'
 import { EnvironmentFiles } from '@deepseek-ai/dsh-fs-env'
@@ -245,6 +245,7 @@ export class FileSystemSkillProvider implements SkillProvider {
       description: parsed.description,
       ...parsed.whenToUse !== undefined ? { whenToUse: parsed.whenToUse } : {},
       invocation: parsed.invocation,
+      ...await installedFlags(candidate.source, this.name, locator, parsed, this.ctx, files, options.signal),
       source: candidate.source,
       provider: this.name,
       resourceBase: { kind: 'directory', path: locator.directory },
@@ -537,7 +538,7 @@ class SkillWatchManager {
       // this provider's effect explicitly closes every handle at teardown.
       persistent: true,
       ignoreInitial: true,
-      depth: 1,
+      depth: state.root.source === 'user-agents' ? 2 : 1,
       followSymlinks: this.config.followSymlinks,
       atomic: true,
       awaitWriteFinish: {
@@ -710,6 +711,13 @@ function sameWatchMode(left: RootWatchMode, right: RootWatchMode): boolean {
     && (left.kind === 'root' || (right.kind === 'ancestor' && left.nextPath === right.nextPath))
 }
 
+const agentosExtension = 'com.hqzyai.agentos'
+
+function extensionChanged(root: SkillRoot, segments: string[]): boolean {
+  return root.source === 'user-agents' && segments[1] === agentosExtension
+    && (segments.length === 2 || (segments.length === 3 && segments[2] === 'metadata.json'))
+}
+
 function isRelevantWatchEvent(
   root: SkillRoot,
   event: SkillWatchEvent,
@@ -723,6 +731,7 @@ function isRelevantWatchEvent(
     if (event === 'addDir' || event === 'unlinkDir') return true
     return segments[0]?.endsWith('.md') === true
   }
+  if (extensionChanged(root, segments)) return true
   return segments.length === 2
     && segments[1] === 'SKILL.md'
     && event !== 'addDir'
@@ -731,7 +740,9 @@ function isRelevantWatchEvent(
 
 function isPotentialSkillPath(root: SkillRoot, path: string): boolean {
   const segments = containedSegments(root.path, path)
-  if (segments === undefined || segments.length === 0 || segments.length > 2) return false
+  if (segments === undefined || segments.length === 0) return false
+  if (extensionChanged(root, segments)) return true
+  if (segments.length > 2) return false
   if (root.skipSystem === true && segments[0] === '.system') return false
   return segments.length === 1
     ? segments[0]?.endsWith('.md') === true
@@ -784,6 +795,37 @@ function unavailableFiles(environment: string): SkillFileSystem {
   return { resolve: fail, stat: fail, listDir: fail, readText: fail, processPath: fail }
 }
 
+// Personal installs share the agents home. Only the declared extension of a
+// directory skill can opt in, and a project shadow never inherits this flag.
+async function installedFlags(
+  source: SkillSource, provider: string, locator: LocalLocator, skill: ParsedSkill, ctx: Context,
+  files: SkillFileSystem | undefined, signal?: AbortSignal,
+): Promise<{ builtIn?: true }> {
+  // The managed rollout provider admits an explicit allowlist through native.get().
+  const approved = source === 'user-agents' || (source === 'custom' && provider === 'agentos-rollout')
+  if (!approved || skill.metadata?.extensions !== agentosExtension
+    || basename(locator.directory) !== skill.name || basename(locator.path) !== 'SKILL.md') return {}
+  const path = join(locator.directory, agentosExtension, 'metadata.json')
+  let raw
+  try {
+    raw = await readSkillText(ctx, path, files, signal)
+  } catch (error) {
+    signal?.throwIfAborted()
+    ctx.logger.warn(`cannot verify installed skill ${skill.name}: ${errorMessage(error)}`)
+    return {}
+  }
+  if (raw === undefined) return {}
+  let extension: unknown
+  try {
+    extension = JSON.parse(raw.content.replace(/^\uFEFF/u, ''))
+  } catch (error) {
+    ctx.logger.warn(`invalid skill extension for ${skill.name}: ${errorMessage(error)}`)
+    return {}
+  }
+  return typeof extension === 'object' && extension !== null && 'builtIn' in extension && extension.builtIn === true
+    ? { builtIn: true } : {}
+}
+
 async function discoverRoot(
   root: SkillRoot, ctx: Context, provider: string, files: SkillFileSystem | undefined,
 ): Promise<SkillCandidate[]> {
@@ -807,6 +849,7 @@ async function discoverRoot(
       ...parsed.whenToUse !== undefined ? { whenToUse: parsed.whenToUse } : {},
       invocation: parsed.invocation,
       provider,
+      ...await installedFlags(root.source, provider, locator, parsed, ctx, files),
       source: root.source,
       rank: root.rank,
       locator,

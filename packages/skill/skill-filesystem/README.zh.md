@@ -25,6 +25,8 @@ agent（智能体）可以使用来自仓库、自定义目录或用户 agent �
 <a id="use-this-package"></a>
 ## 使用本包
 
+用户级 agents 目录与 AgentOS 已批准分发的技能须使用同名目录，并在 `SKILL.md` 中声明 `metadata.extensions: com.hqzyai.agentos`。仅当 `com.hqzyai.agentos/metadata.json` 中的 `builtIn` 为布尔值 `true` 时，才标为内置。扩展缺失或无效时仍可按普通技能使用。
+
 挂载插件即可让本地 skill 对 agent 可用。它扫描下方的项目、自定义与用户 skill 根目录，把每个 skill 的 frontmatter 解析为目录条目，并按需加载正文；它还会监视这些根目录，使新增、改名或删除的 skill 无需重启即可进入下一次目录。
 
 ### 何时选择

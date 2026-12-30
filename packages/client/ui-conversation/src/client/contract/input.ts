@@ -251,8 +251,24 @@ export interface SessionInputResolver {
   requestDraftInitialization(binding: SessionBinding, options: DraftInitializationOptions): DraftInitializationResult
 }
 
+/**
+ * A plugin-selected set of skills. Presentation stays in the composer and
+ * the Host receives only the required names, separately from the prompt.
+ */
+export interface SkillPreset {
+  readonly id: string
+  readonly title: string
+  readonly description?: string
+  readonly icon?: string
+  readonly prompts?: readonly string[]
+  readonly placeholder: string
+  readonly requiredSkills: readonly string[]
+}
+
 /** Initial text for a target Session; attachments remain under their existing owner. */
 export interface DraftInitializationOptions {
+  /** Omit to preserve the current selection. Null clears it without editing the draft. */
+  readonly skillPreset?: SkillPreset | null
   readonly prompt?: string
   /** `true` acts as `whenDraftExists: 'replace'`; ignored when `whenDraftExists` is set. */
   readonly clearPreviousDraft?: boolean
@@ -317,6 +333,8 @@ export type ConsumeTokenGuard = ConsumeTokenRequest['guard']
 
 /** Published input state (the currency; per-session). */
 export interface InputState {
+  /** Active for this Session, including subsequent prompts. */
+  readonly skillPreset?: SkillPreset
   /** Clipboard-text projection of the editor document (chips expanded to their clipboard form). */
   readonly draft: string
   /** Ordered runtime-only attachment ids; browser objects stay in ConversationController. */

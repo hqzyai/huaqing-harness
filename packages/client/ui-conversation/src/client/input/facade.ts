@@ -201,6 +201,7 @@ export class SessionInputShell implements SessionInput {
   private get projection(): EditorProjection {
     return this.draftEditor.projection
   }
+  private skillPreset: InputState['skillPreset']
   private rev = 0
   private readonly unregister: () => void
   private noticeSeq = 0
@@ -356,6 +357,11 @@ export class SessionInputShell implements SessionInput {
    */
   requestDraftInitialization(options: DraftInitializationOptions): DraftInitializationResult {
     if (this.draftInitializationBlocked()) return 'blocked'
+    if (options.skillPreset !== undefined) {
+      this.skillPreset = options.skillPreset ?? undefined
+      this.publish()
+      if (options.prompt === undefined) return 'applied'
+    }
     const whenDraftExists = options.whenDraftExists ?? (options.clearPreviousDraft === true ? 'replace' : 'keep')
     if (whenDraftExists === 'replace') {
       this.setDraft(options.prompt ?? '')
@@ -958,6 +964,7 @@ export class SessionInputShell implements SessionInput {
   private compose(): InputState {
     const core = this.core.state
     return {
+      ...this.skillPreset === undefined ? {} : { skillPreset: this.skillPreset },
       draft: this.projection.clipboardText,
       attachmentIds: this.attachmentIds,
       draftRev: this.rev,

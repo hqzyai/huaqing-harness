@@ -169,6 +169,7 @@ export function ConversationContent(props: ConversationContentProps) {
   // one disabled textarea, never a second tree. The no-workspace state wins
   // when both hold — picking a workspace is the earlier prerequisite.
   const blocked = !inert && composerBlock !== undefined
+  const preset = hero && props.variant === 'main' ? inputState?.skillPreset : undefined
   const inputBar = renderSlot('conversation.composer.bar', {
     variant: hero ? 'hero' : 'composer',
     occurrence: props.variant,
@@ -184,18 +185,20 @@ export function ConversationContent(props: ConversationContentProps) {
         // block keeps the model seat live because choosing a model is how the
         // user clears it.
         ? { blocked: composerBlock, placeholder: composerBlock.reason }
-        : hero ? { placeholder: t('placeholder.hero') } : {}),
+        : hero ? { placeholder: preset?.placeholder ?? t('placeholder.hero') } : {}),
   })
 
   const standaloneHero = hero && props.variant === 'main'
   const composerBar = (
     <div className={clsx(css.composerStack, hero && css.composerHero)}>
-      {hero && <HeroShell t={t} renderSlot={renderSlot} standalone={standaloneHero} headline={props.headline} />}
+      {preset !== undefined && renderSlot('conversation.hero.intro', {})}
+      {hero && preset === undefined && <HeroShell t={t} renderSlot={renderSlot} standalone={standaloneHero} headline={props.headline} />}
       {hero && heroWorkspaceRow}
       {zone !== undefined && renderSlot('conversation.input.dock', zone)}
       {props.variant === 'main' && renderSlot('conversation.composer.notice', {})}
       {inputBar}
-      {standaloneHero && renderSlot('conversation.hero.suggestions', {})}
+      {standaloneHero && preset === undefined && renderSlot('conversation.hero.suggestions', {})}
+      {preset !== undefined && renderSlot('conversation.hero.prompts', {})}
     </div>
   )
 

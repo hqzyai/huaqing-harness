@@ -25,6 +25,8 @@ Use this package to give agents and users one catalog of reusable, task-specific
 <a id="use-this-package"></a>
 ## Use this package
 
+The selected provider's optional `builtIn: true` flag follows its own definition into the summary. A winning skill never inherits the flag from another provider's entry with the same name.
+
 Mount the plugin to give a composition one skill registry. Skill sources (providers) and consumers (the model-facing catalog and loader, or your own code) all talk to `ctx.skills`; the registry merges everything any provider reports, so one lookup sees skills from every source.
 
 ### When to choose it

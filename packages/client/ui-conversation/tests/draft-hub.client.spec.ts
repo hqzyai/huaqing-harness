@@ -203,6 +203,20 @@ it('restores legacy text before a view and reuses the live draft on later shell 
   expect(localStorage.getItem(b.key)).toBe(b.raw)
 })
 
+it('selects, switches and clears a skill preset without rewriting text or inline references', async () => {
+  const b = await fixture(saved)
+  const first = { id: 'one', title: 'Review', placeholder: 'Ask', requiredSkills: ['one', 'two'] }
+  const second = { ...first, id: 'two', requiredSkills: ['two'] }
+  for (const skillPreset of [first, second, null]) {
+    expect(b.hub.requestDraftInitialization(b.binding, { skillPreset })).toBe('applied')
+    expect(b.shell.snapshot.skillPreset).toEqual(skillPreset ?? undefined)
+    expect(b.shell.draftSnapshot).toEqual(saved)
+  }
+  b.hub.requestDraftInitialization(b.binding, { skillPreset: first, prompt: 'Review this', whenDraftExists: 'append' })
+  expect(b.shell.snapshot.draft).toContain('Review this')
+  expect(b.shell.snapshot.draft).not.toContain('/one')
+})
+
 it('imports reference chips on the first Hub shell and preserves them without an explicit clear', async () => {
   const b = await fixture(saved)
   expect(b.shell.draftSnapshot).toEqual(saved)

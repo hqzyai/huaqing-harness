@@ -1,0 +1,1 @@
+- text: Who will inspect the equipment?

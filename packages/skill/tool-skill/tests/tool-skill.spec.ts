@@ -1207,6 +1207,25 @@ describe('user-explicit invocation injection', () => {
       .rejects.toThrow('invalid excluded skill name "bad/name"')
   })
 
+  it('loads a required group once in order and never runs a partial group', async () => {
+    const { ctx, agent } = await invokeHarness()
+    for (const name of ['first', 'second']) {
+      ctx.skills.register({ name, description: name, source: 'user-agents', builtIn: true, content: name })
+    }
+    const message = (names: string[]) => {
+      const source = { kind: 'user' as const, requiredSkills: names }
+      return createUserMessage({ content: [{ type: 'text', text: 'Review this' }], source })
+    }
+    const request = message(['second', 'first'])
+    const result = await proposeStep(ctx, agent, [request, gesture('/first')])
+    if (result.kind !== 'enter') throw new Error('expected enter')
+    expect(result.messages.flatMap(m => m.source.kind === 'skill-invocation' ? [m.source.name] : [])).toEqual(['second', 'first'])
+    expect(request.content).toEqual([{ type: 'text', text: 'Review this' }])
+    for (const unavailable of ['missing', 'shared-skill', 'model-only-skill']) {
+      await expect(proposeStep(ctx, agent, [message(['first', unavailable])])).rejects.toMatchObject({ code: 'SKILL_NOT_FOUND' })
+    }
+  })
+
   it('injects a user-invocable skill named by a leading /token, after every other injection', async () => {
     const { ctx, agent } = await invokeHarness()
     const first = gesture('/hidden-demo what does this do')

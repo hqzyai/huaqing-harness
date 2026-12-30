@@ -1040,3 +1040,31 @@ describe('FileSystemSkillProvider', () => {
     }
   })
 })
+
+it('recognizes only boolean builtIn in the declared extension of a matching agents-home skill', async () => {
+  const home = await tempDir('builtin')
+  const root = join(home, '.agents', 'skills')
+  const extension = 'com.hqzyai.agentos'
+  const ctx = await setupLocal(home)
+  for (const [name, flag] of Object.entries({ yes: true, no: false, string: 'true', absent: undefined, undeclared: true, invalid: false })) {
+    await writeSkill(root, name, 'Demo')
+    const entry = join(root, name, 'SKILL.md')
+    if (name !== 'undeclared') {
+      const original = await readFile(entry, 'utf8')
+      await writeFile(entry, original.replace('description:', 'metadata:\n  extensions: com.hqzyai.agentos\ndescription:'))
+    }
+    await mkdir(join(root, name, extension))
+    await writeFile(join(root, name, extension, 'metadata.json'), name === 'invalid' ? '{' : JSON.stringify({ builtIn: flag }))
+  }
+  expect((await ctx.skills.list()).filter(skill => skill.builtIn).map(skill => skill.name)).toEqual(['yes'])
+  expect((await ctx.skills.get('yes'))?.builtIn).toBe(true)
+  const managed = await setupLocal(home, {
+    providerName: 'agentos-rollout', includeDefaultRoots: false, customSkillDirs: [root],
+  })
+  expect((await managed.skills.get('yes'))?.builtIn).toBe(true)
+  expect((await managed.skills.get('no'))?.builtIn).toBeUndefined()
+  await writeFile(join(root, 'yes', extension, 'metadata.json'), '{"builtIn":false}')
+  expect((await ctx.skills.get('yes'))?.builtIn).toBeUndefined()
+  await writeSkill(join(home, 'project', '.agents', 'skills'), 'yes', 'Project override')
+  expect((await ctx.skills.get('yes', { cwd: join(home, 'project') }))?.builtIn).toBeUndefined()
+})

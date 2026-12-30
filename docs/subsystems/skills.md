@@ -106,6 +106,8 @@ interface SkillInvocationPolicy {
 ```ts type-equiv
 /** Invocation-neutral skill metadata returned by `ctx.skills.list()`. */
 interface SkillSummary {
+  /** The provider verified the installed skill's built-in declaration. */
+  readonly builtIn?: true
   /** Absolute instruction file path when supplied by the provider; absent for virtual skills. */
   readonly path?: string
   /** Kebab-case identifier used to address the skill. */

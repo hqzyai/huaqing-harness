@@ -308,6 +308,10 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     'conversation.hero.agentPreset': { kind: 'single'; scope: 'session-maybe'; owner: HeroAgentPresetOwnerProps }
     /** Compact options right-aligned in the New Session row after the workspace and preset controls; rendered only with a Session. */
     'conversation.hero.options': { kind: 'list'; scope: 'session' }
+    /** Render the selected skill preset above the empty main composer. Read its presentation from useInput. */
+    'conversation.hero.intro': { kind: 'single'; scope: 'session' }
+    /** Register suggested questions below the empty main composer. Read the preset from useInput and fill only this Session's draft. */
+    'conversation.hero.prompts': { kind: 'list'; scope: 'session' }
     /**
      * Full-width entries above the composer card; fixed overlays must portal to the document body
      * because the docked composer contains them.
@@ -400,6 +404,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
         'conversation.hero.workspace': { kind: 'single'; scope: 'root' }
         'conversation.hero.agentPreset': { kind: 'single'; scope: 'session-maybe' }
         'conversation.hero.options': { kind: 'list'; scope: 'session' }
+        'conversation.hero.intro': { kind: 'single'; scope: 'session' }
+        'conversation.hero.prompts': { kind: 'list'; scope: 'session' }
       }
       inject: ConversationInjected
       locale: 'conversation'

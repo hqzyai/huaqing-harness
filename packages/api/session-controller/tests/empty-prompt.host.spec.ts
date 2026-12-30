@@ -1,7 +1,7 @@
 /** Empty prompt admission over the real AgentLoop and the Session Remote owner. */
 import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { mountAgentLoopTestDependencies, provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { createUserMessage, LlmError } from '@hqzyai/dsh-llm'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { expect, it, onTestFinished } from 'vitest'
@@ -18,6 +18,7 @@ async function setup() {
   const fail = (): never => { throw new LlmError('busy', 'SERVER') }
   const adapter = new MockAdapter([fail, fail, textResponse('done')])
   ctx.effect(() => ctx.llm.registerAdapter(['mock'], adapter))
+  provideWorkingDirectoryFixture(ctx, '/workspace')
   const remote = await createSessionTestRemote(ctx, { defaultModelSelection: () => ({ provider: 'mock', model: 'mock' }), cwd: '/workspace' })
   const agent = await ctx.agentLoop.create(brandString<SessionId>('empty-prompt'), { provider: 'mock', model: 'mock' })
   const request = (id: string, mode: SessionPromptRequest['mode'] = 'queue'): SessionPromptRequest => ({
@@ -25,6 +26,30 @@ async function setup() {
   })
   return { ctx, remote, agent, adapter, request }
 }
+
+it('checks every built-in before admission and keeps the user text separate', async () => {
+  const { ctx, remote, agent, request } = await setup()
+  const invocation = { userInvocable: true, modelInvocable: true }
+  ctx.provide('skills', { list: async () => [
+    { name: 'review', builtIn: true, description: 'Review', invocation },
+    { name: 'write', description: 'Personal', invocation },
+  ] } as never)
+  const content = [{ type: 'text' as const, text: 'Review the file' }]
+  const submit = (id: string, requiredSkills: string[]) =>
+    remote.prompt({ ...request(id), content, requiredSkills })
+  expect(await submit('dup', ['review', 'review'])).toMatchObject({ ok: false, error: { code: 'gateway/bad-request' } })
+  for (const name of ['missing', 'write']) {
+    const result = await submit(name, ['review', name])
+    expect(result, result.ok ? '' : result.error.message).toMatchObject({
+      ok: false, error: { code: 'session/required-skills-unavailable' },
+    })
+  }
+  expect(agent.session.snapshotEvents().some(event => event.type === 'user/message')).toBe(false)
+  expect(await submit('ready', ['review'])).toMatchObject({ ok: true })
+  await agent.whenIdle()
+  const messages = agent.session.snapshotEvents().flatMap(event => event.type === 'user/message' ? [event.data] : [])
+  expect(messages).toMatchObject([{ content, source: { kind: 'user', requiredSkills: ['review'] } }])
+})
 
 it('records empty retry user messages without duplicate requests', async () => {
   const { remote, agent, adapter, request } = await setup()

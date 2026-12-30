@@ -135,6 +135,10 @@ export const InputBar = memo(function InputBar({
   useEffect(() => {
     if (promptError === null) return
     const { error } = promptError
+    if (error.code === 'session/required-skills-unavailable') {
+      showToast(t('error.requiredSkills'))
+      return
+    }
     if (error.code === 'session/writer-held') {
       showToast(t('error.sessionInUse'))
       return
