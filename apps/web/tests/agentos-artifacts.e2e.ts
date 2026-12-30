@@ -95,7 +95,7 @@ async function seedPublication(scaffold: WebScaffold, reply = 'Your files are re
   return publication.seq
 }
 
-it.skipIf(webSnapshotMode() === 'record')('keeps employee chat visible while its blue links open in new browser tabs', async () => {
+it.skipIf(webSnapshotMode() === 'record')('previews blue employee file links beside chat and opens web links in new browser tabs', async () => {
   const scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, publicMount: { prefix: MOUNT } })
   onTestFinished(() => scaffold.close())
   const website = 'https://example.test/reports'
@@ -121,9 +121,9 @@ it.skipIf(webSnapshotMode() === 'record')('keeps employee chat visible while its
   await file.waitFor()
   expect(await links.count()).toBe(3)
   const card = page.locator('[data-turn-tail="1"] [data-presented-file]').filter({ hasText: FILE })
-  const previewLabel = `Preview ${join(scaffold.workspaceCwd, FILE)} in a new tab`
-  const previewCard = card.getByRole('button', { name: previewLabel, exact: true })
-  const mention = page.locator('code').getByRole('button', { name: previewLabel, exact: true })
+  const path = join(scaffold.workspaceCwd, FILE)
+  const previewCard = card.getByRole('button', { name: `Preview ${path} in sidebar`, exact: true })
+  const mention = page.locator('code').getByRole('button', { name: `Open ${path} in sidebar`, exact: true })
   await mention.waitFor({ timeout: 10_000 })
   await previewCard.waitFor({ timeout: 10_000 })
   const input = page.locator('[data-composer-seat] [data-composer-input]')
@@ -138,7 +138,7 @@ it.skipIf(webSnapshotMode() === 'record')('keeps employee chat visible while its
     }
     await file.focus()
     await previewCard.hover()
-    await card.getByText('Preview in a new tab', { exact: true }).waitFor()
+    await card.getByText('Preview in sidebar', { exact: true }).waitFor()
     expect(await file.evaluate(el => getComputedStyle(el).color)).toBe(blue)
     if (process.env.DSH_EMPLOYEE_UI_SCREENSHOTS) {
       await page.screenshot({ path: join(process.env.DSH_EMPLOYEE_UI_SCREENSHOTS, `links-${colorScheme}.png`) })
@@ -150,27 +150,26 @@ it.skipIf(webSnapshotMode() === 'record')('keeps employee chat visible while its
     expect(await next.evaluate(() => window.opener === null)).toBe(true)
     await next.close()
   }
-  for (const [link, name] of [[file, documentName], [report, FILE], [mention, FILE], [previewCard, FILE]] as const) {
-    const [next] = await Promise.all([context.waitForEvent('page'), link === report ? link.press('Enter') : link.click()])
-    expect(await next.evaluate(() => window.opener === null)).toBe(true)
-    const preview = next.locator(`[data-rightbar-col] [data-textpreview-url$="/${encodeURIComponent(name)}"]:visible`)
+  const pages = context.pages().length
+  for (const link of [report, file, mention, file, previewCard]) {
+    if (link === report) await link.press('Enter')
+    else await link.click()
+    const name = link === file ? documentName : FILE
+    const preview = page.locator(`[data-rightbar-col] [data-textpreview-url$="/${encodeURIComponent(name)}"]:visible`)
     await preview.waitFor({ timeout: 15_000 })
-    expect(await next.getByText('Could not open the linked conversation. Try again.', { exact: true }).count()).toBe(0)
-    expect(new URL(next.url()).hash).toBe('')
     if (link === file) {
       await preview.locator('canvas').first().waitFor({ timeout: 20_000 })
       if (process.env.DSH_EMPLOYEE_UI_SCREENSHOTS) {
-        await next.screenshot({ path: join(process.env.DSH_EMPLOYEE_UI_SCREENSHOTS, 'links-preview.png') })
+        await page.screenshot({ path: join(process.env.DSH_EMPLOYEE_UI_SCREENSHOTS, 'links-preview.png') })
       }
     } else if (link === report) {
       await preview.locator('[data-textpreview-target="2"]').waitFor({ timeout: 10_000 })
     }
-    await next.close()
+    expect(context.pages()).toHaveLength(pages)
+    expect(page.url()).toBe(original)
+    expect(await input.textContent()).toBe(draft)
+    expect(await file.isVisible()).toBe(true)
   }
-  expect(page.url()).toBe(original)
-  expect(await input.textContent()).toBe(draft)
-  expect(await file.isVisible()).toBe(true)
-  expect(await page.locator('[data-rightbar-col] [data-textpreview-url]').count()).toBe(0)
   expect(tripwire.pageErrors).toEqual([])
 }, 90_000)
 

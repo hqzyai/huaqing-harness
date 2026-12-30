@@ -355,8 +355,7 @@ export interface ChatViewInjected {
   }
   /** Open a message URL in a new browser tab on employee Web, or at the configured destination elsewhere. */
   openExternalLink: (url: string) => void
-  /** Reveal a file requested by this browser tab once its Session view mounts. */
-  openInitialFile?: () => void
+  /** Preview the Session file in the current right Sidebar, optionally at a line. */
   openFile: (path: string, options?: OpenFileOptions) => Promise<void>
   /** Prepare one older page without publishing it. */
   loadOlder: () => void

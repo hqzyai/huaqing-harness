@@ -22,8 +22,6 @@ const COLLAPSED_PRESENTED_COUNT = 4
 
 /** Summary reads, native-open callbacks, and shared gesture status supplied by the plugin. */
 export interface DeliverablesInjected {
-  /** Match Chat’s preview destination in card hints and accessible names. */
-  previewInNewTab?: boolean
   hooks: {
     changesDiff: ObservableSnapshot<ReturnType<ChangesDiffStore['state']['getSnapshot']>>
     showCodeDiff: ObservableSnapshot<boolean>
@@ -55,7 +53,7 @@ function TurnChangedFiles({ changes, t, sessionId, useChangesDiff, loadChangesDi
 
 /** One declared file row, with its preview bound to that file's path. */
 function PresentedFileRow({ file, openFile, ...rest }:
-  Pick<Parameters<typeof PresentedFileCard>[0], 'cwd' | 'phase' | 'host' | 'previewInNewTab' | 'contextMenuProps' | 'actions' | 't'> & {
+  Pick<Parameters<typeof PresentedFileCard>[0], 'cwd' | 'phase' | 'host' | 'contextMenuProps' | 'actions' | 't'> & {
     readonly file: PresentedPath
     readonly openFile: TurnTailOwnerProps['openFile']
   }) {
@@ -92,8 +90,7 @@ export function DeliverablesTail(props: PropsRuntime<'conversation.chat.turnTail
  * @returns the closing turn's file rows.
  */
 export function Deliverables({
-  matched, openFile, previewInNewTab = false, useContextMenu, t, sessionId, useSessions,
-  openPresented, openChangesReview, usePresentedOpen, usePresentedHost,
+  matched, openFile, useContextMenu, t, sessionId, useSessions, openPresented, openChangesReview, usePresentedOpen, usePresentedHost,
   useChangesDiff, loadChangesDiff, useChangesSummary, reloadPresentedHost, loadChangesSummary, useShowCodeDiff, renderSlot,
 }: Pick<TurnTailOwnerProps, 'openFile'> & {
   matched: DeliverablesMatch
@@ -135,7 +132,7 @@ export function Deliverables({
       <div className={css.presented} data-presented-files-row data-single={matched.presented.length === 1 ? true : undefined}>
         {presented.map(file => <PresentedFileRow key={`${file.seq}:${file.index}`} file={file} cwd={cwd}
           phase={states[presentedFileUrl(sessionId, file.seq, file.index)]}
-          host={host === 'error' ? null : host} t={t} openFile={openFile} previewInNewTab={previewInNewTab}
+          host={host === 'error' ? null : host} t={t} openFile={openFile}
           contextMenuProps={getTriggerProps({ kind: 'file', value: { sessionId, path: file.path } })}
           actions={renderSlot('deliverables.file.actions', {
             ...(file.publication === undefined ? {} : { publication: file.publication }),

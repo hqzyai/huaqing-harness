@@ -34,7 +34,6 @@ import type { ChatSnapshot } from './contract/snapshot.ts'
 import { EMPTY_CHAT_SNAPSHOT } from './contract/snapshot.ts'
 import { ApprovalCommand } from './chat/ApprovalCommand.tsx'
 import { sessionFilePath } from './file-path.ts'
-import { fileTabTarget, fileTabUrl } from './file-tab.ts'
 import { ChatView } from './chat/ChatView.tsx'
 import { ChatFlow } from './chat/ChatFlow.tsx'
 import { registerChatNodeRenderers } from './chat/register-node-renderers.ts'
@@ -163,25 +162,7 @@ export function apply(ctx: Context): void {
   const chatStore = createChatStore()
   const chatScrollPositions = new Map<SessionId, ChatScrollPosition>()
   const chatSettings = ctx.configForms.get<ChatSettings>(CHAT_SETTINGS_NAMESPACE)
-  const separateTabs = employeeMount() !== undefined
-  let preview = separateTabs ? fileTabTarget(location.hash) : undefined
-  if (preview) {
-    const { sessionId } = preview
-    history.replaceState(history.state, '', location.pathname + location.search)
-    // The initial catalog read requires a connected Host. A second read
-    // during plugin registration can report an unavailable conversation.
-    ctx.effect(() => {
-      const list = ctx.sessions.list
-      const unsubscribe = list.subscribe(reveal)
-      function reveal(): void {
-        if (list.getSnapshot().phase !== 'ready') return
-        unsubscribe()
-        ctx.uiWorkspace.openLinkedSession(sessionId)
-      }
-      reveal()
-      return unsubscribe
-    })
-  }
+  const externalWebLinks = employeeMount() !== undefined
   const linkOpening = createSnapshotStore(chatSettings.getSnapshot().value?.linkOpening ?? DEFAULT_LINK_OPENING)
   ctx.effect(() => chatSettings.subscribe(() => {
     const accepted = chatSettings.getSnapshot().value?.linkOpening
@@ -190,7 +171,7 @@ export function apply(ctx: Context): void {
   ctx.inject(['sidebarRightTabs'], (scope) => {
     const tabs = scope.sidebarRightTabs
     const browserAvailable: ObservableSnapshot<boolean> = {
-      getSnapshot: () => !separateTabs && tabs.get('browser') !== undefined,
+      getSnapshot: () => !externalWebLinks && tabs.get('browser') !== undefined,
       subscribe: listener => tabs.subscribe(listener),
     }
     scope.slots.inject('settings.general.group.interaction.item', () => scope.slots.register({
@@ -298,26 +279,17 @@ export function apply(ctx: Context): void {
           fileDrag: ctx.fileDrag.actions,
           hooks: { presentation, interactionIds: ctx.uiConversation.interactions },
           dispatchInteraction: gesture => ctx.uiConversation.interactions.dispatch(sessionId, gesture),
-          // The Sidebar adopts its store during render. Only the intended
-          // Session's mounted view can consume a new tab's initial preview.
-          openInitialFile: () => {
-            if (preview?.sessionId !== sessionId || ctx.sidebarRight.mounted.getSnapshot() !== sessionId) return
-            const { address, line } = preview
-            preview = undefined
-            ctx.sidebarRight.openResource(address, line === undefined ? {} : { params: { line } })
-          },
           // Resolve relative paths at click time, before the working directory can move.
           openFile: async (path, options) => {
             const directory = sessionDirectory(ctx.sessions, sessionId)
             const url = fileAddressFor(sessionId, directory, path)
-            if (separateTabs) window.open(fileTabUrl(url, options?.line), '_blank', 'noopener,noreferrer')
-            else if (options?.line === undefined) ctx.sidebarRight.openResource(url)
+            if (options?.line === undefined) ctx.sidebarRight.openResource(url)
             else ctx.sidebarRight.openResource(url, { params: { line: options.line } })
             await Promise.resolve()
           },
           resolveFilePath: sessionFilePath(ctx, sessionId),
           openExternalLink: (url) => {
-            if (!separateTabs && linkOpening.getSnapshot() === 'sidebar' && ctx.get('sidebarRightTabs')?.get('browser') !== undefined) {
+            if (!externalWebLinks && linkOpening.getSnapshot() === 'sidebar' && ctx.get('sidebarRightTabs')?.get('browser') !== undefined) {
               ctx.sidebarRight.openTab('browser', { params: { url } })
             } else {
               window.open(url, '_blank', 'noopener,noreferrer')
