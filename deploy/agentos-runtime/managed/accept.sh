@@ -44,6 +44,7 @@ isolated -w /opt/agentos-harness "$id" -e '
   require("node:child_process").execFileSync("sha256sum", ["-c", "-"], {stdio:"inherit"});
 ' < "$checks/files.sha256"
 flavor=$(docker image inspect --format '{{index .Config.Labels "com.hqzyai.dsh.flavor"}}' "$id")
+isolated --user 1000:1000 -e HOME=/tmp "$id" - < clean/seed-profile.test.cjs
 if [[ $flavor == clean ]]; then
   read -r _ file < <(grep '  hqzyai-dsh-ai-recognition-' addons.sha256)
   (cd "$checks" && grep '  hqzyai-dsh-ai-recognition-' "$OLDPWD/addons.sha256" | sha256sum -c -)
@@ -61,7 +62,7 @@ if [[ $flavor == clean ]]; then
   (cd "$checks" && sha256sum -c "$OLDPWD/knowledge.sha256")
   isolated --mount "type=bind,source=$checks/$file,target=/fixture.tgz,readonly" \
     --mount "type=bind,source=$PWD/clean/npm-smoke.cjs,target=/npm-smoke.cjs,readonly" \
-    "$id" - clean < smoke.cjs
+    -e AGENTOS_HQZYAI_NPM_REGISTRY= "$id" - clean < smoke.cjs
   exit 0
 fi
 if [[ -s "$checks/skill.json" ]]; then

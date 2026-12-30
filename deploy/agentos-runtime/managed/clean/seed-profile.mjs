@@ -1,6 +1,6 @@
 // Web defaults run as the employee user and never scan legacy plugin folders.
-import { existsSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { appendFileSync, existsSync, linkSync, lstatSync, mkdirSync, mkdtempDisposableSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
@@ -27,11 +27,40 @@ const { resolve: locate } = createRequire('/opt/dsh/package.json');
 const resolvePackage = name => import(pathToFileURL(locate(name)).href);
 export const boot = await resolvePackage('@deepseek-ai/dsh-app-boot');
 if (process.env.AGENTOS_AGENT_INSTANCE_ID && process.env.AGENTOS_HARNESS_PUBLIC_URL) {
-  await seedSessionSearch();
+  await seedWebProfile();
+}
+
+// Publish the complete pnpm settings before the manifest marks the profile as initialized.
+function seedWorkspace(dir, bundles) {
+  const name = 'pnpm-workspace.yaml';
+  const target = join(dir, name);
+  const previous = lstatSync(target, { throwIfNoEntry: false });
+  if (previous) {
+    if (!previous.isFile()) throw Error('Expected a regular Web workspace file');
+    return;
+  }
+  const store = resolve(process.env.DSH_HOME, 'workspace/.local/share/pnpm/store');
+  let settings = '\nstoreDir: ' + JSON.stringify(store) + '\n';
+  const registry = process.env.AGENTOS_HQZYAI_NPM_REGISTRY;
+  if (registry) {
+    const url = URL.parse(registry);
+    if (!url || !['https:', 'http:'].includes(url.protocol) || url.username || url.password ||
+        /[?#\s]/.test(registry) || registry.includes('${')) {
+      throw Error('Expected an HTTP(S) registry without credentials, query or fragment');
+    }
+    if (!url.pathname.endsWith('/')) url.pathname += '/';
+    settings += 'registries:\n  "@hqzyai": ' + JSON.stringify(url.href) + '\n';
+  }
+  // Keep the CLI's linker and peer defaults. Never replace a concurrently supplied file.
+  using stage = mkdtempDisposableSync(join(dir, '.pnpm-init-'));
+  boot.initProfile(stage.path, bundles);
+  const source = join(stage.path, name);
+  appendFileSync(source, settings);
+  linkSync(source, target);
 }
 
 // Apply the image default once per Web profile. A later user opt-out survives restarts.
-async function seedSessionSearch() {
+async function seedWebProfile() {
   const dir = directory(join(directory(join(process.env.DSH_HOME, 'profiles')), 'web'));
   const file = join(dir, 'package.json');
   const marker = join(dir, '.agentos-session-search-v1');
@@ -41,6 +70,7 @@ async function seedSessionSearch() {
   const first = !existing || !existsSync(marker);
   if (!existing) {
     const { PROFILE_TEMPLATES } = await resolvePackage('@deepseek-ai/dsh-official-bundles');
+    seedWorkspace(dir, PROFILE_TEMPLATES.web.bundles);
     boot.initProfile(dir, PROFILE_TEMPLATES.web.bundles);
   }
   const manifest = boot.readProfileManifest('dsh', dir);

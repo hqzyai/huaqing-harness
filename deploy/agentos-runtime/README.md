@@ -50,6 +50,8 @@ tag=$(bash "$context/recipe/build-image.sh" "$context") || exit 1
 docker image inspect --format '{{.Id}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$tag"
 ```
 
+For installations that mix private and public plugins, export `AGENTOS_HQZYAI_NPM_REGISTRY` before running `build-image.sh`, or set it on the container before its first start. Use an HTTP(S) registry URL without credentials, query or fragment. A new Web profile routes only `@hqzyai` packages to that registry. Other packages use the selected registry. Leave the variable empty to keep pnpm’s default routing. New profiles pin the pnpm store to `$DSH_HOME/workspace/.local/share/pnpm/store` across different values of `HOME`. Startup preserves existing profiles and workspace settings.
+
 The optional `--clean` flag selects the same default. To preload external plugins, replace the first command with `bash deploy/agentos-runtime/managed/build.sh --with-plugins "$agentos" "$inputs" "$context"`. This variant requires all inputs listed in `managed/{core,addons,knowledge}.sha256`, including `core.tgz` and the observability archive.
 
 The `com.hqzyai.dsh.flavor=clean` image keeps the employee UI, inbox, artifacts, Session Search and AgentOS Skill rollouts. Use the Web plugin manager or AgentOS batch commands to install compatible npm packages, including ASR and observability. For batch upgrades, specify the package name and exact version. The command checks the target before removing the current package. Check the new version in a fresh session. The clean profile skips legacy workspace plugin and skill folders and the drag-and-drop installer. Existing profile packages and release caches remain on the volume. Use a new volume for a fresh installation.
