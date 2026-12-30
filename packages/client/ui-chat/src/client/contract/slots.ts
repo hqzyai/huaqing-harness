@@ -353,8 +353,10 @@ export interface ChatViewInjected {
     /** Resolve one optional group without subscribing the root View to its data. */
     chatGroup: (key: string) => ObservableSnapshot<GroupSnapshot<ConversationGroupData<'chat'>> | undefined> | undefined
   }
-  /** Open one HTTP(S) message link at the selected destination, using an external tab if Sidebar Browser is unavailable. */
+  /** Open a message URL in a new browser tab on employee Web, or at the configured destination elsewhere. */
   openExternalLink: (url: string) => void
+  /** Reveal a file requested by this browser tab once its Session view mounts. */
+  openInitialFile?: () => void
   openFile: (path: string, options?: OpenFileOptions) => Promise<void>
   /** Prepare one older page without publishing it. */
   loadOlder: () => void

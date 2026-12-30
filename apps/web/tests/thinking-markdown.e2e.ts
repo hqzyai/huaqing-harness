@@ -201,7 +201,8 @@ describe('web e2e: secondary Thinking Markdown', () => {
             const style = getComputedStyle(element)
             return style.fontSize === '11px' && style.lineHeight === '19px'
           }),
-          tertiaryColor: elements.every(element => getComputedStyle(element).color === secondary.color),
+          tertiaryColor: elements.filter(element => !element.closest('a')).every(element => getComputedStyle(element).color === secondary.color),
+          linkColor: getComputedStyle(root.querySelector('a')!).color,
           tertiaryMarkers: [...root.querySelectorAll('li')]
             .every(element => getComputedStyle(element, '::marker').color === secondary.color),
           contained: root.scrollWidth <= root.clientWidth + 1,
@@ -225,6 +226,7 @@ describe('web e2e: secondary Thinking Markdown', () => {
       }, summaryStyle)
       expect(styles, `Thinking typography at ${String(width)}px`).toEqual({
         secondarySize: true, secondaryLine: true, codeTypography: true, tertiaryColor: true, tertiaryMarkers: true,
+        linkColor: 'rgb(37, 99, 235)',
         contained: true, bannerStatic: true, looseSpacing: true,
         wideContentBounded: true, displayMathScrolls: true,
         shortMathNaturalHeight: true, shortMathNoScrollbar: true, longAtomScrolls: true, mathListMarkerSpace: true,
