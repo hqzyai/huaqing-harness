@@ -20,12 +20,11 @@ function cardDescription(description: string | undefined, fallback: string): str
  * @param props - durable file metadata, Sidebar preview, Host capabilities, gesture status, and localized copy.
  * @returns the file card and its anchored action menu.
  */
-export function PresentedFileCard({ file, cwd, phase, host, previewInNewTab, onPreview, contextMenuProps, actions, t }: {
+export function PresentedFileCard({ file, cwd, phase, host, onPreview, contextMenuProps, actions, t }: {
   file: PresentedPath
   cwd: string | undefined
   phase: PresentedOpenPhase | undefined
   host: PresentedHost | null
-  previewInNewTab?: boolean
   onPreview: () => void
   contextMenuProps: ContextMenuTriggerProps
   actions: ReactNode
@@ -39,7 +38,7 @@ export function PresentedFileCard({ file, cwd, phase, host, previewInNewTab, onP
       : reveal === 'directory' && phase === 'revealError' ? 'presented.directoryError' : `presented.${phase}`)
   return <div className={css.file} data-presented-file>
     <button type="button" className={css.cardPreview} title={resolveWorkspacePath(cwd, file.path)}
-      aria-label={t(previewInNewTab ? 'presented.tabCard' : 'presented.previewCard', { name: file.path })} onClick={onPreview}
+      aria-label={t('presented.previewCard', { name: file.path })} onClick={onPreview}
       {...contextMenuProps} />
     <span className={css.fileIcon}><FileTypeIcon path={file.path} size={20} /></span>
     <div className={css.fileBody}>
@@ -50,7 +49,7 @@ export function PresentedFileCard({ file, cwd, phase, host, previewInNewTab, onP
           <span className={css.secondaryText}>
             {status}
           </span>
-          <span className={css.previewHint}>{t(previewInNewTab ? 'presented.tabHint' : 'presented.preview')}</span>
+          <span className={css.previewHint}>{t('presented.preview')}</span>
         </span>
       </div>
       <div className={css.actions}>{actions}</div>
