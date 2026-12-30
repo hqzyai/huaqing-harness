@@ -399,7 +399,7 @@
 .compact a,
 .compact .fileMention {
   font-weight: inherit;
-  color: inherit;
+  color: var(--dsw-alias-link);
   text-decoration: underline dotted;
 }
 

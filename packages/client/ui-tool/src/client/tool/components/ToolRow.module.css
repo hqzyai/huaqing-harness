@@ -107,7 +107,6 @@
   text-align: left;
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: calc(24px + var(--dsh-content-font-delta, 0px));
-  color: inherit;
 }
 
 /* Multi-file patch summary: one ellipsized line of plain separators and per-file
@@ -132,12 +131,12 @@
   border: none;
   background: none;
   font: inherit;
-  color: inherit;
 }
 
 /* Path link affordance shared by the whole-summary and per-file links. */
 .fileLink,
 .fileTargetLink {
+  color: var(--dsw-alias-link);
   text-decoration: underline dotted;
   text-decoration-color: currentColor;
   text-decoration-thickness: 1px;
@@ -145,8 +144,7 @@
   cursor: pointer;
 }
 
-/* Pointing at one file of a multi-file patch brightens that file alone: the
-   row keeps its idle color and diff totals instead of the whole-row hover. */
+/* Hovering a path leaves the surrounding row and diff totals at rest. */
 @media (hover: hover) {
   .row:has(.fileTargetLink:hover) {
     color: var(--dsw-alias-label-tertiary);
@@ -155,10 +153,6 @@
   .row:not([aria-expanded='true']):has(.fileTargetLink:hover) .diffAdded,
   .row:not([aria-expanded='true']):has(.fileTargetLink:hover) .diffRemoved {
     color: inherit;
-  }
-
-  .fileTargetLink:hover {
-    color: var(--dsw-alias-label-secondary);
   }
 }
 

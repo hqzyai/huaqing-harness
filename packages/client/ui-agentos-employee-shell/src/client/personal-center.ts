@@ -1,5 +1,6 @@
 /** Same-origin read of the employee Dashboard's versioned personal center. */
 import { z } from 'zod'
+import { employeeMount } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 const amount = z.number().nonnegative()
 const budgetFields = {
@@ -73,17 +74,6 @@ export function shareEmployeeProfileRead(load: ReadEmployeeProfile): ReadEmploye
       })
     })
   }
-}
-
-/**
- * Resolve the current employee instance Web mount before contacting AgentOS.
- * @param source - document base URI and current browser origin.
- * @returns the validated same-origin mount or undefined outside an employee instance.
- */
-export function employeeMount(source: { baseURI: string; origin: string }): URL | undefined {
-  const base = URL.parse(source.baseURI)
-  if (base && base.origin === source.origin && !base.username && !base.password
-    && ['https:', 'http:'].includes(base.protocol) && /\/agent-instances\/[^/]+\/web\/$/u.test(base.pathname)) return base
 }
 
 /**

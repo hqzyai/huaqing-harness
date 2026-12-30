@@ -3,6 +3,7 @@
  */
 
 export type { CodeToolbarLabels } from './CodeToolbar.tsx'
+export { employeeMount } from './employee-mount.ts'
 export { UserMessageBubble } from './UserMessageBubble.tsx'
 export type { UserMessageBubbleProps } from './UserMessageBubble.tsx'
 export { StateDot } from './StateDot.tsx'

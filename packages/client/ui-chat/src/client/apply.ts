@@ -15,6 +15,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-sidebar-browser/client'
 import type {} from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 // The `file` entry of `SidebarRightResourceParamsMap`, which types `{ params: { line } }` below.
 import type {} from '@hqzyai/dsh-client-ui-sidebar-documentpreview/client'
+import { employeeMount } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { fileAddressFor } from '@deepseek-ai/dsh-util-workspace-path'
 // Type-only service and declaration merges used by the apply world.
 import type {} from '@deepseek-ai/dsh-client-locale/client'
@@ -33,6 +34,7 @@ import type { ChatSnapshot } from './contract/snapshot.ts'
 import { EMPTY_CHAT_SNAPSHOT } from './contract/snapshot.ts'
 import { ApprovalCommand } from './chat/ApprovalCommand.tsx'
 import { sessionFilePath } from './file-path.ts'
+import { fileTabTarget, fileTabUrl } from './file-tab.ts'
 import { ChatView } from './chat/ChatView.tsx'
 import { ChatFlow } from './chat/ChatFlow.tsx'
 import { registerChatNodeRenderers } from './chat/register-node-renderers.ts'
@@ -161,6 +163,25 @@ export function apply(ctx: Context): void {
   const chatStore = createChatStore()
   const chatScrollPositions = new Map<SessionId, ChatScrollPosition>()
   const chatSettings = ctx.configForms.get<ChatSettings>(CHAT_SETTINGS_NAMESPACE)
+  const separateTabs = employeeMount() !== undefined
+  let preview = separateTabs ? fileTabTarget(location.hash) : undefined
+  if (preview) {
+    const { sessionId } = preview
+    history.replaceState(history.state, '', location.pathname + location.search)
+    // The initial catalog read requires a connected Host. A second read
+    // during plugin registration can report an unavailable conversation.
+    ctx.effect(() => {
+      const list = ctx.sessions.list
+      const unsubscribe = list.subscribe(reveal)
+      function reveal(): void {
+        if (list.getSnapshot().phase !== 'ready') return
+        unsubscribe()
+        ctx.uiWorkspace.openLinkedSession(sessionId)
+      }
+      reveal()
+      return unsubscribe
+    })
+  }
   const linkOpening = createSnapshotStore(chatSettings.getSnapshot().value?.linkOpening ?? DEFAULT_LINK_OPENING)
   ctx.effect(() => chatSettings.subscribe(() => {
     const accepted = chatSettings.getSnapshot().value?.linkOpening
@@ -169,7 +190,7 @@ export function apply(ctx: Context): void {
   ctx.inject(['sidebarRightTabs'], (scope) => {
     const tabs = scope.sidebarRightTabs
     const browserAvailable: ObservableSnapshot<boolean> = {
-      getSnapshot: () => tabs.get('browser') !== undefined,
+      getSnapshot: () => !separateTabs && tabs.get('browser') !== undefined,
       subscribe: listener => tabs.subscribe(listener),
     }
     scope.slots.inject('settings.general.group.interaction.item', () => scope.slots.register({
@@ -277,29 +298,26 @@ export function apply(ctx: Context): void {
           fileDrag: ctx.fileDrag.actions,
           hooks: { presentation, interactionIds: ctx.uiConversation.interactions },
           dispatchInteraction: gesture => ctx.uiConversation.interactions.dispatch(sessionId, gesture),
-          // Files open in the right Sidebar, not in a desktop application: the
-          // content stays in the product, beside the conversation that produced
-          // it. An absolute path names its file wherever the Session works. A
-          // relative path resolves from the Session's directory at click time,
-          // so one written before a directory move follows the move. The
-          // address, `dsh-resource://file/session/<id>/<absolute path>`,
-          // carries the resolved path: the opened tab keeps its file across
-          // later moves. Which tab type claims the address is the Sidebar's
-          // decision, not this call site's.
-          // A line travels as a navigation parameter, not as part of the
-          // address: the file is one piece of content whether it is opened at
-          // its top or at line 400, so the same tab is revealed and told where
-          // to land.
+          // The Sidebar adopts its store during render. Only the intended
+          // Session's mounted view can consume a new tab's initial preview.
+          openInitialFile: () => {
+            if (preview?.sessionId !== sessionId || ctx.sidebarRight.mounted.getSnapshot() !== sessionId) return
+            const { address, line } = preview
+            preview = undefined
+            ctx.sidebarRight.openResource(address, line === undefined ? {} : { params: { line } })
+          },
+          // Resolve relative paths at click time, before the working directory can move.
           openFile: async (path, options) => {
             const directory = sessionDirectory(ctx.sessions, sessionId)
             const url = fileAddressFor(sessionId, directory, path)
-            if (options?.line === undefined) ctx.sidebarRight.openResource(url)
+            if (separateTabs) window.open(fileTabUrl(url, options?.line), '_blank', 'noopener,noreferrer')
+            else if (options?.line === undefined) ctx.sidebarRight.openResource(url)
             else ctx.sidebarRight.openResource(url, { params: { line: options.line } })
             await Promise.resolve()
           },
           resolveFilePath: sessionFilePath(ctx, sessionId),
           openExternalLink: (url) => {
-            if (linkOpening.getSnapshot() === 'sidebar' && ctx.get('sidebarRightTabs')?.get('browser') !== undefined) {
+            if (!separateTabs && linkOpening.getSnapshot() === 'sidebar' && ctx.get('sidebarRightTabs')?.get('browser') !== undefined) {
               ctx.sidebarRight.openTab('browser', { params: { url } })
             } else {
               window.open(url, '_blank', 'noopener,noreferrer')

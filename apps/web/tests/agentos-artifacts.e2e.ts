@@ -12,7 +12,7 @@ import type {} from '@deepseek-ai/dsh-session-title'
 import type {} from '@hqzyai/dsh-tool-present/types'
 import { pdfFixture } from '../../../packages/client/ui-sidebar-documentpreview/tests/pdf-fixture.ts'
 import { compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot, writeComposerDraft } from './support.ts'
 import { openSyntheticSession } from './synthetic-session.ts'
 
 const OVERLAY = fileURLToPath(new URL('./agentos-artifacts.overlay.yml', import.meta.url))
@@ -32,7 +32,7 @@ const PUBLISHED = 'published text:\n' + 'notes from the employee workspace\n'.re
 const REWRITTEN = 'workspace text:\nwrong\n'
 
 /** Save the publication through the shipped attachment store and close the durable Session. */
-async function seedPublication(scaffold: WebScaffold) {
+async function seedPublication(scaffold: WebScaffold, reply = 'Your files are ready.') {
   const sourcePath = join(scaffold.workspaceCwd, FILE)
   const pdfPath = join(scaffold.workspaceCwd, PDF)
   const officePath = join(scaffold.workspaceCwd, OFFICE)
@@ -64,7 +64,7 @@ async function seedPublication(scaffold: WebScaffold) {
   session.append('assistant/message', {
     turn: 1, step: 1, stream: [],
     message: createAssistantMessage({
-      content: [{ type: 'text', text: 'Your files are ready.' }], source: { provider: 'agentos', model: 'employee' },
+      content: [{ type: 'text', text: reply }], source: { provider: 'agentos', model: 'employee' },
     }),
   }, { surfaceOp: 'append' })
   session.append('step/end', { turn: 1, step: 1 })
@@ -94,6 +94,85 @@ async function seedPublication(scaffold: WebScaffold) {
   await writeFile(imagePath, REWRITTEN)
   return publication.seq
 }
+
+it.skipIf(webSnapshotMode() === 'record')('keeps employee chat visible while its blue links open in new browser tabs', async () => {
+  const scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, publicMount: { prefix: MOUNT } })
+  onTestFinished(() => scaffold.close())
+  const website = 'https://example.test/reports'
+  const documentName = '测试文档.docx'
+  await seedPublication(scaffold, [
+    `[${documentName}](./${documentName}) · [Read report](./${FILE}#L2) · \`${FILE}\``,
+    `[Source](${website}) · \`${website}/code\` · ${website}/plain`,
+  ].join('\n\n'))
+  await writeFile(join(scaffold.workspaceCwd, documentName), await readFile(OFFICE_FIXTURE))
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await newEnglishPage(browser)
+  const tripwire = watchConsole(page)
+  onTestFailed(() => saveFailureShot(page, 'employee-chat-links'))
+  const context = page.context()
+  await context.route('https://example.test/**', route => route.fulfill({ contentType: 'text/plain', body: 'Report' }))
+  await page.goto(scaffold.authenticatedUrl)
+  await page.getByRole('button', { name: 'Artifacts', exact: true }).click()
+  await page.getByRole('button', { name: `Open ${SOURCE_TITLE}, source conversation for ${FILE}`, exact: true }).click()
+  const file = page.getByRole('button', { name: documentName, exact: true })
+  const report = page.getByRole('button', { name: 'Read report', exact: true })
+  const links = page.locator('a[href^="https://example.test/reports"]')
+  await file.waitFor()
+  expect(await links.count()).toBe(3)
+  const card = page.locator('[data-turn-tail="1"] [data-presented-file]').filter({ hasText: FILE })
+  const previewLabel = `Preview ${join(scaffold.workspaceCwd, FILE)} in a new tab`
+  const previewCard = card.getByRole('button', { name: previewLabel, exact: true })
+  const mention = page.locator('code').getByRole('button', { name: previewLabel, exact: true })
+  await mention.waitFor({ timeout: 10_000 })
+  await previewCard.waitFor({ timeout: 10_000 })
+  const input = page.locator('[data-composer-seat] [data-composer-input]')
+  const draft = 'Keep this draft while reviewing the report.'
+  await writeComposerDraft(page, input, draft)
+  const original = page.url()
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    const blue = colorScheme === 'light' ? 'rgb(37, 99, 235)' : 'rgb(96, 165, 250)'
+    for (const label of [file, report, mention, ...await links.all(), card.getByText(FILE, { exact: true })]) {
+      await expect.poll(() => label.evaluate(el => getComputedStyle(el).color)).toBe(blue)
+    }
+    await file.focus()
+    await previewCard.hover()
+    await card.getByText('Preview in a new tab', { exact: true }).waitFor()
+    expect(await file.evaluate(el => getComputedStyle(el).color)).toBe(blue)
+    if (process.env.DSH_EMPLOYEE_UI_SCREENSHOTS) {
+      await page.screenshot({ path: join(process.env.DSH_EMPLOYEE_UI_SCREENSHOTS, `links-${colorScheme}.png`) })
+    }
+  }
+  for (const link of await links.all()) {
+    const [next] = await Promise.all([context.waitForEvent('page'), link.click()])
+    expect(next.url()).toBe(await link.getAttribute('href'))
+    expect(await next.evaluate(() => window.opener === null)).toBe(true)
+    await next.close()
+  }
+  for (const [link, name] of [[file, documentName], [report, FILE], [mention, FILE], [previewCard, FILE]] as const) {
+    const [next] = await Promise.all([context.waitForEvent('page'), link === report ? link.press('Enter') : link.click()])
+    expect(await next.evaluate(() => window.opener === null)).toBe(true)
+    const preview = next.locator(`[data-rightbar-col] [data-textpreview-url$="/${encodeURIComponent(name)}"]:visible`)
+    await preview.waitFor({ timeout: 15_000 })
+    expect(await next.getByText('Could not open the linked conversation. Try again.', { exact: true }).count()).toBe(0)
+    expect(new URL(next.url()).hash).toBe('')
+    if (link === file) {
+      await preview.locator('canvas').first().waitFor({ timeout: 20_000 })
+      if (process.env.DSH_EMPLOYEE_UI_SCREENSHOTS) {
+        await next.screenshot({ path: join(process.env.DSH_EMPLOYEE_UI_SCREENSHOTS, 'links-preview.png') })
+      }
+    } else if (link === report) {
+      await preview.locator('[data-textpreview-target="2"]').waitFor({ timeout: 10_000 })
+    }
+    await next.close()
+  }
+  expect(page.url()).toBe(original)
+  expect(await input.textContent()).toBe(draft)
+  expect(await file.isVisible()).toBe(true)
+  expect(await page.locator('[data-rightbar-col] [data-textpreview-url]').count()).toBe(0)
+  expect(tripwire.pageErrors).toEqual([])
+}, 90_000)
 
 it.skipIf(webSnapshotMode() === 'record')('previews and downloads the published bytes after the workspace file changes', async () => {
   const scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, publicMount: { prefix: MOUNT } })
@@ -142,7 +221,7 @@ it.skipIf(webSnapshotMode() === 'record')('previews and downloads the published 
   const closePreview = preview.getByRole('button', { name: 'Close preview', exact: true })
   const closeBox = await closePreview.boundingBox()
   const text = preview.locator('pre')
-  await text.evaluate(element => element.scrollIntoView({ block: 'end' }))
+  await text.evaluate((element) => { element.scrollIntoView({ block: 'end' }) })
   expect(await text.evaluate(element => element.getBoundingClientRect().top)).toBeLessThan(previewBox.y)
   expect(await list.boundingBox()).toEqual(listBox)
   expect(await closePreview.boundingBox()).toEqual(closeBox)

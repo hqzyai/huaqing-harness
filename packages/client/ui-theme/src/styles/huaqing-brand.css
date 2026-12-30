@@ -39,7 +39,7 @@ body {
   --dsw-alias-label-secondary: #525252;
   --dsw-alias-label-tertiary: #525252;
   --dsw-alias-menu-icon: #171717;
-  --dsw-alias-link: #171717;
+  --dsw-alias-link: var(--dsw-static-blue-600);
   --dsw-alias-state-error-primary: #b91c1c;
   --dsw-alias-state-error-secondary: #b91c1c;
   --dsw-alias-state-success-primary: #166534;
@@ -136,7 +136,7 @@ body[data-ds-dark-theme] {
   --dsw-alias-label-secondary: #a3a3a3;
   --dsw-alias-label-tertiary: #a3a3a3;
   --dsw-alias-menu-icon: #fafafa;
-  --dsw-alias-link: #fafafa;
+  --dsw-alias-link: var(--dsw-static-blue-400);
   --dsw-alias-state-error-primary: #fca5a5;
   --dsw-alias-state-error-secondary: #fca5a5;
   --dsw-alias-state-success-primary: #86efac;

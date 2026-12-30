@@ -32,6 +32,7 @@ import { createChatStore } from '../src/client/stores.ts'
 import { CHAT_SETTINGS_NAMESPACE, type ChatSettings } from '../src/chat-settings.ts'
 import type { LinkOpeningRowInjected } from '../src/client/settings/LinkOpeningRow.tsx'
 import type { TranscriptViewRowInjected } from '../src/client/settings/TranscriptViewRow.tsx'
+import { fileTabTarget } from '../src/client/file-tab.ts'
 
 usePinnedBrowserLanguages('zh-CN')
 
@@ -74,6 +75,7 @@ async function bench(initialSettings?: ChatSettings, withBrowserRegistry = true,
   runtime.ctx.provide('fileDrag', { actions: fileDrag, read: () => undefined })
   runtime.ctx.provide('layout', layout as never)
   const sidebarRight = {
+    mounted: createSnapshotStore<SessionId | undefined>(undefined),
     openContent: vi.fn<typeof runtime.ctx.sidebarRight.openContent>(),
     openResource: vi.fn<typeof runtime.ctx.sidebarRight.openResource>(),
     openTab: vi.fn<(kind: string, options?: unknown) => void>(),
@@ -98,6 +100,7 @@ async function bench(initialSettings?: ChatSettings, withBrowserRegistry = true,
   runtime.remote.provideNamespaces({ desktopFiles: { open }, session: { events } })
   const openSession = vi.fn<(id: SessionId) => void>()
   runtime.ctx.provide('uiWorkspace', {
+    openLinkedSession: openSession,
     openWorkspace: vi.fn(async (_workspaceId: WorkspaceId, beforeOpen: (id: SessionId) => void) => {
       beforeOpen(ROOT)
       openSession(ROOT)
@@ -366,6 +369,65 @@ describe('Chat inject API', () => {
     await injected.openFile('src/a.ts')
     expect(b.sidebarRight.openResource).toHaveBeenLastCalledWith('dsh-resource://file/session/root-1//elsewhere/src/a.ts')
     await b.runtime.dispose()
+  })
+
+  it('opens employee chat links in separate browser tabs even with a saved Sidebar preference', async () => {
+    const original = location.href
+    history.replaceState(null, '', '/app/employee/?source=login#unrelated')
+    const base = document.createElement('base')
+    base.href = '/api/agent-instances/employee/web/'
+    document.head.append(base)
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    const b = await bench({ transcriptView: 'compact', performanceUsage: 'detailed', linkOpening: 'sidebar' })
+    try {
+      const { injected } = b.chatViewApi(b.rootReference)
+      expect(b.linkPreference.hooks.browserAvailable.getSnapshot()).toBe(false)
+      injected.openExternalLink('https://example.test/report')
+      expect(open).toHaveBeenCalledWith('https://example.test/report', '_blank', 'noopener,noreferrer')
+      await injected.openFile('src/a b#c.ts', { line: 7 })
+      const [url, target, features] = open.mock.calls[1]!
+      expect([target, features]).toEqual(['_blank', 'noopener,noreferrer'])
+      const preview = new URL(String(url))
+      expect(preview.origin).toBe(location.origin)
+      expect(preview.pathname).toBe('/app/employee/')
+      expect(preview.search).toBe('')
+      const params = new URLSearchParams(preview.hash.slice(1))
+      expect(params.get('chat-file')).toBe('dsh-resource://file/session/root-1//proj/src/a%20b%23c.ts')
+      expect(params.get('line')).toBe('7')
+      expect(b.sidebarRight.openResource).not.toHaveBeenCalled()
+      expect(b.sidebarRight.openTab).not.toHaveBeenCalled()
+      history.replaceState(null, '', preview)
+      const destination = await bench()
+      try {
+        expect(destination.openSession).toHaveBeenCalledWith(ROOT)
+        expect(location.hash).toBe('')
+        const view = destination.chatViewApi(destination.rootReference).injected
+        view.openInitialFile?.()
+        expect(destination.sidebarRight.openResource).not.toHaveBeenCalled()
+        destination.sidebarRight.mounted.set(ROOT)
+        view.openInitialFile?.()
+        view.openInitialFile?.()
+        expect(destination.sidebarRight.openResource).toHaveBeenCalledExactlyOnceWith(params.get('chat-file'), { params: { line: 7 } })
+      } finally {
+        await destination.runtime.dispose()
+      }
+    } finally {
+      history.replaceState(null, '', original)
+      base.remove()
+      open.mockRestore()
+      await b.runtime.dispose()
+    }
+  })
+
+  it('accepts only canonical Session files and positive line numbers in a preview fragment', () => {
+    const address = 'dsh-resource://file/session/root-1//proj/data.txt'
+    for (const invalid of ['', 'https://example.test', 'dsh-resource://file/absolute/proj/data.txt',
+      'dsh-resource://file/session/root-1/', address + '%00', address + '?query', address + '%ZZ']) {
+      expect(fileTabTarget('#' + new URLSearchParams({ 'chat-file': invalid }).toString())).toBeUndefined()
+    }
+    for (const line of ['', '0', '-1', '2.5', 'Infinity', '9007199254740992']) {
+      expect(fileTabTarget('#' + new URLSearchParams({ 'chat-file': address, line }).toString())).toEqual({ sessionId: ROOT, address })
+    }
   })
 
   it('opens message HTTP(S) links in Sidebar Browser tabs', async () => {
