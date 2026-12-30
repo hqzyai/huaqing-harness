@@ -9,7 +9,7 @@ import { isAbsoluteWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path'
 import { isAppendSurfaceEvent, type SessionSeq } from '@deepseek-ai/dsh-session/types'
 import type { TurnTailOwnerProps } from '@deepseek-ai/dsh-client-ui-chat/client'
 import type { ConversationNodeDefinition } from '@hqzyai/dsh-client-ui-conversation/client'
-import type { MarkdownFileMentions } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { classifyFileType, type MarkdownFileMentions } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PresentedFile } from '@hqzyai/dsh-tool-present/types'
 import { isChangesEvent } from '../changes.ts'
 import { basename, isPresentedData, isPresentedFile } from '../presented.ts'
@@ -280,15 +280,36 @@ export function presentedForClosing(owner: TurnTailOwnerProps): PresentedPath[] 
 
 export { basename } from '../presented.ts'
 
+// Match whole prose tokens only. An inline-code span already supplies its own boundaries.
+const prose = /(?<![^\s，。；：、（【“‘])[\p{L}\p{M}\p{N}_-]*[./\\][\p{L}\p{M}\p{N}_./\\-]*[\p{L}\p{M}\p{N}_-](?=[.,;:!?]?(?:$|[\s，。；：、！？”’）】]))/gu
+
+function relativeFile(value: string): string | undefined {
+  const path = value.replaceAll('\\', '/')
+  const relative = path.replace(/^\.\//, '')
+  const parts = relative.split('/')
+  if (parts.some(part => !/^[\p{L}\p{M}\p{N}_.-]+(?: [\p{L}\p{M}\p{N}_.-]+)*$/u.test(part)
+    || part === '.' || part === '..')) return undefined
+  // A bare dotted expression needs a recognizable file type. A directory
+  // prefix disambiguates uncommon extensions without accepting bare division.
+  const name = basename(relative)
+  if (path.startsWith('./') || (parts.length > 1 && /\.[\p{L}\p{N}]+$/u.test(name))) return relative
+  const type = classifyFileType(name)
+  if (type === 'env' && !name.startsWith('.')) return undefined
+  if (type !== 'other' || /\.(?:txt|log|jsonl|zip)$/iu.test(name)) return relative
+  return undefined
+}
+
 /**
  * Resolves inline-code references against one turn's produced or delivered
  * paths and explicit mutation arguments. A reference resolves only when every
- * exact or basename match identifies one target. Ambiguous and unknown tokens stay inert.
+ * exact or basename match identifies one target. A workspace check may confirm
+ * an unknown relative path, but never overrides an ambiguous recorded name.
  * @param paths - The turn's produced or delivered paths, already deduplicated.
  * @param openFile - The chat view's file opener.
  * @param label - Localizes the accessible open-label for a resolved path.
  * @param operations - successful mutations whose literal arguments may name the same canonical targets.
  * @param getFileTriggerProps - optional gesture bindings for the resolved original path.
+ * @param checkFile - verifies otherwise unknown paths against the viewed Session's workspace.
  * @returns The resolver MarkdownText consumes; the full path rides `title`,
  * the same disambiguator the row's chips carry.
  */
@@ -298,17 +319,29 @@ export function producedFileMentions(
   label: (path: string) => string,
   operations: readonly Pick<ProducedPath, 'path' | 'argumentPath'>[] = [],
   getFileTriggerProps?: (path: string) => NonNullable<ReturnType<MarkdownFileMentions['resolve']>>['contextMenuProps'],
+  checkFile?: (path: string) => Promise<boolean>,
 ): MarkdownFileMentions {
+  const checks = new Map<string, Promise<boolean>>()
   return {
+    ...(checkFile && { textPattern: prose }),
     resolve(value) {
       const matches = new Set(paths.filter(path => path === value || basename(path) === value))
       for (const operation of operations) {
         if (operation.argumentPath === value) matches.add(operation.path)
       }
-      const path = matches.size === 1 ? matches.values().next().value : undefined
+      if (matches.size > 1) return undefined
+      const known = matches.values().next().value
+      const path = known ?? (checkFile && relativeFile(value))
       if (path === undefined) return undefined
       const contextMenuProps = getFileTriggerProps?.(path)
       return { open: () => { openFile(path) }, label: label(path), title: path,
+        ...(known === undefined && checkFile && { confirm: () => {
+          const pending = checks.get(path)
+          if (pending) return pending
+          const result = checkFile(path)
+          checks.set(path, result)
+          return result
+        } }),
         ...(contextMenuProps === undefined ? {} : { contextMenuProps }) }
     },
   }

@@ -1,5 +1,5 @@
 /** The built employee Web surface reads the exact version published in a persisted Session. */
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
@@ -100,8 +100,14 @@ it.skipIf(webSnapshotMode() === 'record')('previews blue employee file links bes
   onTestFinished(() => scaffold.close())
   const website = 'https://example.test/reports'
   const documentName = '测试文档.docx'
+  const relative = 'toph160-check/report.txt'
+  await mkdir(join(scaffold.workspaceCwd, 'toph160-check'))
+  await writeFile(join(scaffold.workspaceCwd, relative), 'Existing workspace report')
   await seedPublication(scaffold, [
     `[${documentName}](./${documentName}) · [Read report](./${FILE}#L2) · \`${FILE}\``,
+    `See \`${relative}\` or ./${relative}。`,
+    '`toph160-check/missing.txt` · `process.env` · `x / y` · `read(toph160-check/report.txt)`',
+    '```text\n' + relative + '\n```',
     `[Source](${website}) · \`${website}/code\` · ${website}/plain`,
   ].join('\n\n'))
   await writeFile(join(scaffold.workspaceCwd, documentName), await readFile(OFFICE_FIXTURE))
@@ -126,6 +132,15 @@ it.skipIf(webSnapshotMode() === 'record')('previews blue employee file links bes
   const mention = page.locator('code').getByRole('button', { name: `Open ${path} in sidebar`, exact: true })
   await mention.waitFor({ timeout: 10_000 })
   await previewCard.waitFor({ timeout: 10_000 })
+  const workspace = page.getByRole('button', { name: /Open .*toph160-check\/report\.txt in sidebar/ })
+  await expect.poll(() => workspace.count(), { timeout: 5000 }).toBe(2)
+  const inline = workspace.filter({ hasText: /^toph160-check\// })
+  const prose = workspace.filter({ hasText: './' + relative })
+  for (const code of ['toph160-check/missing.txt', 'process.env', 'x / y', 'read(toph160-check/report.txt)']) {
+    const token = page.locator('code').filter({ hasText: code })
+    expect(await token.count()).toBeGreaterThan(0)
+    expect(await token.locator('button, a').count()).toBe(0)
+  }
   const input = page.locator('[data-composer-seat] [data-composer-input]')
   const draft = 'Keep this draft while reviewing the report.'
   await writeComposerDraft(page, input, draft)
@@ -133,7 +148,7 @@ it.skipIf(webSnapshotMode() === 'record')('previews blue employee file links bes
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
     const blue = colorScheme === 'light' ? 'rgb(37, 99, 235)' : 'rgb(96, 165, 250)'
-    for (const label of [file, report, mention, ...await links.all(), card.getByText(FILE, { exact: true })]) {
+    for (const label of [file, report, mention, inline, prose, ...await links.all(), card.getByText(FILE, { exact: true })]) {
       await expect.poll(() => label.evaluate(el => getComputedStyle(el).color)).toBe(blue)
     }
     await file.focus()
@@ -151,16 +166,21 @@ it.skipIf(webSnapshotMode() === 'record')('previews blue employee file links bes
     await next.close()
   }
   const pages = context.pages().length
-  for (const link of [report, file, mention, file, previewCard]) {
+  for (const link of [report, inline, file, prose, mention, file, previewCard]) {
     if (link === report) await link.press('Enter')
     else await link.click()
-    const name = link === file ? documentName : FILE
+    const name = link === file ? documentName : link === inline || link === prose ? 'report.txt' : FILE
     const preview = page.locator(`[data-rightbar-col] [data-textpreview-url$="/${encodeURIComponent(name)}"]:visible`)
     await preview.waitFor({ timeout: 15_000 })
     if (link === file) {
       await preview.locator('canvas').first().waitFor({ timeout: 20_000 })
       if (process.env.DSH_EMPLOYEE_UI_SCREENSHOTS) {
         await page.screenshot({ path: join(process.env.DSH_EMPLOYEE_UI_SCREENSHOTS, 'links-preview.png') })
+      }
+    } else if (link === inline || link === prose) {
+      await preview.getByText('Existing workspace report', { exact: true }).waitFor({ timeout: 5000 })
+      if (link === inline && process.env.DSH_EMPLOYEE_UI_SCREENSHOTS) {
+        await page.screenshot({ path: join(process.env.DSH_EMPLOYEE_UI_SCREENSHOTS, 'relative-preview.png') })
       }
     } else if (link === report) {
       await preview.locator('[data-textpreview-target="2"]').waitFor({ timeout: 10_000 })

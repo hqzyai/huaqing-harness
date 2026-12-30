@@ -14,6 +14,7 @@ import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-client-connection/client'
 import type { ChatFileMentions } from '@deepseek-ai/dsh-client-ui-chat/client'
+import { employeeMount } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@hqzyai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
@@ -43,18 +44,23 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 }
 
 /** Required services for the tail-slot and tab-type registrations and their dictionaries. */
-export const inject = ['slots', 'locale', 'uiConversation', 'remote', 'remote.session', 'sidebarRightTabs', 'sidebarRight', 'configForms']
+export const inject = ['slots', 'locale', 'uiConversation', 'remote', 'remote.session', 'remote.workspaceFiles', 'sidebarRightTabs', 'sidebarRight', 'configForms']
 
 /**
  * Client plugin body: register the dictionaries, the turn-tail entry, and the comparison tab type.
  * @param ctx - client root context.
  */
 export function apply(ctx: ClientContext): void {
+  const workspaceMentions = employeeMount() !== undefined
+  let checks = new AbortController()
+  ctx.effect(() => () => { checks.abort() })
   const opener = new PresentedOpenController()
   const summaries = new ChangesSummaryStore()
   const diffs = new ChangesDiffStore()
   ctx.effect(() => () => Promise.all([opener.dispose(), summaries.dispose(), diffs.dispose()]))
   ctx.on('connection/reset', () => {
+    checks.abort()
+    checks = new AbortController()
     opener.resetHost()
     summaries.reset()
     diffs.reset()
@@ -104,14 +110,24 @@ export function apply(ctx: ClientContext): void {
   // The prose side of the same vocabulary: the chat view reaches this face
   // via ctx.get, so its absence — this plugin composed out — is the off state.
   const mentions: ChatFileMentions = {
-    forClosing(owner, _sessionId, getFileTriggerProps) {
+    forClosing(owner, sessionId, getFileTriggerProps) {
       const paths = selectProducedFiles(owner)
       const presented = presentedForClosing(owner)
-      if (paths === null && presented.length === 0) return undefined
+      if (!workspaceMentions && paths === null && presented.length === 0) return undefined
+      const { signal } = checks
+      const checkFile = async (path: string) => {
+        try {
+          const result = await ctx.remote.workspaceFiles.stat(sessionId, path, signal)
+          return result.ok && !signal.aborted
+        } catch (_error) {
+          // A disconnected file service leaves unconfirmed mentions as text.
+          return false
+        }
+      }
       return producedFileMentions([...new Set([...paths ?? [], ...presented.map(file => file.path)])], owner.openFile,
         path => t('presented.previewButton', { name: path }),
         owner.turn.data.get('deliverables')?.produced,
-        getFileTriggerProps)
+        getFileTriggerProps, workspaceMentions ? checkFile : undefined)
     },
   }
   ctx.provide('chatFileMentions', mentions)

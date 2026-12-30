@@ -824,6 +824,21 @@ describe('ChangedFiles card', () => {
 describe('producedFileMentions resolver', () => {
   const label = (path: string) => `打开 ${path}`
 
+  it('checks each workspace file once per reply without probing code or ambiguous names', async () => {
+    const check = vi.fn(async (path: string) => path === 'toph160-check/report.txt')
+    const files = producedFileMentions(['a/report.txt', 'b/report.txt'], vi.fn(), label, [], undefined, check)
+    for (const value of [
+      'report.txt', 'process.env', 'user.name', 'fn()', 'a/b', 'x / y', 'read(src/a.ts)',
+      'x=src/a.ts', 'https://example.com/a.ts', '/etc/config.json', 'C:/data/a.ts', '../a.ts',
+      'dir/../a.ts', 'dir//a.ts', 'src/*.ts', 'dir/%2e%2e/a.ts', 'src/a.ts?raw', 'dir/', './',
+    ]) expect(files.resolve(value), value).toBeUndefined()
+    expect(files.resolve('a/report.txt')?.confirm).toBeUndefined()
+    expect(check).not.toHaveBeenCalled()
+    const candidates = ['toph160-check/report.txt', './toph160-check/report.txt', '不存在/报告 1.txt', 'README.md']
+    expect(await Promise.all(candidates.map(async value => files.resolve(value)?.confirm?.()))).toEqual([true, true, false, false])
+    expect(check.mock.calls).toEqual([['toph160-check/report.txt'], ['不存在/报告 1.txt'], ['README.md']])
+  })
+
   it('does not let a legacy bare path override an ambiguous canonical basename', () => {
     const resolver = producedFileMentions(['report.txt', '/project/child/report.txt'], () => {}, label)
     expect(resolver.resolve('report.txt')).toBeUndefined()
@@ -897,12 +912,14 @@ describe('plugin registration', () => {
     ctx.provide('sidebarRight', { openResource } as never)
     // ui-theme's Appearance row binds a durable scope through these two.
     const session = {}
+    const workspaceFiles = { stat: vi.fn() }
     ctx.provide('remote', {
       $on: () => () => {},
       $host: { home: undefined, isLoopback: false },
-      session,
+      session, workspaceFiles,
     } as never)
     ctx.provide('remote.session', session as never)
+    ctx.provide('remote.workspaceFiles', workspaceFiles)
     ctx.provide('configForms', { developerTools: { enabled: createSnapshotStore(true) }, get: () => stubConfigForm().scope } as never)
     await ctx.plugin({ inject: localeInject, apply: applyLocale }).await()
 
@@ -998,7 +1015,7 @@ describe('plugin registration', () => {
     expect(tabFace.hooks.presentedOpen.getSnapshot()['api/changes.open?sessionId=child-session&seq=5&index=1']).toBeUndefined()
     ctx.emit('connection/reset')
     expect(tabFace.hooks.changesDiff.getSnapshot()).toEqual({})
-    // A turn that produced nothing yields no vocabulary at all.
+    // Outside employee Web an empty turn still has no file vocabulary.
     expect(service?.forClosing(tailOwner(undefined, 2), brandString<SessionId>('viewed-session'))).toBeUndefined()
 
     fetcher.mockResolvedValueOnce(Response.json({ name: 'last-host', available: true, fileManager: 'finder' }))
@@ -1015,6 +1032,31 @@ describe('plugin registration', () => {
     expect(registered).toBeUndefined()
     // Fiber teardown retracts the service: the consumer's ctx.get sees the off state.
     expect((ctx as { get(name: string): unknown }).get('chatFileMentions')).toBeUndefined()
+
+    const base = document.createElement('base')
+    base.href = '/api/agent-instances/employee/web/'
+    document.head.append(base)
+    const employee = ctx.plugin({ inject: [...inject], apply })
+    try {
+      await employee.await()
+      const viewed = brandString<SessionId>('child-session')
+      const provider = ctx.get('chatFileMentions')
+      const files = provider?.forClosing(tailOwner(undefined, 2), viewed)
+      workspaceFiles.stat.mockResolvedValueOnce({ ok: true, value: { absolutePath: '/work/docs/a.txt' } })
+      expect(await files?.resolve('docs/a.txt')?.confirm?.()).toBe(true)
+      expect(workspaceFiles.stat).toHaveBeenCalledWith(viewed, 'docs/a.txt', expect.any(AbortSignal))
+      workspaceFiles.stat.mockResolvedValueOnce({ ok: false, error: { code: 'workspace-file/not-regular-file' } })
+      expect(await files?.resolve('docs/dir.txt')?.confirm?.()).toBe(false)
+      workspaceFiles.stat.mockRejectedValueOnce(new Error('disconnected'))
+      expect(await files?.resolve('docs/offline.txt')?.confirm?.()).toBe(false)
+      workspaceFiles.stat.mockResolvedValueOnce({ ok: true, value: { absolutePath: '/work/docs/b.txt' } })
+      const lateCheck = files?.resolve('docs/b.txt')?.confirm?.()
+      ctx.emit('connection/reset')
+      expect(await lateCheck).toBe(false)
+    } finally {
+      base.remove()
+      await employee.dispose()
+    }
   })
 })
 

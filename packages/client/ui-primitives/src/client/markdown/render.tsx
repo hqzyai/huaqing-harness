@@ -29,6 +29,7 @@ import { renderTexToReact } from './katex.tsx'
 import type {} from './math.ts'
 import { LinkIconMedium, classifyLinkPath } from '../LinkIcon.tsx'
 import { useMarkdownDelegate } from './MarkdownDelegate.tsx'
+import { markdownViewport } from './useViewportHighlighting.ts'
 import { HoverCard } from '../HoverCard.tsx'
 import { DraggableImage } from '../DraggableImage.tsx'
 import { ImageLightbox } from '../ImageLightbox.tsx'
@@ -199,23 +200,87 @@ export interface MarkdownPathImages {
 }
 
 /**
- * File-mention affordance for inline code: the owner resolves an authored
+ * File-mention affordance for settled text: the owner resolves an authored
  * token to the file it names, using its own vocabulary of real files — the
  * renderer never guesses at what looks like a path.
  */
 export interface MarkdownFileMentions {
+  /** Optional global pattern for standalone path tokens in ordinary prose. */
+  readonly textPattern?: RegExp
   /**
-   * Resolve one inline-code token.
+   * Resolve one inline-code token or standalone prose match.
    * @param value - The authored token, exactly as written.
-   * @returns The opener with its accessible label and full-path title, or
-   * undefined when the token names no known file — it then stays inert code.
+   * @returns The opener, label and title, optionally gated on confirmation.
+   * Unrecognized tokens have no opener.
    */
   resolve(value: string): {
+    /** Pending and unsuccessful checks preserve the original, noninteractive text. */
+    confirm?: () => Promise<boolean>
     open: () => void
     contextMenuProps?: Pick<HTMLAttributes<HTMLElement>, 'onContextMenu' | 'onKeyDown' | 'tabIndex'>
     label: string
     title: string
   } | undefined
+}
+
+type FileMention = NonNullable<ReturnType<MarkdownFileMentions['resolve']>>
+
+function mentionButton(value: string, mention: FileMention) {
+  return (
+    <button
+      type="button"
+      className={css.fileMention}
+      title={mention.title}
+      aria-label={mention.label}
+      onClick={mention.open}
+      {...mention.contextMenuProps}
+    >
+      <LinkIconMedium kind={classifyLinkPath(value)} className={css.linkIcon} />
+      {value}
+    </button>
+  )
+}
+
+function CheckedMention({ value, mention, confirm }: {
+  value: string
+  mention: FileMention
+  confirm: () => Promise<boolean>
+}) {
+  const [confirmed, setConfirmed] = useState<FileMention>()
+  const observe = useCallback((element: HTMLSpanElement | null) => {
+    if (!element) return
+    let current = true
+    const stop = markdownViewport.observe(element, () => {
+      void confirm().then((exists) => {
+        if (current && exists) setConfirmed(mention)
+      })
+    })
+    return () => { current = false; stop() }
+  }, [confirm, mention])
+  return confirmed === mention ? mentionButton(value, mention) : <span ref={observe}>{value}</span>
+}
+
+function renderMention(value: string, mention: FileMention | undefined) {
+  if (!mention) return value
+  return mention.confirm
+    ? <CheckedMention value={value} mention={mention} confirm={mention.confirm} />
+    : mentionButton(value, mention)
+}
+
+function renderProse(value: string, context: MarkdownRenderContext): ReactNode {
+  const mentions = context.fileMentions
+  if (context.inLink || !mentions?.textPattern) return value
+  const parts: ReactNode[] = []
+  let start = 0
+  for (const match of value.matchAll(mentions.textPattern)) {
+    const mention = mentions.resolve(match[0])
+    if (!mention) continue
+    parts.push(value.slice(start, match.index), <Fragment key={match.index}>{renderMention(match[0], mention)}</Fragment>)
+    start = match.index + match[0].length
+  }
+  if (!parts.length) return value
+  parts.push(value.slice(start))
+  return parts
 }
 
 /**
@@ -315,7 +380,7 @@ function renderChildren(
 function renderNode(node: Md.RootContent, key: Key, context: MarkdownRenderContext): ReactNode {
   switch (node.type) {
     case 'text':
-      return node.value
+      return renderProse(node.value, context)
     case 'paragraph':
       return <p key={key}>{renderChildren(node.children, context)}</p>
     case 'heading':
@@ -354,24 +419,7 @@ function renderNode(node: Md.RootContent, key: Key, context: MarkdownRenderConte
       // file; the resolver, not this renderer, decides what names a file.
       // Inside an anchor the token stays inert — a button cannot nest there.
       const mention = context.inLink === true ? undefined : context.fileMentions?.resolve(value)
-      if (mention !== undefined) {
-        return (
-          <code key={key}>
-            <button
-              type="button"
-              className={css.fileMention}
-              title={mention.title}
-              aria-label={mention.label}
-              onClick={mention.open}
-              {...mention.contextMenuProps}
-            >
-              <LinkIconMedium kind={classifyLinkPath(value)} className={css.linkIcon} />
-              {value}
-            </button>
-          </code>
-        )
-      }
-      return <code key={key}>{value}</code>
+      return <code key={key}>{renderMention(value, mention)}</code>
     }
     case 'html':
       // No HTML parser enters the pipeline: raw HTML is literal text, or nothing where the owner omits it.

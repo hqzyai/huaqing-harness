@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { JsonBlock, MarkdownText } from './markdown-test-components.tsx'
 import { LinkIconMedium, MarkdownDelegateProvider } from '../src/client/index.ts'
@@ -267,6 +267,30 @@ describe('MarkdownText', () => {
       <MarkdownText text={'`index.html`\n\nmore\n\n'} streaming fileMentions={fileMentions} />,
     )
     expect(streamed.container.querySelector('button')).toBeNull()
+  })
+
+  it('keeps pending paths inert and ignores confirmations for a previous workspace', async () => {
+    const text = 'See dir/a.txt · `dir/b.txt` · [dir/c.txt](https://example.com/)\n\n```\ndir/d.txt\n```'
+    const pending = Promise.withResolvers<boolean>()
+    const check = vi.fn(() => pending.promise)
+    const open = vi.fn()
+    const mentions = (confirm: (value: string) => Promise<boolean>) => ({
+      textPattern: /dir\/[a-z]\.txt/gu,
+      resolve: (value: string) => ({ title: value, label: value, open, confirm: () => confirm(value) }),
+    })
+    const first = mentions(check)
+    const view = render(<MarkdownText text={text} streaming fileMentions={first} />)
+    expect(check).not.toHaveBeenCalled()
+    view.rerender(<MarkdownText text={text} fileMentions={first} />)
+    expect(check.mock.calls).toEqual([['dir/a.txt'], ['dir/b.txt']])
+    expect(view.container.querySelector('p button')).toBeNull()
+    view.rerender(<MarkdownText text={text} fileMentions={mentions(async value => value === 'dir/b.txt')} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'dir/b.txt' }))
+    expect(open).toHaveBeenCalledOnce()
+    await act(async () => { pending.resolve(true) })
+    expect(view.container.querySelectorAll('p button')).toHaveLength(1)
+    expect(screen.getByText('dir/a.txt').closest('button')).toBeNull()
+    expect(view.container.querySelector('a button')).toBeNull()
   })
 
   it('exposes the CJK strong syntax as a micromark extension needing CommonMark attention markers', () => {
