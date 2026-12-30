@@ -200,6 +200,7 @@
     "apps/web/tests/present-svg.e2e.ts",
     "apps/web/tests/present-after-closing-reply.e2e.ts",
     "apps/web/tests/autolink-cjk-punctuation.e2e.ts",
+    "apps/web/tests/expert-user-message.e2e.ts",
     "apps/web/tests/composer-draft-scroll.e2e.ts",
     "apps/web/tests/draft-attachment-session-switch.e2e.ts",
     "apps/web/tests/composer-focus.e2e.ts",
