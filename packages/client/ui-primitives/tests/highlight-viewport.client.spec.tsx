@@ -4,6 +4,7 @@ import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReadBlock } from '../src/client/ReadBlock.tsx'
 import { CodeBlock } from '../src/client/markdown/CodeBlock.tsx'
+import { MarkdownText } from './markdown-test-components.tsx'
 import { markdownLabels, readBlockLabels } from './labels.client.ts'
 
 class IntersectionObserverStub {
@@ -51,6 +52,25 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+})
+
+it('only checks a visible relative path and releases offscreen paths on unmount', async () => {
+  const confirm = vi.fn(async () => true)
+  const fileMentions = {
+    resolve: (value: string) => ({ title: value, label: value, open: vi.fn(), confirm }),
+  }
+  const view = render(<MarkdownText text={'`src/a.ts`\n\n`src/b.ts`'} fileMentions={fileMentions} />)
+  const observer = IntersectionObserverStub.instances[0]!
+  expect(observer.observed.size).toBe(2)
+  const first = view.getByText('src/a.ts')
+  act(() => { observer.intersect(first, false) })
+  expect(confirm).not.toHaveBeenCalled()
+  act(() => { observer.intersect(first, true) })
+  expect(await view.findByRole('button', { name: 'src/a.ts' })).toBeTruthy()
+  expect(confirm).toHaveBeenCalledOnce()
+  expect(observer.observed.size).toBe(1)
+  view.unmount()
+  expect(observer.disconnected).toBe(true)
 })
 
 describe('viewport-activated syntax highlighting', () => {

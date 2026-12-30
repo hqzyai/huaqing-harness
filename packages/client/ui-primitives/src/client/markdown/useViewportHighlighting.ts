@@ -5,7 +5,7 @@ import { supportsHighlighting } from './highlight.ts'
 const noop = (): void => {}
 
 /** One document-wide observer; activated elements leave it permanently. */
-class HighlightViewport {
+class MarkdownViewport {
   private observer: IntersectionObserver | undefined
   private readonly activators = new Map<Element, () => void>()
 
@@ -42,7 +42,8 @@ class HighlightViewport {
   }
 }
 
-const highlightViewport = new HighlightViewport()
+/** Deferred highlighting and file checks share the document's intersection observer. */
+export const markdownViewport = new MarkdownViewport()
 
 /**
  * Activate one supported code surface when it first intersects the viewport.
@@ -65,7 +66,7 @@ export function useViewportHighlighting(
     const element = target.current
     /* v8 ignore next -- React attaches the host ref before running effects. */
     if (element === null) return
-    return highlightViewport.observe(element, activate)
+    return markdownViewport.observe(element, activate)
   }, [activate, activated, supported, target])
 
   return activated && supported
