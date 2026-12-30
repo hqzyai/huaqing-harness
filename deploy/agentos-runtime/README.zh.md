@@ -44,6 +44,8 @@ tag=$(bash "$context/recipe/build-image.sh" "$context") || exit 1
 docker image inspect --format '{{.Id}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$tag"
 ```
 
+混装内网和公开插件时，在运行 `build-image.sh` 前导出 `AGENTOS_HQZYAI_NPM_REGISTRY`，也可在容器首次启动前设置。使用不含凭据、查询参数和片段的 HTTP(S) 源地址。新建 Web 配置仅将 `@hqzyai` 包指向该源，其他包使用所选的源。变量留空时沿用 pnpm 默认选源规则。新配置将 pnpm 存储目录固定为 `$DSH_HOME/workspace/.local/share/pnpm/store`，切换 `HOME` 也能复用。启动时保留已有配置及工作区设置。
+
 保留 `--clean` 参数也会构建默认版本。如需预装外部插件，将第一条命令替换为 `bash deploy/agentos-runtime/managed/build.sh --with-plugins "$agentos" "$inputs" "$context"`。预装版需提供 `managed/{core,addons,knowledge}.sha256` 列出的全部文件，包括 `core.tgz` 和观测插件包。
 
 带有 `com.hqzyai.dsh.flavor=clean` 标签的镜像保留员工界面、收件箱、产物预览、会话搜索和 AgentOS 技能分发。请通过 Web 插件管理器或 AgentOS 批量执行命令安装兼容的 npm 包，包括语音识别和观测插件。批量升级时填写包名及精确版本，命令先检查目标版本再卸载当前包。请在新会话中核对生效版本。干净版跳过原工作区的插件、技能目录和拖包安装器。已有 Web 配置中的 npm 包和历史分发缓存仍在数据卷中。验证全新安装时请使用空卷。

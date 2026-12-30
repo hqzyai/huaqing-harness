@@ -6,6 +6,11 @@ if [[ $# == 2 && $1 == --tag-only ]]; then
   [[ "$id" =~ ^sha256:[0-9a-f]{64}$ ]]
 else
   [[ $# == 1 ]] || { echo 'Usage: build-image.sh /staged/context' >&2; exit 2; }
+  # Build arguments and image metadata must never contain registry credentials.
+  if [[ -n ${AGENTOS_HQZYAI_NPM_REGISTRY:-} && ! $AGENTOS_HQZYAI_NPM_REGISTRY =~ ^https?://[^@?#[:space:]]+$ ]]; then
+    echo 'Expected a plain HTTP(S) URL for AGENTOS_HQZYAI_NPM_REGISTRY' >&2
+    exit 2
+  fi
   ctx=$(cd "$1" && pwd)
   revision=$(cat "$ctx/revision")
   [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
@@ -23,6 +28,7 @@ else
   fi
   docker build --progress=plain --iidfile "$ctx/image-id" --platform linux/amd64 --target "$flavor" --build-arg "RECIPE_SHA=$recipe" --build-arg "CORE_LOCK=$core" \
     --build-arg "NODE_IMAGE=${NODE_IMAGE:-node:24.22.3-bookworm}" \
+    --build-arg "AGENTOS_HQZYAI_NPM_REGISTRY=${AGENTOS_HQZYAI_NPM_REGISTRY:-}" \
     --build-arg "RUNTIME_COMMIT=$runtime" --build-arg "SOURCE_COMMIT=$revision" -f "$managed/Dockerfile" "$ctx" >&2
   id=$(cat "$ctx/image-id")
   test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$id")" = "$revision"

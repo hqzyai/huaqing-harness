@@ -52,6 +52,8 @@ ENTRYPOINT ["/usr/bin/tini", "--", "node", "/opt/agentos-harness/start.mjs"]
 ARG SOURCE_COMMIT
 ARG RUNTIME_COMMIT
 ARG RECIPE_SHA
+ARG AGENTOS_HQZYAI_NPM_REGISTRY
+ENV AGENTOS_HQZYAI_NPM_REGISTRY=${AGENTOS_HQZYAI_NPM_REGISTRY}
 LABEL com.hqzyai.dsh.recipe.sha256=$RECIPE_SHA \
       org.opencontainers.image.revision=$SOURCE_COMMIT \
       com.hqzyai.agentos.harness-runtime.revision=$RUNTIME_COMMIT
